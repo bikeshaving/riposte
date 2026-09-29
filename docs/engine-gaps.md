@@ -8,9 +8,9 @@ links, pixels) are left out.
 | --- | --- |
 | 1. Scrolling flex or grid item keeps its content height | Fixed on TermDOM's `maintenance-3` branch, not released |
 | 2. `renderANSI` stops at the body's height | Fixed on `maintenance-3` |
-| 3. Horizontal padding on inline boxes is ignored | Open |
+| 3. Horizontal padding on inline boxes is ignored | Fixed on `maintenance-3` |
 | 4. A document printed to a pipe comes out twice | Fixed on `maintenance-3` |
-| 5. Scroll height ignores content that overflows a child | Reported |
+| 5. Scroll height ignores content that overflows a child | Fixed on `maintenance-3` |
 
 Riposte's tests pass against `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
