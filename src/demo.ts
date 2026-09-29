@@ -1,4 +1,4 @@
-import {readFile} from "node:fs/promises";
+import {readdir, readFile} from "node:fs/promises";
 
 import MailComposer from "nodemailer/lib/mail-composer";
 
@@ -111,5 +111,12 @@ export async function writeDemo(
 			html,
 		}).compile().build();
 		await store.save(".", raw, {seen: message.seen});
+	}
+
+	const eml = new URL("eml/", FIXTURES);
+	for (const name of (await readdir(eml)).sort()) {
+		if (name.endsWith(".eml")) {
+			await store.save(".", await readFile(new URL(name, eml)));
+		}
 	}
 }

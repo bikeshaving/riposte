@@ -4,6 +4,17 @@ Found against `@b9g/termdom` 0.1.9 (`f65892b5`). The five gaps the brief
 already lists (media features, presentational hints, floats, images and
 links, pixels) are left out.
 
+| Gap | Status |
+| --- | --- |
+| 1. Scrolling flex or grid item keeps its content height | Fixed on TermDOM's `maintenance-3` branch, not released |
+| 2. `renderANSI` stops at the body's height | Fixed on `maintenance-3` |
+| 3. Horizontal padding on inline boxes is ignored | Open |
+| 4. A document printed to a pipe comes out twice | Fixed on `maintenance-3` |
+| 5. Scroll height ignores content that overflows a child | Reported |
+
+Riposte's tests pass against `maintenance-3`. On 0.1.9, the three pager
+scrolling tests fail because of gap 1.
+
 ## 1. A scrolling flex or grid item keeps its content height
 
 ```html
@@ -99,6 +110,27 @@ attach, one frame and `dispose()` write the document twice.
 **Effect on Riposte:** the `--filter` mode for aerc and neomutt can't use a
 live document yet, so it still goes through `renderANSI`, which means
 turning the sanitized DOM back into a string and parsing it again.
+
+## 5. Scroll height ignores content that overflows a child
+
+```html
+<div style="height: 10px; overflow: auto">
+  <div style="height: 5px"><div style="height: 50px"></div></div>
+</div>
+```
+
+**Browser:** `scrollHeight` is 50 and the box scrolls. **TermDOM:** 10, and
+it doesn't scroll. With `height: 100%` on the middle box, the result is the same.
+
+**Spec:** CSS Overflow 3, §2.2 "Scrollable Overflow": a box's scrollable
+overflow includes the scrollable overflow of the boxes inside it that are
+not scroll containers themselves.
+
+**Where:** `Layout.getScrollExtent` in `src/internal/layout.ts` counts
+only each direct child's border box.
+
+**Effect on Riposte:** mail with `html, body { height: 100% }`, like the
+Postmark receipt, can't be scrolled in the message pane.
 
 ## Checked and not a gap
 

@@ -59,11 +59,11 @@ const selected =
 const notice = () => document.querySelector(".notice").textContent;
 
 test("the inbox lists the demo mail, newest first", async () => {
-	await until(() => rows().length === 7);
+	await until(() => rows().length === 11);
 	expect(selected()).toBe("Notes on the Analytical Engine");
 	expect(document.querySelectorAll(".row.unread").length).toBe(3);
 	expect(document.querySelector(".titlebar").textContent).toContain(
-		"3 unread · 7",
+		"3 unread · 11",
 	);
 });
 
@@ -73,7 +73,7 @@ test("j, counts and G move the selection", async () => {
 	await press("3j");
 	expect(selected()).toBe("Invoice Invoice Id");
 	await press("G");
-	expect(selected()).toBe("Welcome to Product Name, Name!");
+	expect(selected()).toBe("[Shapelib] need some help");
 	await press("gg");
 	expect(selected()).toBe("Notes on the Analytical Engine");
 });
@@ -87,9 +87,9 @@ test("Enter opens a message and marks it read; q goes back", async () => {
 		"Ada Lovelace",
 	);
 	await press("q");
-	await until(() => rows().length === 7);
+	await until(() => rows().length === 11);
 	expect(document.querySelector(".titlebar").textContent).toContain(
-		"2 unread · 7",
+		"2 unread · 11",
 	);
 });
 
@@ -102,7 +102,7 @@ test("/ filters the list and Esc clears it", async () => {
 	expect(document.querySelector(".prompt")).toBe(null);
 	expect(rows().length).toBe(3);
 	await press("\x1b");
-	await until(() => rows().length === 7);
+	await until(() => rows().length === 11);
 });
 
 test("r replies in Markdown with a live preview", async () => {
@@ -145,7 +145,7 @@ test(":send without SMTP refuses, and :w saves a draft", async () => {
 	);
 	expect(document.querySelector(".compose")).not.toBe(null);
 	await press(":wq\r");
-	await until(() => rows().length === 7 && notice() === "Saved to Drafts.");
+	await until(() => rows().length === 11 && notice() === "Saved to Drafts.");
 	expect(document.querySelector(".titlebar").textContent).toContain("Drafts");
 });
 
@@ -159,7 +159,7 @@ test(":q in a changed draft asks for !", async () => {
 	await until(() => document.querySelector(".prompt.notice"));
 	expect(document.querySelector(".prompt.notice").textContent).toContain("E37");
 	await press(":q!\r");
-	await until(() => rows().length === 7);
+	await until(() => rows().length === 11);
 });
 
 test(":send delivers over SMTP and files the message in Sent", async () => {
@@ -173,7 +173,7 @@ test(":send delivers over SMTP and files the message in Sent", async () => {
 	await press("\x1b");
 	await press(":send\r");
 	await until(() => delivered.length === 1);
-	await until(() => rows().length === 7 && notice().startsWith("Sent"));
+	await until(() => rows().length === 11 && notice().startsWith("Sent"));
 	expect(notice()).toBe("Sent to ada@example.com.");
 	expect(delivered[0]).toContain("Subject: Loops");
 	expect(delivered[0]).toContain("They *work*.");

@@ -569,5 +569,5 @@ export function formatDate(date: Date | null, now = new Date()): string {
 		return date.toLocaleDateString("en-US", {month: "short", day: "numeric"});
 	}
 
-	return date.toISOString().slice(0, 10);
+	return date.toLocaleDateString("en-US", {month: "short", year: "numeric"});
 }

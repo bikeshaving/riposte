@@ -12,6 +12,7 @@ import type {Message} from "./message.ts";
 import {mountMessage} from "./render.ts";
 
 export const PAGER_STYLE = `
+	mail-view { display: block; }
 	.pager { display: flex; flex-direction: column; flex: 1; }
 	.headers { padding: 0 1ch; border-bottom: 1px solid #444444; }
 	.headers dt { display: inline; color: #808080; }

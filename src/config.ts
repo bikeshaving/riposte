@@ -32,7 +32,7 @@ export async function loadConfig(
 
 	return {
 		from: file.from ?? `${userInfo().username}@${hostname()}`,
-		maildir: file.maildir ?? join(homedir(), "Mail"),
+		maildir: (file.maildir ?? "~/Mail").replace(/^~(?=$|[\\/])/, homedir()),
 		remote: file.remote ?? false,
 		smtp: file.smtp ?? null,
 		bindings: {

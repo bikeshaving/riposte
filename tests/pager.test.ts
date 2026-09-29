@@ -55,11 +55,6 @@ async function withPager(
 	}
 }
 
-// css gap: a flex or grid item that is a scroll container has an automatic
-// minimum size of zero, so .scroller shrinks to the space left. TermDOM
-// gives it its content height instead. See docs/engine-gaps.md.
-const scrolls = test.todo;
-
 test("the pager shows headers and the message in a shadow root", async () => {
 	await withPager(
 		"<style>p { color: red }</style><p>hi</p>",
@@ -77,7 +72,7 @@ test("the pager shows headers and the message in a shadow root", async () => {
 	);
 });
 
-scrolls("css gap: j, counts, G and gg move through the message", async () => {
+test("j, counts, G and gg move through the message", async () => {
 	await withPager(LONG, async ({scroller, type}) => {
 		await type("j");
 		expect(scroller.scrollTop).toBe(1);
@@ -94,7 +89,7 @@ scrolls("css gap: j, counts, G and gg move through the message", async () => {
 	});
 });
 
-scrolls("css gap: the status line shows the position", async () => {
+test("the status line shows the position", async () => {
 	await withPager(LONG, async ({document, type}) => {
 		expect(document.querySelector(".position").textContent).toBe("Top");
 		await type("G");
@@ -102,7 +97,7 @@ scrolls("css gap: the status line shows the position", async () => {
 	});
 });
 
-scrolls("css gap: keys can be remapped", async () => {
+test("keys can be remapped", async () => {
 	await withPager(
 		LONG,
 		async ({scroller, type}) => {
