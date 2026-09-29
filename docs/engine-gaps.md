@@ -151,12 +151,15 @@ owner.
   blank rows and `width="600"` is 600 columns. Email uses px for almost
   every size. The proposal sent to TermDOM (#118) is to convert px using
   the cell size the terminal reports, keep borders one cell wide, and
-  compare media queries in px.
+  compare media queries in px. **Decided:** TermDOM will build it as an
+  opt-in, which riposte will turn on for message content.
 - **Table cells are ruled by default.** TermDOM's UA sheet gives every
   `td` a 1px solid border. In a browser, cells have no border unless the
   table has a `border` attribute other than 0 (HTML §15.3.10). Email
   lays out with nested `border="0"` tables, so every message renders as
-  boxes inside boxes.
+  boxes inside boxes. **Decided:** TermDOM keeps its default, and riposte
+  removes cell borders for borderless tables in the stylesheet it puts in
+  front of every message (`MESSAGE_BASE_STYLE`).
 
 Presentational hints (`bgcolor`, `cellpadding`, `<center>` and the rest)
 are implemented on `maintenance-3`, and riposte's tests pass against it.

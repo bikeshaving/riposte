@@ -6,6 +6,13 @@ import {
 
 import {sanitize, type SanitizeOptions} from "./sanitize.ts";
 
+export const MESSAGE_BASE_STYLE = `
+	:where(table:not([border]), table[border="0"])
+		> :where(thead, tbody, tfoot) > tr > :where(td, th) {
+		border: none;
+	}
+`;
+
 export interface Prepared {
 	document: Document;
 	blocked: string[];
@@ -56,7 +63,7 @@ export function mountMessage(host: Element, mail: Document): ShadowRoot {
 
 	const document = host.ownerDocument;
 	const base = document.createElement("style");
-	base.textContent = "mail-body { display: block; }";
+	base.textContent = `mail-body { display: block; }${MESSAGE_BASE_STYLE}`;
 	const body = document.createElement("mail-body");
 	for (const {name, value} of Array.from(mail.body.attributes)) {
 		body.setAttribute(name, value);
@@ -106,6 +113,9 @@ export function renderFilter(html: string, options: FilterOptions): string {
 			html,
 			options,
 		);
+		const base = document.createElement("style");
+		base.textContent = MESSAGE_BASE_STYLE;
+		document.head.prepend(base);
 		return term.renderANSI(serializeDocument(document));
 	} finally {
 		void term.dispose();

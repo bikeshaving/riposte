@@ -65,3 +65,35 @@ test("the filter renders at the given width without scripts", () => {
 		expect(line.length).toBeLessThanOrEqual(20);
 	}
 });
+
+test("cells of borderless tables have no border, but mail's own rules win", async () => {
+	const term = new TermDOM();
+	const {document, window} = term as any;
+	const {document: mail} = prepare(
+		window,
+		`<style>.ruled { border: 1px solid red }</style>
+		<table id=plain><tr><td>a</td></tr></table>
+		<table id=zero border="0"><tr><td>b</td><td class=ruled>c</td></tr></table>
+		<table id=bordered border="1"><tr><td>d</td></tr></table>`,
+	);
+	document.body.innerHTML = "<div id=host></div>";
+	const root = mountMessage(document.getElementById("host"), mail);
+	const border = (selector: string) =>
+		window.getComputedStyle(root.querySelector(selector)).borderTopStyle;
+	expect(border("#plain td")).toBe("none");
+	expect(border("#zero td")).toBe("none");
+	expect(border("#zero .ruled")).toBe("solid");
+	expect(border("#bordered td")).not.toBe("none");
+	await term.dispose();
+});
+
+test("the filter draws no borders for a borderless table", () => {
+	const output = strip(
+		renderFilter(
+			'<table border="0"><tr><td>alpha</td><td>beta</td></tr></table>',
+			{width: 40, env: {}},
+		),
+	);
+	expect(output).toContain("alpha");
+	expect(output).not.toMatch(/[│─┌┐└┘]/);
+});
