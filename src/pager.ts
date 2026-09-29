@@ -1,0 +1,156 @@
+import type {Context, Element} from "@b9g/crank";
+import {jsx} from "@b9g/crank/standalone";
+
+import {type Bindings, keyName, KeyReader, PAGER_BINDINGS} from "./keys.ts";
+import type {Message} from "./message.ts";
+
+export const PAGER_STYLE = `
+	.pager { display: flex; flex-direction: column; height: 100%; }
+	.headers { padding: 0 1ch; border-bottom: 1px solid #444444; }
+	.headers dt { display: inline; color: #808080; }
+	.headers dd { display: inline; margin: 0; }
+	.headers .subject { font-weight: bold; }
+	.scroller { flex: 1; overflow: auto; }
+	.status {
+		display: flex;
+		background-color: #262626;
+		color: #9e9e9e;
+		padding: 0 1ch;
+	}
+	.status .notice { color: #ffaf00; }
+	.status .spacer { flex: 1; }
+	.status .pending { color: #ffd700; margin-right: 2ch; }
+`;
+
+export interface PagerProps {
+	message: Message;
+	body: string;
+	blocked: number;
+	bindings?: Bindings;
+	keys: EventTarget;
+	onquit(): unknown;
+}
+
+export function *Pager(
+	this: Context<PagerProps>,
+	props: PagerProps,
+): Generator<Element> {
+	const reader = new KeyReader({...PAGER_BINDINGS, ...props.bindings});
+	let scroller: HTMLElement | null = null;
+	let position = "";
+
+	const lines = () => scroller?.clientHeight ?? 1;
+	const run = (name: string, count: number | null) => {
+		if (!scroller) {
+			return;
+		}
+
+		const n = count ?? 1;
+		switch (name) {
+			case "down":
+				scroller.scrollBy(0, n);
+				break;
+			case "up":
+				scroller.scrollBy(0, -n);
+				break;
+			case "half-down":
+				scroller.scrollBy(0, n * Math.max(1, Math.floor(lines() / 2)));
+				break;
+			case "half-up":
+				scroller.scrollBy(0, -n * Math.max(1, Math.floor(lines() / 2)));
+				break;
+			case "page-down":
+				scroller.scrollBy(0, n * Math.max(1, lines() - 1));
+				break;
+			case "page-up":
+				scroller.scrollBy(0, -n * Math.max(1, lines() - 1));
+				break;
+			case "top":
+				scroller.scrollTo(0, count === null ? 0 : count - 1);
+				break;
+			case "bottom":
+				scroller.scrollTo(
+					0,
+					count === null ? scroller.scrollHeight : count - 1,
+				);
+				break;
+		}
+	};
+
+	const onkeydown = (ev: Event) => {
+		const command = reader.feed(keyName(ev as KeyboardEvent));
+		if (command?.name === "quit") {
+			props.onquit();
+			return;
+		}
+
+		this.refresh(() => command && run(command.name, command.count));
+	};
+
+	const onscroll = () => this.refresh();
+	const updatePosition = () => {
+		if (!scroller) {
+			return;
+		}
+
+		const max = scroller.scrollHeight - scroller.clientHeight;
+		if (max <= 0) {
+			position = "All";
+		} else if (scroller.scrollTop <= 0) {
+			position = "Top";
+		} else if (scroller.scrollTop >= max) {
+			position = "Bot";
+		} else {
+			position = `${Math.round((scroller.scrollTop / max) * 100)}%`;
+		}
+	};
+
+	const attachBody = (host: HTMLElement | null) => {
+		if (host && !host.shadowRoot) {
+			host.attachShadow({mode: "open"}).innerHTML = props.body;
+			void Promise.resolve().then(() => this.refresh(updatePosition));
+		}
+	};
+
+	const {keys} = props;
+	keys.addEventListener("keydown", onkeydown);
+	this.cleanup(() => keys.removeEventListener("keydown", onkeydown));
+
+	for (props of this) {
+		const {message, blocked} = props;
+		updatePosition();
+		yield jsx`
+			<div class="pager">
+				<dl class="headers">
+					${message.from && jsx`<div><dt>From: </dt><dd>${message.from}</dd></div>`}
+					${message.to && jsx`<div><dt>To: </dt><dd>${message.to}</dd></div>`}
+					${message.cc && jsx`<div><dt>Cc: </dt><dd>${message.cc}</dd></div>`}
+					${message.date && jsx`<div><dt>Date: </dt><dd>${formatDate(message.date)}</dd></div>`}
+					${message.subject && jsx`<div class="subject"><dt>Subject: </dt><dd>${message.subject}</dd></div>`}
+				</dl>
+				<div
+					class="scroller"
+					ref=${(el: HTMLElement) => scroller = el}
+					onscroll=${onscroll}
+				>
+					<mail-view ref=${attachBody} />
+				</div>
+				<div class="status">
+					${blocked > 0 && jsx`
+						<span class="notice">
+							${blocked} remote ${blocked === 1 ? "resource" : "resources"} blocked
+						</span>
+					`}
+					<span class="spacer" />
+					${reader.buffer && jsx`<span class="pending">${reader.buffer}</span>`}
+					<span class="position">${position}</span>
+				</div>
+			</div>
+		`;
+	}
+}
+
+function formatDate(date: string): string {
+	const parsed = new Date(date);
+	return Number.isNaN(parsed.getTime()) ? date : parsed.toLocaleString();
+}

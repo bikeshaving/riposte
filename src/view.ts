@@ -1,0 +1,68 @@
+import {renderer} from "@b9g/crank/dom";
+import {jsx} from "@b9g/crank/standalone";
+import {TermDOM, type TerminalTransport} from "@b9g/termdom";
+
+import type {Bindings} from "./keys.ts";
+import type {Message} from "./message.ts";
+import {Pager, PAGER_STYLE} from "./pager.ts";
+import {type ParserWindow, prepare, shadowHTML} from "./render.ts";
+
+export interface PagerOptions {
+	transport?: TerminalTransport;
+	remote?: boolean;
+	bindings?: Bindings;
+}
+
+export interface PagerSession {
+	term: TermDOM;
+	closed: Promise<void>;
+}
+
+export async function openPager(
+	message: Message,
+	options: PagerOptions = {},
+): Promise<PagerSession> {
+	const term = new TermDOM({transport: options.transport});
+	const {document, window} = term;
+	const {document: mail, blocked} = prepare(
+		window as unknown as ParserWindow,
+		message.html,
+		{remote: options.remote},
+	);
+
+	const style = document.createElement("style");
+	style.textContent = `.app { height: 100%; }${PAGER_STYLE}`;
+	document.head.append(style);
+	if (message.subject) {
+		document.title = message.subject;
+	}
+
+	const app = document.createElement("div");
+	app.className = "app";
+	document.body.append(app);
+
+	let resolveClosed!: () => void;
+	const closed = new Promise<void>((resolve) => resolveClosed = resolve);
+	const onquit = async () => {
+		renderer.render(null, app);
+		await term.dispose();
+		resolveClosed();
+	};
+
+	await term.attach();
+	renderer.render(
+		jsx`
+			<${Pager}
+				message=${message}
+				body=${shadowHTML(mail)}
+				blocked=${blocked.length}
+				bindings=${options.bindings}
+				keys=${document}
+				onquit=${onquit}
+			/>
+		`,
+		app,
+	);
+	await app.requestFullscreen();
+	return {term, closed};
+}

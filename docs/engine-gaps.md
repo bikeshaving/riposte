@@ -1,0 +1,83 @@
+# Engine gaps found while building Riposte
+
+Found against `@b9g/termdom` 0.1.9 (`f65892b5`). The five gaps the brief
+already lists (media features, presentational hints, floats, images and
+links, pixels) are left out.
+
+## 1. A scrolling flex or grid item keeps its content height
+
+```html
+<div style="display: flex; flex-direction: column; height: 10px">
+  <div style="flex: 1; overflow: auto">
+    <div style="height: 100px"></div>
+  </div>
+</div>
+```
+
+**Browser:** the inner item is 10 tall and scrolls. **TermDOM:** it is 100
+tall and does not scroll. The same thing happens with
+`display: grid; grid-template-rows: 1fr`. Adding `min-height: 0` fixes it.
+
+**Spec:** CSS Flexbox 1, §4.5 "Automatic Minimum Size of Flex Items": the
+content-based minimum applies only to a flex item that is *not* a scroll
+container. CSS Grid 2, §6.6 has the same rule for grid items.
+
+**Where:** `getAutoMinimumMainSize` in `src/internal/layoutsolver.ts` does
+not check `overflow`.
+
+**Effect on Riposte:** the pager's message pane (`.scroller`, `flex: 1;
+overflow: auto`) grows to the message's full height, so `j`, `k`, `G` and
+the rest cannot scroll it. Three tests in `tests/pager.test.ts` are marked
+`test.todo` until this is fixed.
+
+## 2. `renderANSI` stops at the body's height
+
+```html
+<style>html, body { height: 100%; margin: 0 }</style>
+<div>row 1</div> … <div>row 40</div>
+```
+
+**Browser:** all 40 rows are there; the content overflows the body and the
+page scrolls to show it. **TermDOM:** a live document also scrolls to all
+40 rows, but `renderANSI` returns only the first 24, the transport's row
+count.
+
+**Spec:** CSS Overflow 3, §2 "Scrollable Overflow": the viewport's scrollable
+overflow area includes content that overflows the root and body boxes.
+
+**Where:** `renderStatic` in `src/index.ts` sizes the output with
+`documentPaintHeight()`, which seems to stop at the body box rather than the
+scrollable overflow.
+
+**Effect on Riposte:** `html, body { height: 100% }` is a common email reset
+(Cerberus uses it), so `riposte view --filter` cuts those messages off after
+24 lines.
+
+## 3. Horizontal padding on inline boxes is ignored
+
+```html
+<p>[<span style="padding: 0 3px">x</span>]</p>
+```
+
+**Browser:** `[   x   ]`. **TermDOM:** `[x]`. With `display: inline-block`
+the padding does appear. Horizontal margins and borders on inline boxes are
+probably affected too.
+
+**Spec:** CSS 2.1, §10.8 and §8.4, and CSS Box Model 3, §4: padding applies
+to all elements except some table parts. On a non-replaced inline box,
+left and right padding take space on the line.
+
+**Where:** `src/internal/layout.ts:938` zeroes `margin` and `padding` for
+every inline box.
+
+**Effect on Riposte:** email buttons are often an `<a>` with
+`padding: 12px 24px` and a background. Here they shrink to their text.
+
+## Checked and not a gap
+
+- Revise's `<content-area>` works on TermDOM: typing, Enter, Backspace,
+  `setSelectionRange` and a controlled re-render all behave as in a
+  browser. `selectionchange` is queued on a timer, as browsers do, so a
+  test has to let timers run before reading Revise's cached selection.
+- `DOMParser` documents do not run scripts.
+- CSSOM `selectorText` can be set, which the shadow-root path relies on.
