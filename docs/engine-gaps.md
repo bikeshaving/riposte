@@ -140,3 +140,23 @@ Postmark receipt, can't be scrolled in the message pane.
   test has to let timers run before reading Revise's cached selection.
 - `DOMParser` documents do not run scripts.
 - CSSOM `selectorText` can be set, which the shadow-root path relies on.
+
+## Design questions, not bugs
+
+These are deliberate TermDOM choices that differ from a browser. They
+matter a lot for HTML email, and the decision belongs to TermDOM and its
+owner.
+
+- **Pixels are cells.** `1px` is one cell, so `padding: 10px` is ten
+  blank rows and `width="600"` is 600 columns. Email uses px for almost
+  every size. The proposal sent to TermDOM (#118) is to convert px using
+  the cell size the terminal reports, keep borders one cell wide, and
+  compare media queries in px.
+- **Table cells are ruled by default.** TermDOM's UA sheet gives every
+  `td` a 1px solid border. In a browser, cells have no border unless the
+  table has a `border` attribute other than 0 (HTML §15.3.10). Email
+  lays out with nested `border="0"` tables, so every message renders as
+  boxes inside boxes.
+
+Presentational hints (`bgcolor`, `cellpadding`, `<center>` and the rest)
+are implemented on `maintenance-3`, and riposte's tests pass against it.
