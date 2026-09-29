@@ -5,7 +5,7 @@ import {TermDOM, type TerminalTransport} from "@b9g/termdom";
 import type {Bindings} from "./keys.ts";
 import type {Message} from "./message.ts";
 import {Pager, PAGER_STYLE} from "./pager.ts";
-import {type ParserWindow, prepare, shadowHTML} from "./render.ts";
+import {type ParserWindow, prepare} from "./render.ts";
 
 export interface PagerOptions {
 	transport?: TerminalTransport;
@@ -54,7 +54,7 @@ export async function openPager(
 		jsx`
 			<${Pager}
 				message=${message}
-				body=${shadowHTML(mail)}
+				mail=${mail}
 				blocked=${blocked.length}
 				bindings=${options.bindings}
 				keys=${document}

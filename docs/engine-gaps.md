@@ -73,6 +73,33 @@ every inline box.
 **Effect on Riposte:** email buttons are often an `<a>` with
 `padding: 12px 24px` and a background. Here they shrink to their text.
 
+## 4. A document printed to a pipe comes out twice
+
+```ts
+const term = new TermDOM();
+await term.attach();
+term.document.body.innerHTML = /* <p>row 1</p> … <p>row 40</p> */;
+// wait two animation frames
+term.window.close();
+```
+
+`node flow.ts | grep -c row` counts 63, not 40. The first frame writes
+rows 1–24 with cursor controls, and closing writes rows 1–40. In a terminal
+the cursor moves hide the repeat; in a pipe the text is doubled.
+
+**Expected:** piped output is the document once, with no cursor or mode
+escapes, the same as `renderANSI`. `examples/markdown.ts` says a piped run
+"just prints and exits".
+
+**Where:** `transportFromProcess` sets `interactive` to
+`proc.stdout.isTTY !== false`, but a piped `process.stdout` has `isTTY`
+undefined, so a pipe counts as interactive. Even with `isTTY: false`,
+attach, one frame and `dispose()` write the document twice.
+
+**Effect on Riposte:** the `--filter` mode for aerc and neomutt can't use a
+live document yet, so it still goes through `renderANSI`, which means
+turning the sanitized DOM back into a string and parsing it again.
+
 ## Checked and not a gap
 
 - Revise's `<content-area>` works on TermDOM: typing, Enter, Backspace,

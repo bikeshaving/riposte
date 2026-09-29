@@ -12,7 +12,7 @@ export {
 	renderFilter,
 	rewriteSelector,
 	serializeDocument,
-	shadowHTML,
+	mountMessage,
 } from "./render.ts";
 export {sanitize, scrubCSS} from "./sanitize.ts";
 export {openPager} from "./view.ts";

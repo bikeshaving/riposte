@@ -44,8 +44,8 @@ export function serializeDocument(document: Document): string {
 	return prefix + document.documentElement.outerHTML;
 }
 
-export function shadowHTML(document: Document): string {
-	for (const style of Array.from(document.querySelectorAll("style"))) {
+export function mountMessage(host: Element, mail: Document): ShadowRoot {
+	for (const style of Array.from(mail.querySelectorAll("style"))) {
 		const sheet = style.sheet;
 		if (sheet) {
 			rewriteRules(sheet.cssRules);
@@ -54,19 +54,22 @@ export function shadowHTML(document: Document): string {
 		}
 	}
 
-	const body = document.body;
-	const attributes = Array.from(body.attributes, ({name, value}) =>
-		` ${name}="${value.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`,
-	).join("");
-	const headStyles = Array.from(
-		document.head.querySelectorAll("style"),
-		(style) => style.outerHTML,
-	).join("");
-	return (
-		"<style>mail-body { display: block; }</style>" +
-		headStyles +
-		`<mail-body${attributes}>${body.innerHTML}</mail-body>`
+	const document = host.ownerDocument;
+	const base = document.createElement("style");
+	base.textContent = "mail-body { display: block; }";
+	const body = document.createElement("mail-body");
+	for (const {name, value} of Array.from(mail.body.attributes)) {
+		body.setAttribute(name, value);
+	}
+
+	body.append(
+		...Array.from(mail.body.childNodes).map((node) => document.adoptNode(node)),
 	);
+	const styles = Array.from(mail.head.querySelectorAll("style"))
+		.map((style) => document.adoptNode(style));
+	const root = host.attachShadow({mode: "open"});
+	root.append(base, ...styles, body);
+	return root;
 }
 
 function rewriteRules(rules: CSSRuleList): void {

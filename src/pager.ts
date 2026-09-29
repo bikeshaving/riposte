@@ -3,6 +3,7 @@ import {jsx} from "@b9g/crank/standalone";
 
 import {type Bindings, keyName, KeyReader, PAGER_BINDINGS} from "./keys.ts";
 import type {Message} from "./message.ts";
+import {mountMessage} from "./render.ts";
 
 export const PAGER_STYLE = `
 	.pager { display: flex; flex-direction: column; height: 100%; }
@@ -24,7 +25,7 @@ export const PAGER_STYLE = `
 
 export interface PagerProps {
 	message: Message;
-	body: string;
+	mail: Document;
 	blocked: number;
 	bindings?: Bindings;
 	keys: EventTarget;
@@ -107,7 +108,7 @@ export function *Pager(
 
 	const attachBody = (host: HTMLElement | null) => {
 		if (host && !host.shadowRoot) {
-			host.attachShadow({mode: "open"}).innerHTML = props.body;
+			mountMessage(host, props.mail);
 			void Promise.resolve().then(() => this.refresh(updatePosition));
 		}
 	};

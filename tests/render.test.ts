@@ -2,11 +2,11 @@ import {expect, test} from "@b9g/libuild/test";
 import {TermDOM} from "@b9g/termdom";
 
 import {
+	mountMessage,
 	prepare,
 	renderFilter,
 	rewriteSelector,
 	serializeDocument,
-	shadowHTML,
 } from "../src/render.ts";
 
 const strip = (text: string) => text.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "");
@@ -41,7 +41,7 @@ test("message styles stay inside the shadow root", async () => {
 	);
 	document.body.innerHTML = "<p id=outside>client</p><div id=host></div>";
 	const host = document.getElementById("host");
-	host.attachShadow({mode: "open"}).innerHTML = shadowHTML(mail);
+	mountMessage(host, mail);
 	const inside = host.shadowRoot.querySelector("p");
 	const span = host.shadowRoot.querySelector("span");
 	const outside = document.getElementById("outside");
