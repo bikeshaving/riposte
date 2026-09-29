@@ -1,0 +1,53 @@
+import {expect, test} from "@b9g/libuild/test";
+
+import {readMessage} from "../src/message.ts";
+import {buildMessage, emptyDraft, replyDraft} from "../src/outgoing.ts";
+
+const original = {
+	from: "Ada <ada@example.com>",
+	to: "you@example.com",
+	cc: "",
+	subject: "Engines",
+	date: "Tue, 29 Sep 2026 10:00:00 +0000",
+	html: "",
+	text: "Line one\n\nLine two\n",
+	replyTo: "",
+	messageId: "<one@example.com>",
+	references: "<zero@example.com>",
+};
+
+test("a reply quotes the message and threads it", () => {
+	const draft = replyDraft(original);
+	expect(draft.to).toBe("Ada <ada@example.com>");
+	expect(draft.subject).toBe("Re: Engines");
+	expect(draft.body).toContain("> Line one\n>\n> Line two");
+	expect(draft.body.startsWith("\n\nOn ")).toBe(true);
+	expect(draft.inReplyTo).toBe("<one@example.com>");
+	expect(draft.references).toBe("<zero@example.com> <one@example.com>");
+	expect(replyDraft({...original, subject: "RE: Engines"}).subject).toBe(
+		"RE: Engines",
+	);
+	expect(replyDraft({...original, replyTo: "list@example.com"}).to).toBe(
+		"list@example.com",
+	);
+});
+
+test("a draft becomes multipart/alternative with Markdown as the text", async () => {
+	const draft = {
+		...emptyDraft(),
+		to: "Ada <ada@example.com>",
+		cc: "grace@example.com",
+		subject: "Hi",
+		body: "# Hello\n\nSome *emphasis*.\n",
+	};
+	const outgoing = await buildMessage(draft, "Me <me@example.com>");
+	expect(outgoing.from).toBe("me@example.com");
+	expect(outgoing.recipients).toEqual(["ada@example.com", "grace@example.com"]);
+	const raw = new TextDecoder().decode(outgoing.raw);
+	expect(raw).toMatch(/Content-Type: multipart\/alternative/);
+	const message = await readMessage(outgoing.raw);
+	expect(message.text.trimEnd()).toBe(draft.body.trimEnd());
+	expect(message.html).toContain("<h1>Hello</h1>");
+	expect(message.html).toContain("<em>emphasis</em>");
+	expect(message.subject).toBe("Hi");
+});

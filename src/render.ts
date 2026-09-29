@@ -67,8 +67,8 @@ export function mountMessage(host: Element, mail: Document): ShadowRoot {
 	);
 	const styles = Array.from(mail.head.querySelectorAll("style"))
 		.map((style) => document.adoptNode(style));
-	const root = host.attachShadow({mode: "open"});
-	root.append(base, ...styles, body);
+	const root = host.shadowRoot ?? host.attachShadow({mode: "open"});
+	root.replaceChildren(base, ...styles, body);
 	return root;
 }
 

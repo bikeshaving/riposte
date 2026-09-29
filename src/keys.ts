@@ -37,6 +37,14 @@ export function keyName(
 	return name;
 }
 
+export function isTyping(ev: Event): boolean {
+	const target = ev.target as HTMLElement | null;
+	return !!target && (
+		target.isContentEditable ||
+		["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
+	);
+}
+
 function tokenize(sequence: string): string[] {
 	return sequence.match(/<[^<>]+>|[\s\S]/g) ?? [];
 }
@@ -120,4 +128,35 @@ export const PAGER_BINDINGS: Bindings = {
 	"<End>": "bottom",
 	q: "quit",
 	ZZ: "quit",
+	r: "reply",
+};
+
+export const MAILBOX_BINDINGS: Bindings = {
+	j: "down",
+	"<Down>": "down",
+	"<C-n>": "down",
+	k: "up",
+	"<Up>": "up",
+	"<C-p>": "up",
+	"<C-d>": "half-down",
+	"<C-u>": "half-up",
+	"<C-f>": "page-down",
+	"<PageDown>": "page-down",
+	"<C-b>": "page-up",
+	"<PageUp>": "page-up",
+	gg: "top",
+	"<Home>": "top",
+	G: "bottom",
+	"<End>": "bottom",
+	"<CR>": "open",
+	l: "open",
+	"<Right>": "open",
+	c: "compose",
+	r: "reply",
+	gt: "next-folder",
+	gT: "previous-folder",
+	"/": "search",
+	":": "command",
+	"<Esc>": "clear",
+	q: "quit",
 };

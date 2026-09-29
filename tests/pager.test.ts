@@ -12,6 +12,10 @@ function message(html: string): Message {
 		subject: "Weekly digest",
 		date: "",
 		html,
+		text: "",
+		replyTo: "",
+		messageId: "",
+		references: "",
 	};
 }
 

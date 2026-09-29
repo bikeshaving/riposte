@@ -1,12 +1,18 @@
 import type {Context, Element} from "@b9g/crank";
 import {jsx} from "@b9g/crank/standalone";
 
-import {type Bindings, keyName, KeyReader, PAGER_BINDINGS} from "./keys.ts";
+import {
+	type Bindings,
+	isTyping,
+	keyName,
+	KeyReader,
+	PAGER_BINDINGS,
+} from "./keys.ts";
 import type {Message} from "./message.ts";
 import {mountMessage} from "./render.ts";
 
 export const PAGER_STYLE = `
-	.pager { display: flex; flex-direction: column; height: 100%; }
+	.pager { display: flex; flex-direction: column; flex: 1; }
 	.headers { padding: 0 1ch; border-bottom: 1px solid #444444; }
 	.headers dt { display: inline; color: #808080; }
 	.headers dd { display: inline; margin: 0; }
@@ -30,6 +36,7 @@ export interface PagerProps {
 	bindings?: Bindings;
 	keys: EventTarget;
 	onquit(): unknown;
+	oncommand?(name: string): unknown;
 }
 
 export function *Pager(
@@ -75,11 +82,22 @@ export function *Pager(
 					count === null ? scroller.scrollHeight : count - 1,
 				);
 				break;
+			default:
+				props.oncommand?.(name);
+				break;
 		}
 	};
 
 	const onkeydown = (ev: Event) => {
+		if (ev.defaultPrevented || isTyping(ev)) {
+			return;
+		}
+
 		const command = reader.feed(keyName(ev as KeyboardEvent));
+		if (command || reader.buffer) {
+			ev.preventDefault();
+		}
+
 		if (command?.name === "quit") {
 			props.onquit();
 			return;

@@ -1,0 +1,57 @@
+import {renderer} from "@b9g/crank/dom";
+import {jsx} from "@b9g/crank/standalone";
+import {TermDOM, type TerminalTransport} from "@b9g/termdom";
+
+import {App, APP_STYLE} from "./app.ts";
+import {loadEditor} from "./compose.ts";
+import type {Config} from "./config.ts";
+import {installGlobals} from "./globals.ts";
+import type {LocalStore} from "./mailbox.ts";
+
+export interface AppSession {
+	term: TermDOM;
+	closed: Promise<void>;
+}
+
+export async function openApp(
+	store: LocalStore,
+	config: Config,
+	transport?: TerminalTransport,
+): Promise<AppSession> {
+	const term = new TermDOM({transport});
+	const {document, window} = term;
+	installGlobals(window);
+	await loadEditor();
+
+	const style = document.createElement("style");
+	style.textContent = APP_STYLE;
+	document.head.append(style);
+	document.title = "riposte";
+	const root = document.createElement("div");
+	root.className = "root";
+	document.body.append(root);
+
+	let resolveClosed!: () => void;
+	const closed = new Promise<void>((resolve) => resolveClosed = resolve);
+	const onquit = async () => {
+		renderer.render(null, root);
+		await term.dispose();
+		resolveClosed();
+	};
+
+	await term.attach();
+	renderer.render(
+		jsx`
+			<${App}
+				store=${store}
+				config=${config}
+				window=${window}
+				document=${document}
+				onquit=${onquit}
+			/>
+		`,
+		root,
+	);
+	await root.requestFullscreen();
+	return {term, closed};
+}

@@ -1,0 +1,234 @@
+import type {Context, Element} from "@b9g/crank";
+import {jsx} from "@b9g/crank/standalone";
+import type * as CrankEditable from "@b9g/crankeditable";
+import type {Keyer} from "@b9g/revise/keyer.js";
+
+import {isTyping, keyName} from "./keys.ts";
+import {type Draft, renderMarkdown} from "./outgoing.ts";
+import {mountMessage, type ParserWindow, prepare} from "./render.ts";
+
+export const COMPOSE_STYLE = `
+	.compose { display: flex; flex-direction: column; flex: 1; }
+	.fields { border-bottom: 1px solid #444444; }
+	.field { display: flex; padding: 0 1ch; }
+	.field label { width: 9ch; color: #808080; }
+	.field input { flex: 1; border: none; background-color: transparent; color: inherit; }
+	.field input:focus { background-color: #1c1c1c; }
+	.panes { display: flex; flex: 1; }
+	.editor { flex: 1; overflow: auto; padding: 0 1ch; }
+	.editor .text { outline: none; }
+	.editor .heading { color: #ffaf00; font-weight: bold; }
+	.editor .quote { color: #808080; }
+	.editor .fence { color: #5fafff; }
+	.editor .item { color: #d7d7af; }
+	.preview { flex: 1; overflow: auto; border-left: 1px solid #444444; padding: 0 1ch; }
+	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
+	.compose .mode { color: #87d787; font-weight: bold; margin-right: 2ch; }
+	.compose .spacer { flex: 1; }
+`;
+
+export type Mode = "insert" | "normal";
+
+let editable: typeof CrankEditable | null = null;
+
+export async function loadEditor(): Promise<void> {
+	editable ??= await import("@b9g/crankeditable");
+}
+
+export interface ComposeProps {
+	draft: Draft;
+	window: ParserWindow;
+	keys: EventTarget;
+}
+
+export function *Compose(
+	this: Context<ComposeProps>,
+	props: ComposeProps,
+): Generator<Element> {
+	if (!editable) {
+		throw new Error("Call loadEditor() before rendering Compose");
+	}
+
+	const {CrankEditable: Editable, EditableState} = editable;
+	const {draft} = props;
+	const state = new EditableState({value: withNewline(draft.body)});
+	let mode: Mode = "insert";
+	let showPreview = true;
+	let root: HTMLElement | null = null;
+	let preview: HTMLElement | null = null;
+
+	const updatePreview = () => {
+		if (preview) {
+			const {document: mail} = prepare(
+				props.window,
+				renderMarkdown(state.value),
+			);
+			mountMessage(preview, mail);
+		}
+	};
+
+	const focusBody = () => {
+		const text = root && root.querySelector<HTMLElement>(".text");
+		text?.focus();
+	};
+
+	const onkeydown = (ev: Event) => {
+		if (ev.defaultPrevented) {
+			return;
+		}
+
+		const key = keyName(ev as KeyboardEvent);
+		if (key === "<Esc>") {
+			ev.preventDefault();
+			const active = root && root.ownerDocument.activeElement as HTMLElement;
+			active?.blur();
+			this.refresh(() => mode = "normal");
+			return;
+		}
+
+		if (mode !== "normal" || isTyping(ev)) {
+			return;
+		}
+
+		switch (key) {
+			case "i":
+			case "a":
+				ev.preventDefault();
+				focusBody();
+				break;
+			case "p":
+				ev.preventDefault();
+				this.refresh(() => showPreview = !showPreview);
+				break;
+			case "u":
+				ev.preventDefault();
+				if (state.undo()) {
+					this.refresh();
+				}
+
+				break;
+			case "<C-r>":
+				ev.preventDefault();
+				if (state.redo()) {
+					this.refresh();
+				}
+
+				break;
+		}
+	};
+
+	const onfocusin = () => {
+		if (mode !== "insert") {
+			this.refresh(() => mode = "insert");
+		}
+	};
+
+	const onstatechange = () => this.refresh(() => draft.body = state.value);
+	const field = (name: "to" | "cc" | "subject") => (ev: Event) => {
+		draft[name] = (ev.target as HTMLInputElement).value;
+	};
+
+	const {keys} = props;
+	keys.addEventListener("keydown", onkeydown);
+	this.cleanup(() => keys.removeEventListener("keydown", onkeydown));
+
+	let first = true;
+	for (props of this) {
+		this.after(updatePreview);
+		if (first) {
+			first = false;
+			this.after(() => {
+				if (!root) {
+					return;
+				}
+
+				if (draft.to) {
+					focusBody();
+					const area = root.querySelector("content-area") as
+						HTMLElement & {setSelectionRange(start: number, end: number): void};
+					area.setSelectionRange(0, 0);
+				} else {
+					root.querySelector<HTMLElement>("input")?.focus();
+				}
+			});
+		}
+
+		yield jsx`
+			<div
+				class="compose"
+				ref=${(el: HTMLElement) => root = el}
+				onfocusin=${onfocusin}
+			>
+				<div class="fields">
+					<div class="field">
+						<label>To:</label>
+						<input value=${draft.to} oninput=${field("to")} />
+					</div>
+					<div class="field">
+						<label>Cc:</label>
+						<input value=${draft.cc} oninput=${field("cc")} />
+					</div>
+					<div class="field">
+						<label>Subject:</label>
+						<input value=${draft.subject} oninput=${field("subject")} />
+					</div>
+				</div>
+				<div class="panes">
+					<div class="editor">
+						<${Editable} state=${state} onstatechange=${onstatechange}>
+							<div class="text" contenteditable="true" spellcheck="false">
+								${renderLines(state.value, state.keyer)}
+							</div>
+						<//Editable>
+					</div>
+					${showPreview && jsx`
+						<div class="preview">
+							<mail-view ref=${(el: HTMLElement) => preview = el} />
+						</div>
+					`}
+				</div>
+				<div class="status">
+					<span class="mode">
+						${mode === "insert" ? "-- INSERT --" : "-- NORMAL --"}
+					</span>
+					<span class="spacer" />
+					<span>
+						${mode === "insert" ? "Esc normal mode" : "i edit · p preview · u undo · :send · :w draft · :q"}
+					</span>
+				</div>
+			</div>
+		`;
+	}
+}
+
+function withNewline(value: string): string {
+	return value.endsWith("\n") ? value : value + "\n";
+}
+
+function renderLines(value: string, keyer: Keyer): Element[] {
+	const lines = value.split("\n");
+	lines.pop();
+	let cursor = 0;
+	let fenced = false;
+	return lines.map((line) => {
+		const key = keyer.keyAt(cursor);
+		cursor += line.length + 1;
+		let kind = "";
+		if (/^(```|~~~)/.test(line)) {
+			fenced = !fenced;
+			kind = "fence";
+		} else if (fenced) {
+			kind = "fence";
+		} else if (/^#{1,6}\s/.test(line)) {
+			kind = "heading";
+		} else if (/^\s*>/.test(line)) {
+			kind = "quote";
+		} else if (/^\s*([-*+]|\d+[.)])\s/.test(line)) {
+			kind = "item";
+		}
+
+		return jsx`
+			<div key=${key} class=${kind}>${line || jsx`<br />`}</div>
+		`;
+	});
+}

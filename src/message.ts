@@ -7,6 +7,10 @@ export interface Message {
 	subject: string;
 	date: string;
 	html: string;
+	text: string;
+	replyTo: string;
+	messageId: string;
+	references: string;
 }
 
 export interface ReadOptions {
@@ -25,6 +29,10 @@ export async function readMessage(
 			subject: "",
 			date: "",
 			html: decode(input, options.charset ?? sniffCharset(input)),
+			text: "",
+			replyTo: "",
+			messageId: "",
+			references: "",
 		};
 	}
 
@@ -36,6 +44,10 @@ export async function readMessage(
 		subject: email.subject ?? "",
 		date: email.date ?? "",
 		html: email.html ?? textToHTML(email.text ?? ""),
+		text: email.text ?? "",
+		replyTo: formatAddresses(email.replyTo ?? []),
+		messageId: email.messageId ?? "",
+		references: email.references ?? "",
 	};
 }
 

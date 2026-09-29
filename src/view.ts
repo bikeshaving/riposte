@@ -31,7 +31,7 @@ export async function openPager(
 	);
 
 	const style = document.createElement("style");
-	style.textContent = `.app { height: 100%; }${PAGER_STYLE}`;
+	style.textContent = `html, body, .app { height: 100%; }\n.app { display: flex; flex-direction: column; }${PAGER_STYLE}`;
 	document.head.append(style);
 	if (message.subject) {
 		document.title = message.subject;

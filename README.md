@@ -5,8 +5,43 @@ designed it. Built on [TermDOM](https://termdom.org), which renders a real
 DOM and CSS to the terminal, with [Crank](https://crank.js.org) for the
 interface and [Revise](https://github.com/bikeshaving/revise) for editing.
 
-Early work. So far there is a viewer; accounts, mailboxes and compose come
-next.
+Early work. It reads local mail (a Maildir or a folder of `.eml` files),
+composes in Markdown and sends over SMTP. IMAP comes next.
+
+```sh
+riposte --demo      # a sample mailbox in a temporary folder
+riposte ~/Mail      # your own Maildir
+```
+
+In the mailbox: `j`/`k`, counts, `gg`/`G`, `Enter` to open, `c` to write,
+`r` to reply, `gt`/`gT` to change folders, `/` to filter, `:q` to quit.
+
+Writing: you start in insert mode. `Esc` goes to normal mode, where `i`
+edits again, `p` toggles the preview, `u` and `Ctrl-r` undo and redo,
+`:send` sends, `:w` saves a draft and `:q!` discards. The body is Markdown;
+it goes out as `multipart/alternative`, with the Markdown as the plain-text
+part and its rendering as the HTML part.
+
+## Settings
+
+`~/.config/riposte/config.json`:
+
+```json
+{
+  "from": "Ada Lovelace <ada@example.com>",
+  "maildir": "~/Mail",
+  "smtp": {
+    "host": "smtp.example.com",
+    "port": 587,
+    "user": "ada@example.com",
+    "passwordCommand": "security find-generic-password -s riposte -w"
+  },
+  "bindings": {"mailbox": {"<C-j>": "down"}, "message": {}}
+}
+```
+
+The password is never stored in the file. `passwordCommand` is run each
+time mail is sent, and its output is the password.
 
 ## The viewer
 
