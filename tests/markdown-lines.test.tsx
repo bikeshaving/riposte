@@ -30,7 +30,7 @@ function render(lines: string[]): {term: any; host: any} {
 	host.className = "text";
 	term.document.body.append(host);
 	renderer.render(
-		({renderMarkdownLines(lines.map((text, key) => ({text, key})))}),
+		renderMarkdownLines(lines.map((text, key) => ({text, key}))),
 		host,
 	);
 	return {term, host};

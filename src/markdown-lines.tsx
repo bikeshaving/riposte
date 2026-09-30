@@ -37,7 +37,11 @@ export function renderMarkdownLines(lines: Line[]): Element[] {
 		}
 
 		if (!text) {
-			return (<div key={key}><br /></div>);
+			return (
+				<div key={key}>
+					<br />
+				</div>
+			);
 		}
 
 		return renderLine(text, key);
@@ -47,26 +51,33 @@ export function renderMarkdownLines(lines: Line[]): Element[] {
 function renderLine(text: string, key: unknown): Element {
 	const heading = text.match(/^(#{1,6})\s+/);
 	if (heading) {
-		return (<div key={key} class={`h${heading[1].length}`}>
+		return (
+			<div key={key} class={`h${heading[1].length}`}>
 				<span class="mark">{heading[0]}</span>
 				{renderInline(text.slice(heading[0].length))}
-			</div>);
+			</div>
+		);
 	}
 
 	const quote = text.match(/^(?:>\s?)+/);
 	if (quote) {
-		return (<div key={key} class="quote">
+		return (
+			<div key={key} class="quote">
 				<span class="mark">{quote[0]}</span>
 				{renderInline(text.slice(quote[0].length))}
-			</div>);
+			</div>
+		);
 	}
 
 	const bullet = text.match(/^(\s*)([-*+])(\s+)/);
 	if (bullet) {
-		return (<div key={key} class="bullet">
-				{bullet[1]}<span class="mark">{bullet[2] + bullet[3]}</span>
+		return (
+			<div key={key} class="bullet">
+				{bullet[1]}
+				<span class="mark">{bullet[2] + bullet[3]}</span>
 				{renderInline(text.slice(bullet[0].length))}
-			</div>);
+			</div>
+		);
 	}
 
 	return (<div key={key}>{renderInline(text)}</div>);
@@ -101,21 +112,26 @@ function renderToken(token: Token): Array<Element | string> {
 		}
 
 		return [
-			(<code>
-				<span class="mark">{raw.slice(0, start)}</span>{text}<span class="mark">{raw.slice(start + text.length)}</span>
-			</code>),
+			<code>
+				<span class="mark">{raw.slice(0, start)}</span>
+				{text}
+				<span class="mark">{raw.slice(start + text.length)}</span>
+			</code>,
 		];
 	}
 
 	if (token.type === "escape") {
 		return [
-			(<span><span class="mark">{token.raw[0]}</span>{token.raw.slice(1)}</span>),
+			<span>
+				<span class="mark">{token.raw[0]}</span>
+				{token.raw.slice(1)}
+			</span>,
 		];
 	}
 
-	const tag = WRAPPERS[token.type];
+	const Tag = WRAPPERS[token.type];
 	const children = "tokens" in token ? token.tokens : undefined;
-	if (!tag || !children) {
+	if (!Tag || !children) {
 		return [token.raw];
 	}
 
@@ -128,8 +144,10 @@ function renderToken(token: Token): Array<Element | string> {
 	const before = token.raw.slice(0, start);
 	const after = token.raw.slice(start + inner.length);
 	return [
-		(<tag>
-			<span class="mark">{before}</span>{children.flatMap(renderToken)}<span class="mark">{after}</span>
-		</tag>),
+		<Tag>
+			<span class="mark">{before}</span>
+			{children.flatMap(renderToken)}
+			<span class="mark">{after}</span>
+		</Tag>,
 	];
 }

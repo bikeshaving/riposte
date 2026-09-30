@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {expect, test} from "@b9g/libuild/test";
 
 import {LocalStore} from "../src/mailbox.ts";
-import {openApp} from "../src/start.ts";
+import {openApp} from "../src/start.tsx";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
 
 test("the drawn cursor follows typing through Markdown syntax and spaces", async () => {
