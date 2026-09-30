@@ -136,3 +136,20 @@ test("q closes the pager", async () => {
 		expect(session.term.document.querySelector(".pager")).toBe(null);
 	});
 });
+
+test("Tab focuses a link, marks it clearly and shows where it goes", async () => {
+	await withPager(
+		'<style>a { color: #a8aaaf; background: #f2f4f6 }</style><p>Read <a href="https://example.com/real">this</a>.</p>',
+		async ({document, session, type}) => {
+			await type("\t");
+			const view = document.querySelector("mail-view");
+			const link = view.shadowRoot.activeElement;
+			expect(link.textContent).toBe("this");
+			const style = session.term.window.getComputedStyle(link);
+			expect(style.backgroundColor).toBe("rgb(255, 215, 95)");
+			expect(style.color).toBe("rgb(0, 0, 0)");
+			expect(document.querySelector(".status .link").textContent)
+				.toBe("→ https://example.com/real");
+		},
+	);
+});

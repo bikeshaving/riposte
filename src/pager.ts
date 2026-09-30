@@ -27,6 +27,7 @@ export const PAGER_STYLE = `
 		padding: 0 1ch;
 	}
 	.status .notice { color: #ffaf00; }
+	.status .link { color: #5fafff; overflow: hidden; }
 	.status .spacer { flex: 1; }
 	.status .pending { color: #ffd700; margin-right: 2ch; }
 `;
@@ -48,6 +49,7 @@ export function *Pager(
 	const reader = new KeyReader({...PAGER_BINDINGS, ...props.bindings});
 	let scroller: HTMLElement | null = null;
 	let position = "";
+	let focusedLink = "";
 
 	const run = (name: string, count: number | null) => {
 		if (!scroller) {
@@ -112,6 +114,22 @@ export function *Pager(
 	};
 
 	const onscroll = () => this.refresh();
+	const onfocuschange = () => {
+		const host = scroller && scroller.querySelector("mail-view");
+		const active = host && host.shadowRoot && host.shadowRoot.activeElement;
+		const link = active && active.closest("a[href]");
+		const next = link ? link.getAttribute("href") ?? "" : "";
+		if (next !== focusedLink) {
+			this.refresh(() => focusedLink = next);
+		}
+	};
+
+	const attachScroller = (el: HTMLElement) => {
+		scroller = el;
+		el.addEventListener("focusin", onfocuschange);
+		el.addEventListener("focusout", () => setTimeout(onfocuschange));
+	};
+
 	const updatePosition = () => {
 		if (!scroller) {
 			return;
@@ -151,13 +169,14 @@ export function *Pager(
 				</dl>
 				<div
 					class="scroller"
-					ref=${(el: HTMLElement) => scroller = el}
+					ref=${attachScroller}
 					onscroll=${onscroll}
 				>
 					<${MessageView} mail=${props.mail} onmount=${onmount} />
 				</div>
 				<div class="status">
-					${blocked > 0 && jsx`
+					${focusedLink && jsx`<span class="link">${`→ ${focusedLink}`}</span>`}
+					${!focusedLink && blocked > 0 && jsx`
 						<span class="notice">
 							${blocked} remote ${blocked === 1 ? "resource" : "resources"} blocked
 						</span>

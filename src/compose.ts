@@ -120,6 +120,11 @@ export function *Compose(
 		}
 	};
 
+	const attachRoot = (el: HTMLElement) => {
+		root = el;
+		el.addEventListener("focusin", () => onfocusin());
+	};
+
 	const onchange = () => {
 		draft.body = state.value;
 		for (const listener of listeners) {
@@ -158,8 +163,7 @@ export function *Compose(
 		yield jsx`
 			<div
 				class="compose"
-				ref=${(el: HTMLElement) => root = el}
-				onfocusin=${onfocusin}
+				ref=${attachRoot}
 			>
 				<div class="fields">
 					<div class="field">
