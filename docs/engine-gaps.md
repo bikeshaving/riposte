@@ -11,8 +11,9 @@ links, pixels) are left out.
 | 3. Horizontal padding on inline boxes is ignored | Fixed on `maintenance-3` |
 | 4. A document printed to a pipe comes out twice | Fixed on `maintenance-3` |
 | 5. Scroll height ignores content that overflows a child | Fixed on `maintenance-3` |
-| 6. An inline-block's shrink-to-fit width ignores the available width | Reported |
-| 7. A nested auto table's cell grows past its table | Reported |
+| 6. An inline-block's shrink-to-fit width ignores the available width | Fixed on `maintenance-4` |
+| 7. A nested auto table's cell grows past its table | Reported, with the Postmark receipt as the repro |
+| 8. `<center>` centers text inside tables | Reported |
 
 Riposte's tests pass against `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
@@ -177,6 +178,24 @@ max-content width.
 
 **Effect on Riposte:** the Postmark templates nest tables this way, so
 they come out 136 to 211 columns wide in a 100-column pane.
+
+## 8. `<center>` centers text inside tables
+
+```html
+<center><table width="300"><tr><td>text</td></tr></table></center>
+```
+
+**Browser:** Chrome computes `-webkit-center` on `center`, `start` on the
+table and the cell, so the text is left-aligned. Firefox does the same
+with `-moz-center`. **TermDOM:** `center` everywhere, so the text is
+centered.
+
+**Spec:** HTML Rendering, §15.3.3: `center` aligns its descendants to the
+center, which browsers implement as `-webkit-center`/`-moz-center`, a value
+tables reset.
+
+**Effect on Riposte:** Cerberus wraps the whole message in `<center>`, so
+its paragraphs and lists are centered.
 
 ## Design questions, not bugs
 
