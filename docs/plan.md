@@ -51,7 +51,11 @@ One account, done well.
   sender. A missing text part can be generated (and says so). A text part
   that disagrees with the HTML is flagged.
 - **Links.** Show where each link really goes; warn when the text names a
-  different domain; show lookalike domains in punycode.
+  different domain; show lookalike domains in punycode. Riposte opens links
+  itself: a click or Enter asks first with the full address, only `http`,
+  `https` and `mailto` are allowed, `mailto` opens the composer, and web
+  links open with the OS `open` command. TermDOM does not emit terminal
+  hyperlinks (OSC 8), because then the terminal would open them unchecked.
 - **PGP reading.** Check signatures and decrypt through the user's own `gpg`.
   The status line lives in riposte's interface, outside the message's shadow
   root, so no message can fake it. Decrypted mail never loads remote content.

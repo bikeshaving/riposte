@@ -15,6 +15,7 @@ export interface PagerOptions {
 	cellSize?: TermDOMOptions["cellSize"];
 	remote?: boolean;
 	bindings?: Bindings;
+	onopen?(url: URL): unknown;
 }
 
 export interface PagerSession {
@@ -66,6 +67,7 @@ export async function openPager(
 				bindings={options.bindings}
 				keys={document}
 				onquit={onquit}
+				onopen={options.onopen}
 			/>
 		),
 		app,

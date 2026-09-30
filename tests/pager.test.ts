@@ -1,7 +1,7 @@
 import {expect, test} from "@b9g/libuild/test";
 
 import type {Message} from "../src/message.ts";
-import {openPager, type PagerSession} from "../src/view.tsx";
+import {openPager, type PagerOptions, type PagerSession} from "../src/view.tsx";
 import {CELL, FakeTerminal, frame, type} from "./terminal.ts";
 
 function message(html: string): Message {
@@ -33,13 +33,13 @@ interface Fixture {
 async function withPager(
 	html: string,
 	body: (fixture: Fixture) => Promise<void>,
-	bindings?: Record<string, string>,
+	options: Partial<PagerOptions> = {},
 ): Promise<void> {
 	const terminal = new FakeTerminal({cols: 40, rows: 12});
 	const session = await openPager(message(html), {
 		transport: terminal.transport,
 		cellSize: CELL,
-		bindings,
+		...options,
 	});
 	try {
 		await frame(session.term);
@@ -105,7 +105,7 @@ test("keys can be remapped", async () => {
 			await type("n");
 			expect(scroller.scrollTop).toBe(CELL.height);
 		},
-		{n: "down"},
+		{bindings: {n: "down"}},
 	);
 });
 
@@ -152,4 +152,42 @@ test("Tab focuses a link, marks it clearly and shows where it goes", async () =>
 				.toBe("→ https://example.com/real");
 		},
 	);
+});
+
+test("a link asks before opening, and opens only on y", async () => {
+	const opened: string[] = [];
+	await withPager(
+		'<p><a href="https://example.com/real?x=1">this</a></p>',
+		async ({document, type}) => {
+			await type("\t");
+			await type("\r");
+			expect(document.querySelector(".status .confirm").textContent)
+				.toBe("Open https://example.com/real?x=1 ? y/n");
+			expect(opened).toEqual([]);
+			await type("n");
+			expect(document.querySelector(".status .confirm")).toBe(null);
+			await type("\r");
+			await type("y");
+			expect(opened).toEqual(["https://example.com/real?x=1"]);
+			expect(document.querySelector(".status .notice").textContent)
+				.toBe("Opened example.com");
+		},
+		{onopen: (url: URL) => opened.push(url.href)},
+	);
+});
+
+test("links to other schemes are refused", async () => {
+	const opened: string[] = [];
+	await withPager(
+		'<p><a href="file:///etc/passwd">local</a></p>',
+		async ({document, type}) => {
+			await type("\t");
+			await type("\r");
+			expect(document.querySelector(".status .notice").textContent)
+				.toBe("Riposte does not open file: links");
+			expect(document.querySelector(".status .confirm")).toBe(null);
+		},
+		{onopen: (url: URL) => opened.push(url.href)},
+	);
+	expect(opened).toEqual([]);
 });

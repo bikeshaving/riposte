@@ -7,6 +7,12 @@ import {
 	KeyReader,
 	PAGER_BINDINGS,
 } from "./keys.ts";
+import {
+	decideLink,
+	type MailtoFields,
+	openExternal,
+	parseMailto,
+} from "./links.ts";
 import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
 import type {Message} from "./message.ts";
 import {lineHeight} from "./units.ts";
@@ -27,6 +33,7 @@ export const PAGER_STYLE = `
 	}
 	.status .notice { color: #ffaf00; }
 	.status .link { color: #5fafff; overflow: hidden; }
+	.status .confirm { color: #000000; background-color: #ffd75f; overflow: hidden; }
 	.status .spacer { flex: 1; }
 	.status .pending { color: #ffd700; margin-right: 2ch; }
 `;
@@ -39,6 +46,8 @@ export interface PagerProps {
 	keys: EventTarget;
 	onquit(): unknown;
 	oncommand?(name: string): unknown;
+	onopen?(url: URL): unknown;
+	onmailto?(fields: MailtoFields): unknown;
 }
 
 export function *Pager(
@@ -49,6 +58,57 @@ export function *Pager(
 	let scroller: HTMLElement | null = null;
 	let position = "";
 	let focusedLink = "";
+	let pending = null as URL | null;
+	let notice = "";
+
+	const onclick = (ev: Event) => {
+		const link = linkIn(ev);
+		const href = link && link.getAttribute("href");
+		if (!href) {
+			return;
+		}
+
+		ev.preventDefault();
+		const decision = decideLink(href);
+		this.refresh(() => {
+			pending = null;
+			notice = "";
+			if (decision.action === "refuse") {
+				notice = decision.reason;
+			} else if (decision.action === "mailto") {
+				if (props.onmailto) {
+					props.onmailto(parseMailto(decision.url));
+				} else {
+					notice = "Open a mailbox with riposte to write mail";
+				}
+			} else {
+				pending = decision.url;
+			}
+		});
+	};
+
+	const answer = (key: string) => {
+		const url = pending;
+		if (!url) {
+			return false;
+		}
+
+		if (key === "y" || key === "<CR>") {
+			this.refresh(() => {
+				pending = null;
+				notice = `Opened ${url.host}`;
+			});
+			(props.onopen ?? openExternal)(url);
+			return true;
+		}
+
+		if (key === "n" || key === "<Esc>") {
+			this.refresh(() => pending = null);
+			return true;
+		}
+
+		return false;
+	};
 
 	const run = (name: string, count: number | null) => {
 		if (!scroller) {
@@ -99,7 +159,21 @@ export function *Pager(
 			return;
 		}
 
-		const command = reader.feed(keyName(ev as KeyboardEvent));
+		const key = keyName(ev as KeyboardEvent);
+		if (answer(key)) {
+			ev.preventDefault();
+			return;
+		}
+
+		if (key === "<CR>" && focusedLink) {
+			return;
+		}
+
+		if (notice) {
+			this.refresh(() => notice = "");
+		}
+
+		const command = reader.feed(key);
 		if (command || reader.buffer) {
 			ev.preventDefault();
 		}
@@ -125,6 +199,7 @@ export function *Pager(
 
 	const attachScroller = (el: HTMLElement) => {
 		scroller = el;
+		el.addEventListener("click", onclick);
 		el.addEventListener("focusin", onfocuschange);
 		el.addEventListener("focusout", () => setTimeout(onfocuschange));
 	};
@@ -195,8 +270,14 @@ export function *Pager(
 					<MessageView mail={props.mail} onmount={onmount} />
 				</div>
 				<div class="status">
-					{focusedLink && (<span class="link">{`→ ${focusedLink}`}</span>)}
-					{!focusedLink && blocked > 0 && (
+					{pending && (
+						<span class="confirm">{`Open ${pending.href} ? y/n`}</span>
+					)}
+					{!pending && notice && (<span class="notice">{notice}</span>)}
+					{!pending && !notice && focusedLink && (
+						<span class="link">{`→ ${focusedLink}`}</span>
+					)}
+					{!pending && !notice && !focusedLink && blocked > 0 && (
 						<span class="notice">
 							{blocked} remote {blocked === 1
 								? "resource"
@@ -215,4 +296,14 @@ export function *Pager(
 function formatDate(date: string): string {
 	const parsed = new Date(date);
 	return Number.isNaN(parsed.getTime()) ? date : parsed.toLocaleString();
+}
+
+function linkIn(ev: Event): HTMLAnchorElement | null {
+	for (const node of ev.composedPath()) {
+		if ((node as HTMLElement).localName === "a") {
+			return node as HTMLAnchorElement;
+		}
+	}
+
+	return null;
 }

@@ -3,6 +3,7 @@ import type {Context, Element} from "@b9g/crank";
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import type {Config} from "./config.ts";
 import {isTyping, keyName, KeyReader, MAILBOX_BINDINGS} from "./keys.ts";
+import type {MailtoFields} from "./links.ts";
 import type {Folder, LocalStore, Summary} from "./mailbox.ts";
 import {type Message, readMessage} from "./message.ts";
 import {buildMessage, type Draft, emptyDraft, replyDraft} from "./outgoing.ts";
@@ -520,6 +521,8 @@ export function *App(
 							keys={document}
 							onquit={back}
 							oncommand={onpagercommand}
+							onmailto={(fields: MailtoFields) =>
+								compose({...emptyDraft(), ...fields})}
 						/>
 					)}
 					{view === "compose" &&
