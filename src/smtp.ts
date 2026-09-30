@@ -15,8 +15,11 @@ export interface SMTPConfig {
 
 const run = promisify(execFile);
 
-export async function password(command: string): Promise<string> {
-	const {stdout} = await run("sh", ["-c", command], {timeout: 60_000});
+export async function password(
+	command: string,
+	timeout = 60_000,
+): Promise<string> {
+	const {stdout} = await run("sh", ["-c", command], {timeout});
 	return stdout.replace(/\r?\n$/, "");
 }
 

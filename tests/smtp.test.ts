@@ -95,6 +95,6 @@ test("a refused connection is an error", async () => {
 
 test("a password command that never finishes fails instead of hanging", async () => {
 	const started = Date.now();
-	await expect(password("sleep 120")).rejects.toThrow();
-	expect(Date.now() - started).toBeLessThan(70_000);
+	await expect(password("sleep 120", 200)).rejects.toThrow();
+	expect(Date.now() - started).toBeLessThan(5_000);
 });
