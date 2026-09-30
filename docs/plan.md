@@ -134,8 +134,15 @@ One account, done well.
 - **Developers and senders:** patch series with `git am` or `b4`; mailing
   list archives as read-only folders; `:set width=375px` to see the phone
   layout; notes on what Gmail or Outlook would strip.
-- **Other:** calendar invites; several accounts and addresses; running over
-  SSH on a server; a single binary with `bun build --compile`.
+- **Contacts:** completion from addresses seen in your mail, from a lookup
+  command you configure (like mutt's `query_command`: `khard`, `abook`,
+  `notmuch address`), or read-only CardDAV.
+- **Invites:** show `text/calendar` parts as a card; accept or decline by
+  sending the standard reply (iTIP/iMIP, `METHOD:REPLY`), which needs no
+  calendar access; hand the `.ics` to your calendar app or a command; show
+  "you're busy then" only if a calendar command or CalDAV is configured.
+- **Other:** several accounts and addresses; running over SSH on a server;
+  a single binary with `bun build --compile`.
 - **Undecided:** AI features.
 
 ## Out of scope
@@ -144,7 +151,20 @@ One account, done well.
   Fastmail and the like, over IMAP and SMTP, with provider extras when a
   server offers them.
 - Read receipts and tracking of recipients.
+- Owning contacts, calendars or files. They stay in your tools. Riposte
+  reads them through commands you configure or through CardDAV and CalDAV,
+  answers invites by email, and opens attachments and links in your apps.
 - A mode that renders mail for other clients.
+
+## Beyond riposte (ideas, not plans)
+
+A Unix-style suite: small TermDOM programs that each own one thing and share
+open formats rather than a database. Mail in Maildir, contacts as vCard
+files, calendars as iCalendar files (the layout vdirsyncer syncs), and notes
+as Markdown. They would share one grammar (Vim over Markdown's structure)
+and the same parts: the message view, the editor, the key layer and the
+palette. Parkour, the planned browser, would be one of them. The pieces
+become shared packages only when a second program needs them.
 
 ## Open questions
 
