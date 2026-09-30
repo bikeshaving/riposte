@@ -18,7 +18,7 @@ links, pixels) are left out.
 | 10. Table cells default to `vertical-align: baseline`, not `middle` | Fixed on `maintenance-3`; lining up first-line baselines across a row is still missing |
 | 11. The UA stylesheet has no default margins or padding (`p`, `blockquote`, lists, headings) | Decided: none in any mode. Riposte adds HTML's defaults for message content |
 | 12. `direction: rtl` doesn't reverse inline-blocks (MJML columns) | Fixed on `maintenance-5` |
-| 13. `max-width` in % on an inline-block resolves against its own width | Fixed on `maintenance-5`, but `width: 100%` with `max-width: 63%` now ignores the max-width (reported) |
+| 13. `max-width` in % on an inline-block resolves against its own width | Fixed on `maintenance-5` |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
