@@ -70,3 +70,5 @@ export async function type(
 	await frame(term);
 	await new Promise((resolve) => setTimeout(resolve, 0));
 }
+
+export const CELL = {width: 8, height: 16};

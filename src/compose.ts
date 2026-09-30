@@ -4,8 +4,9 @@ import type * as CrankEditable from "@b9g/crankeditable";
 import type {Keyer} from "@b9g/revise/keyer.js";
 
 import {isTyping, keyName} from "./keys.ts";
+import {MessageView} from "./message-view.ts";
 import {type Draft, renderMarkdown} from "./outgoing.ts";
-import {mountMessage, type ParserWindow, prepare} from "./render.ts";
+import {type ParserWindow, prepare} from "./render.ts";
 
 export const COMPOSE_STYLE = `
 	.compose { display: flex; flex-direction: column; flex: 1; }
@@ -57,17 +58,10 @@ export function *Compose(
 	let mode: Mode = "insert";
 	let showPreview = true;
 	let root: HTMLElement | null = null;
-	let preview: HTMLElement | null = null;
-	let previewTimer: ReturnType<typeof setTimeout> | undefined;
-
-	const updatePreview = () => {
-		if (preview) {
-			const {document: mail} = prepare(
-				props.window,
-				renderMarkdown(state.value),
-			);
-			mountMessage(preview, mail);
-		}
+	const listeners = new Set<() => unknown>();
+	const subscribe = (listener: () => unknown) => {
+		listeners.add(listener);
+		return () => listeners.delete(listener);
 	};
 
 	const focusBody = () => {
@@ -128,8 +122,9 @@ export function *Compose(
 
 	const onchange = () => {
 		draft.body = state.value;
-		clearTimeout(previewTimer);
-		previewTimer = setTimeout(updatePreview, PREVIEW_DELAY);
+		for (const listener of listeners) {
+			listener();
+		}
 	};
 
 	const field = (name: "to" | "cc" | "subject") => (ev: Event) => {
@@ -138,14 +133,10 @@ export function *Compose(
 
 	const {keys} = props;
 	keys.addEventListener("keydown", onkeydown);
-	this.cleanup(() => {
-		keys.removeEventListener("keydown", onkeydown);
-		clearTimeout(previewTimer);
-	});
+	this.cleanup(() => keys.removeEventListener("keydown", onkeydown));
 
 	let first = true;
 	for (props of this) {
-		this.after(updatePreview);
 		if (first) {
 			first = false;
 			this.after(() => {
@@ -189,10 +180,12 @@ export function *Compose(
 						<${Body} state=${state} onchange=${onchange} />
 					</div>
 					${showPreview && jsx`
-						<div class="preview">
-							<mail-view ref=${(el: HTMLElement) => preview = el} />
-						</div>
-					`}
+							<${Preview}
+								state=${state}
+								window=${props.window}
+								subscribe=${subscribe}
+							/>
+						`}
 				</div>
 				<div class="status">
 					<span class="mode">
@@ -203,6 +196,38 @@ export function *Compose(
 						${mode === "insert" ? "Esc normal mode" : "i edit · p preview · u undo · :send · :w draft · :q"}
 					</span>
 				</div>
+			</div>
+		`;
+	}
+}
+
+interface PreviewProps {
+	state: InstanceType<typeof CrankEditable.EditableState>;
+	window: ParserWindow;
+	subscribe(listener: () => unknown): () => unknown;
+}
+
+function *Preview(
+	this: Context<PreviewProps>,
+	props: PreviewProps,
+): Generator<Element> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const unsubscribe = props.subscribe(() => {
+		clearTimeout(timer);
+		timer = setTimeout(() => this.refresh(), PREVIEW_DELAY);
+	});
+	this.cleanup(() => {
+		unsubscribe();
+		clearTimeout(timer);
+	});
+	for (props of this) {
+		const {document: mail} = prepare(
+			props.window,
+			renderMarkdown(props.state.value),
+		);
+		yield jsx`
+			<div class="preview">
+				<${MessageView} mail=${mail} />
 			</div>
 		`;
 	}

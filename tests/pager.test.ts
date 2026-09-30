@@ -2,7 +2,7 @@ import {expect, test} from "@b9g/libuild/test";
 
 import type {Message} from "../src/message.ts";
 import {openPager, type PagerSession} from "../src/view.ts";
-import {FakeTerminal, frame, type} from "./terminal.ts";
+import {CELL, FakeTerminal, frame, type} from "./terminal.ts";
 
 function message(html: string): Message {
 	return {
@@ -38,6 +38,7 @@ async function withPager(
 	const terminal = new FakeTerminal({cols: 40, rows: 12});
 	const session = await openPager(message(html), {
 		transport: terminal.transport,
+		cellSize: CELL,
 		bindings,
 	});
 	try {
@@ -75,9 +76,9 @@ test("the pager shows headers and the message in a shadow root", async () => {
 test("j, counts, G and gg move through the message", async () => {
 	await withPager(LONG, async ({scroller, type}) => {
 		await type("j");
-		expect(scroller.scrollTop).toBe(1);
+		expect(scroller.scrollTop).toBe(CELL.height);
 		await type("5j");
-		expect(scroller.scrollTop).toBe(6);
+		expect(scroller.scrollTop).toBe(6 * CELL.height);
 		await type("G");
 		expect(scroller.scrollTop).toBe(
 			scroller.scrollHeight - scroller.clientHeight,
@@ -85,7 +86,7 @@ test("j, counts, G and gg move through the message", async () => {
 		await type("gg");
 		expect(scroller.scrollTop).toBe(0);
 		await type("\x1b[B");
-		expect(scroller.scrollTop).toBe(1);
+		expect(scroller.scrollTop).toBe(CELL.height);
 	});
 });
 
@@ -102,7 +103,7 @@ test("keys can be remapped", async () => {
 		LONG,
 		async ({scroller, type}) => {
 			await type("n");
-			expect(scroller.scrollTop).toBe(1);
+			expect(scroller.scrollTop).toBe(CELL.height);
 		},
 		{n: "down"},
 	);

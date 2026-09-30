@@ -8,11 +8,12 @@ import {
 	KeyReader,
 	PAGER_BINDINGS,
 } from "./keys.ts";
+import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.ts";
 import type {Message} from "./message.ts";
-import {mountMessage} from "./render.ts";
+import {lineHeight} from "./units.ts";
 
 export const PAGER_STYLE = `
-	mail-view { display: block; }
+	${MESSAGE_VIEW_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; }
 	.headers { padding: 0 1ch; border-bottom: 1px solid #444444; }
 	.headers dt { display: inline; color: #808080; }
@@ -48,39 +49,42 @@ export function *Pager(
 	let scroller: HTMLElement | null = null;
 	let position = "";
 
-	const lines = () => scroller?.clientHeight ?? 1;
 	const run = (name: string, count: number | null) => {
 		if (!scroller) {
 			return;
 		}
 
+		const line = lineHeight(scroller);
+		const rows = Math.max(1, Math.floor(scroller.clientHeight / line));
+		const half = Math.max(1, Math.floor(rows / 2));
+		const page = Math.max(1, rows - 1);
 		const n = count ?? 1;
 		switch (name) {
 			case "down":
-				scroller.scrollBy(0, n);
+				scroller.scrollBy(0, n * line);
 				break;
 			case "up":
-				scroller.scrollBy(0, -n);
+				scroller.scrollBy(0, -n * line);
 				break;
 			case "half-down":
-				scroller.scrollBy(0, n * Math.max(1, Math.floor(lines() / 2)));
+				scroller.scrollBy(0, n * half * line);
 				break;
 			case "half-up":
-				scroller.scrollBy(0, -n * Math.max(1, Math.floor(lines() / 2)));
+				scroller.scrollBy(0, -n * half * line);
 				break;
 			case "page-down":
-				scroller.scrollBy(0, n * Math.max(1, lines() - 1));
+				scroller.scrollBy(0, n * page * line);
 				break;
 			case "page-up":
-				scroller.scrollBy(0, -n * Math.max(1, lines() - 1));
+				scroller.scrollBy(0, -n * page * line);
 				break;
 			case "top":
-				scroller.scrollTo(0, count === null ? 0 : count - 1);
+				scroller.scrollTo(0, count === null ? 0 : (count - 1) * line);
 				break;
 			case "bottom":
 				scroller.scrollTo(
 					0,
-					count === null ? scroller.scrollHeight : count - 1,
+					count === null ? scroller.scrollHeight : (count - 1) * line,
 				);
 				break;
 			default:
@@ -125,11 +129,8 @@ export function *Pager(
 		}
 	};
 
-	const attachBody = (host: HTMLElement | null) => {
-		if (host && !host.shadowRoot) {
-			mountMessage(host, props.mail);
-			void Promise.resolve().then(() => this.refresh(updatePosition));
-		}
+	const onmount = () => {
+		void Promise.resolve().then(() => this.refresh(updatePosition));
 	};
 
 	const {keys} = props;
@@ -153,7 +154,7 @@ export function *Pager(
 					ref=${(el: HTMLElement) => scroller = el}
 					onscroll=${onscroll}
 				>
-					<mail-view ref=${attachBody} />
+					<${MessageView} mail=${props.mail} onmount=${onmount} />
 				</div>
 				<div class="status">
 					${blocked > 0 && jsx`

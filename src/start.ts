@@ -1,6 +1,10 @@
 import {renderer} from "@b9g/crank/dom";
 import {jsx} from "@b9g/crank/standalone";
-import {TermDOM, type TerminalTransport} from "@b9g/termdom";
+import {
+	TermDOM,
+	type TermDOMOptions,
+	type TerminalTransport,
+} from "@b9g/termdom";
 
 import {App, APP_STYLE} from "./app.ts";
 import {loadEditor} from "./compose.ts";
@@ -13,12 +17,20 @@ export interface AppSession {
 	closed: Promise<void>;
 }
 
+export interface AppOptions {
+	transport?: TerminalTransport;
+	cellSize?: TermDOMOptions["cellSize"];
+}
+
 export async function openApp(
 	store: LocalStore,
 	config: Config,
-	transport?: TerminalTransport,
+	options: AppOptions = {},
 ): Promise<AppSession> {
-	const term = new TermDOM({transport});
+	const term = new TermDOM({
+		transport: options.transport,
+		cellSize: options.cellSize ?? "auto",
+	});
 	const {document, window} = term;
 	installGlobals(window);
 	await loadEditor();

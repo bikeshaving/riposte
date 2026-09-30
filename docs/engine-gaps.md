@@ -11,6 +11,8 @@ links, pixels) are left out.
 | 3. Horizontal padding on inline boxes is ignored | Fixed on `maintenance-3` |
 | 4. A document printed to a pipe comes out twice | Fixed on `maintenance-3` |
 | 5. Scroll height ignores content that overflows a child | Fixed on `maintenance-3` |
+| 6. An inline-block's shrink-to-fit width ignores the available width | Reported |
+| 7. A nested auto table's cell grows past its table | Reported |
 
 Riposte's tests pass against `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
@@ -140,6 +142,42 @@ Postmark receipt, can't be scrolled in the message pane.
 - `DOMParser` documents do not run scripts.
 - CSSOM `selectorText` can be set, which the shadow-root path relies on.
 
+## 6. An inline-block's shrink-to-fit width ignores the available width
+
+```html
+<div style="width: 60ch">
+  <div style="display: inline-block">This purchase will appear on your
+  credit card statement for your card ending in four and so on.</div>
+</div>
+```
+
+**Browser:** the inline-block is 60 wide and its text wraps. **TermDOM:**
+95 wide, the text's length on one line.
+
+**Spec:** CSS 2.1, §10.3.9 and §10.3.5: shrink-to-fit width is
+min(max(preferred minimum width, available width), preferred width).
+
+## 7. A nested auto table's cell grows past its table
+
+```html
+<table><tr><td><table><tr><td>
+  <div><p>This purchase will appear on your credit card statement for
+  your card ending in four and so on.</p>
+  <table width="100%"><tr><td></td></tr></table></div>
+</td></tr></table></td></tr></table>
+```
+
+**Browser:** every cell fits a 60-column viewport. **TermDOM:** the outer
+table is 60 wide but the inner cell is 95. With one level of table, or
+with the `<p>` directly in the cell, it fits.
+
+**Spec:** CSS 2.1, §17.5.2.2, and CSS Tables 3, §3.9: a percent-width
+table inside a cell adds only its min-content width to the cell's
+max-content width.
+
+**Effect on Riposte:** the Postmark templates nest tables this way, so
+they come out 136 to 211 columns wide in a 100-column pane.
+
 ## Design questions, not bugs
 
 These are deliberate TermDOM choices that differ from a browser. They
@@ -150,8 +188,9 @@ owner.
   blank rows and `width="600"` is 600 columns. Email uses px for almost
   every size. The proposal sent to TermDOM (#118) is to convert px using
   the cell size the terminal reports, keep borders one cell wide, and
-  compare media queries in px. **Decided:** TermDOM will build it as an
-  opt-in, which riposte will turn on for message content.
+  compare media queries in px. **Decided:** the whole document uses real
+  pixels (`cellSize: "auto"`), and riposte's interface is written in `ch`
+  and `lh`. Later, messages may move to a nested document of their own.
 - **Table cells are ruled by default.** TermDOM's UA sheet gives every
   `td` a 1px solid border. In a browser, cells have no border unless the
   table has a `border` attribute other than 0 (HTML §15.3.10). Email

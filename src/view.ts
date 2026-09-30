@@ -1,6 +1,10 @@
 import {renderer} from "@b9g/crank/dom";
 import {jsx} from "@b9g/crank/standalone";
-import {TermDOM, type TerminalTransport} from "@b9g/termdom";
+import {
+	TermDOM,
+	type TermDOMOptions,
+	type TerminalTransport,
+} from "@b9g/termdom";
 
 import type {Bindings} from "./keys.ts";
 import type {Message} from "./message.ts";
@@ -9,6 +13,7 @@ import {type ParserWindow, prepare} from "./render.ts";
 
 export interface PagerOptions {
 	transport?: TerminalTransport;
+	cellSize?: TermDOMOptions["cellSize"];
 	remote?: boolean;
 	bindings?: Bindings;
 }
@@ -22,7 +27,10 @@ export async function openPager(
 	message: Message,
 	options: PagerOptions = {},
 ): Promise<PagerSession> {
-	const term = new TermDOM({transport: options.transport});
+	const term = new TermDOM({
+		transport: options.transport,
+		cellSize: options.cellSize ?? "auto",
+	});
 	const {document, window} = term;
 	const {document: mail, blocked} = prepare(
 		window as unknown as ParserWindow,

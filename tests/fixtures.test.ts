@@ -4,7 +4,7 @@ import {expect, test} from "@b9g/libuild/test";
 
 import {readMessage} from "../src/message.ts";
 import {openPager} from "../src/view.ts";
-import {FakeTerminal, frame} from "./terminal.ts";
+import {CELL, FakeTerminal, frame} from "./terminal.ts";
 
 const root = new URL("../fixtures/", import.meta.url);
 
@@ -17,7 +17,10 @@ for (const file of files) {
 	test(`${file} opens in the message view`, async () => {
 		const message = await readMessage(await readFile(new URL(file, root)));
 		const terminal = new FakeTerminal({cols: 100, rows: 30});
-		const session = await openPager(message, {transport: terminal.transport});
+		const session = await openPager(message, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
 		try {
 			await frame(session.term);
 			const document = session.term.document as any;

@@ -9,7 +9,7 @@ import type {Config} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
 import {LocalStore} from "../src/mailbox.ts";
 import {openApp} from "../src/start.ts";
-import {FakeTerminal, type} from "./terminal.ts";
+import {CELL, FakeTerminal, type} from "./terminal.ts";
 
 const delivered: string[] = [];
 const server = new SMTPServer({
@@ -41,7 +41,10 @@ const config: Config = {
 	bindings: {mailbox: {}, message: {}},
 };
 const terminal = new FakeTerminal({cols: 100, rows: 30});
-const session = await openApp(store, config, terminal.transport);
+const session = await openApp(store, config, {
+	transport: terminal.transport,
+	cellSize: CELL,
+});
 const document = session.term.document as any;
 
 async function until(check: () => unknown): Promise<void> {

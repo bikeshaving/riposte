@@ -10,6 +10,7 @@ import {buildMessage, type Draft, emptyDraft, replyDraft} from "./outgoing.ts";
 import {Pager, PAGER_STYLE} from "./pager.ts";
 import {type ParserWindow, prepare} from "./render.ts";
 import {deliver} from "./smtp.ts";
+import {lineHeight} from "./units.ts";
 
 export const APP_STYLE = `
 	html, body { height: 100%; }
@@ -28,7 +29,7 @@ export const APP_STYLE = `
 	.row .date { width: 10ch; color: #8a8a8a; }
 	.row .from { width: 22ch; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
 	.row .subject { flex: 1; overflow: hidden; text-overflow: ellipsis; }
-	.empty { padding: 1px 2ch; color: #808080; }
+	.empty { padding: 1lh 2ch; color: #808080; }
 	.list-status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
 	.list-status .spacer { flex: 1; }
 	.list-status .pending { color: #ffd700; margin-right: 2ch; }
@@ -102,7 +103,8 @@ export function *App(
 		);
 	};
 
-	const rows = () => Math.max(1, window.innerHeight - 2);
+	const rows = () =>
+		Math.max(1, Math.floor(window.innerHeight / lineHeight(document.body)) - 2);
 	const say = (text: string) => this.refresh(() => notice = text);
 	const fail = (error: unknown) =>
 		say(error instanceof Error ? error.message : String(error));
