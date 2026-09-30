@@ -1,7 +1,7 @@
 import {expect, test} from "@b9g/libuild/test";
 
 import type {Message} from "../src/message.ts";
-import {openPager, type PagerSession} from "../src/view.ts";
+import {openPager, type PagerSession} from "../src/view.tsx";
 import {CELL, FakeTerminal, frame, type} from "./terminal.ts";
 
 function message(html: string): Message {

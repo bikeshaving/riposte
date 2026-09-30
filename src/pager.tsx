@@ -1,5 +1,4 @@
 import type {Context, Element} from "@b9g/crank";
-import {jsx} from "@b9g/crank/standalone";
 
 import {
 	type Bindings,
@@ -8,7 +7,7 @@ import {
 	KeyReader,
 	PAGER_BINDINGS,
 } from "./keys.ts";
-import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.ts";
+import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
 import type {Message} from "./message.ts";
 import {lineHeight} from "./units.ts";
 
@@ -158,35 +157,58 @@ export function *Pager(
 	for (props of this) {
 		const {message, blocked} = props;
 		updatePosition();
-		yield jsx`
+		yield (
 			<div class="pager">
 				<dl class="headers">
-					${message.from && jsx`<div><dt>From: </dt><dd>${message.from}</dd></div>`}
-					${message.to && jsx`<div><dt>To: </dt><dd>${message.to}</dd></div>`}
-					${message.cc && jsx`<div><dt>Cc: </dt><dd>${message.cc}</dd></div>`}
-					${message.date && jsx`<div><dt>Date: </dt><dd>${formatDate(message.date)}</dd></div>`}
-					${message.subject && jsx`<div class="subject"><dt>Subject: </dt><dd>${message.subject}</dd></div>`}
+					{message.from && (
+						<div>
+							<dt>From: </dt>
+							<dd>{message.from}</dd>
+						</div>
+					)}
+					{message.to && (
+						<div>
+							<dt>To: </dt>
+							<dd>{message.to}</dd>
+						</div>
+					)}
+					{message.cc && (
+						<div>
+							<dt>Cc: </dt>
+							<dd>{message.cc}</dd>
+						</div>
+					)}
+					{message.date && (
+						<div>
+							<dt>Date: </dt>
+							<dd>{formatDate(message.date)}</dd>
+						</div>
+					)}
+					{message.subject && (
+						<div class="subject">
+							<dt>Subject: </dt>
+							<dd>{message.subject}</dd>
+						</div>
+					)}
 				</dl>
-				<div
-					class="scroller"
-					ref=${attachScroller}
-					onscroll=${onscroll}
-				>
-					<${MessageView} mail=${props.mail} onmount=${onmount} />
+				<div class="scroller" ref={attachScroller} onscroll={onscroll}>
+					<MessageView mail={props.mail} onmount={onmount} />
 				</div>
 				<div class="status">
-					${focusedLink && jsx`<span class="link">${`→ ${focusedLink}`}</span>`}
-					${!focusedLink && blocked > 0 && jsx`
+					{focusedLink && (<span class="link">{`→ ${focusedLink}`}</span>)}
+					{!focusedLink && blocked > 0 && (
 						<span class="notice">
-							${blocked} remote ${blocked === 1 ? "resource" : "resources"} blocked
+							{blocked} remote {blocked === 1
+								? "resource"
+								: "resources"} blocked
 						</span>
-					`}
+					)}
 					<span class="spacer" />
-					${reader.buffer && jsx`<span class="pending">${reader.buffer}</span>`}
-					<span class="position">${position}</span>
+					{reader.buffer && (<span class="pending">{reader.buffer}</span>)}
+					<span class="position">{position}</span>
 				</div>
 			</div>
-		`;
+		);
 	}
 }
 

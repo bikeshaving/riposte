@@ -1,5 +1,4 @@
 import {renderer} from "@b9g/crank/dom";
-import {jsx} from "@b9g/crank/standalone";
 import {
 	TermDOM,
 	type TermDOMOptions,
@@ -8,7 +7,7 @@ import {
 
 import type {Bindings} from "./keys.ts";
 import type {Message} from "./message.ts";
-import {Pager, PAGER_STYLE} from "./pager.ts";
+import {Pager, PAGER_STYLE} from "./pager.tsx";
 import {type ParserWindow, prepare} from "./render.ts";
 
 export interface PagerOptions {
@@ -59,16 +58,16 @@ export async function openPager(
 
 	const attached = term.attach();
 	renderer.render(
-		jsx`
-			<${Pager}
-				message=${message}
-				mail=${mail}
-				blocked=${blocked.length}
-				bindings=${options.bindings}
-				keys=${document}
-				onquit=${onquit}
+		(
+			<Pager
+				message={message}
+				mail={mail}
+				blocked={blocked.length}
+				bindings={options.bindings}
+				keys={document}
+				onquit={onquit}
 			/>
-		`,
+		),
 		app,
 	);
 	const fullscreen = app.requestFullscreen();

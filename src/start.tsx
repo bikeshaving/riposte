@@ -1,13 +1,12 @@
 import {renderer} from "@b9g/crank/dom";
-import {jsx} from "@b9g/crank/standalone";
 import {
 	TermDOM,
 	type TermDOMOptions,
 	type TerminalTransport,
 } from "@b9g/termdom";
 
-import {App, APP_STYLE} from "./app.ts";
-import {loadEditor} from "./compose.ts";
+import {App, APP_STYLE, type AppProps} from "./app.tsx";
+import {loadEditor} from "./compose.tsx";
 import type {Config} from "./config.ts";
 import {installGlobals} from "./globals.ts";
 import type {LocalStore} from "./mailbox.ts";
@@ -53,15 +52,15 @@ export async function openApp(
 
 	const attached = term.attach();
 	renderer.render(
-		jsx`
-			<${App}
-				store=${store}
-				config=${config}
-				window=${window}
-				document=${document}
-				onquit=${onquit}
+		(
+			<App
+				store={store}
+				config={config}
+				window={window as unknown as AppProps["window"]}
+				document={document}
+				onquit={onquit}
 			/>
-		`,
+		),
 		root,
 	);
 	const fullscreen = root.requestFullscreen();

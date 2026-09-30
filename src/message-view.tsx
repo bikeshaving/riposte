@@ -1,5 +1,4 @@
 import type {Context, Element} from "@b9g/crank";
-import {jsx} from "@b9g/crank/standalone";
 
 import {mountMessage} from "./render.ts";
 
@@ -27,6 +26,8 @@ export function *MessageView(
 				onmount?.();
 			}
 		});
-		yield jsx`<mail-view ref=${(el: HTMLElement) => host = el} />`;
+		yield (
+			<mail-view ref={(el: HTMLElement) => host = el} />
+		);
 	}
 }

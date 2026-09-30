@@ -1,10 +1,9 @@
 import type {Context, Element} from "@b9g/crank";
-import {jsx} from "@b9g/crank/standalone";
 import type * as CrankEditable from "@b9g/crankeditable";
 import type {Keyer} from "@b9g/revise/keyer.js";
 
 import {isTyping, keyName} from "./keys.ts";
-import {MessageView} from "./message-view.ts";
+import {MessageView} from "./message-view.tsx";
 import {type Draft, renderMarkdown} from "./outgoing.ts";
 import {type ParserWindow, prepare} from "./render.ts";
 
@@ -160,48 +159,47 @@ export function *Compose(
 			});
 		}
 
-		yield jsx`
-			<div
-				class="compose"
-				ref=${attachRoot}
-			>
+		yield (
+			<div class="compose" ref={attachRoot}>
 				<div class="fields">
 					<div class="field">
 						<label>To:</label>
-						<input value=${draft.to} oninput=${field("to")} />
+						<input value={draft.to} oninput={field("to")} />
 					</div>
 					<div class="field">
 						<label>Cc:</label>
-						<input value=${draft.cc} oninput=${field("cc")} />
+						<input value={draft.cc} oninput={field("cc")} />
 					</div>
 					<div class="field">
 						<label>Subject:</label>
-						<input value=${draft.subject} oninput=${field("subject")} />
+						<input value={draft.subject} oninput={field("subject")} />
 					</div>
 				</div>
 				<div class="panes">
 					<div class="editor">
-						<${Body} state=${state} onchange=${onchange} />
+						<Body state={state} onchange={onchange} />
 					</div>
-					${showPreview && jsx`
-							<${Preview}
-								state=${state}
-								window=${props.window}
-								subscribe=${subscribe}
-							/>
-						`}
+					{showPreview && (
+						<Preview
+							state={state}
+							window={props.window}
+							subscribe={subscribe}
+						/>
+					)}
 				</div>
 				<div class="status">
 					<span class="mode">
-						${mode === "insert" ? "-- INSERT --" : "-- NORMAL --"}
+						{mode === "insert" ? "-- INSERT --" : "-- NORMAL --"}
 					</span>
 					<span class="spacer" />
 					<span>
-						${mode === "insert" ? "Esc normal mode" : "i edit · p preview · u undo · :send · :w draft · :q"}
+						{mode === "insert"
+							? "Esc normal mode"
+							: "i edit · p preview · u undo · :send · :w draft · :q"}
 					</span>
 				</div>
 			</div>
-		`;
+		);
 	}
 }
 
@@ -229,11 +227,11 @@ function *Preview(
 			props.window,
 			renderMarkdown(props.state.value),
 		);
-		yield jsx`
+		yield (
 			<div class="preview">
-				<${MessageView} mail=${mail} />
+				<MessageView mail={mail} />
 			</div>
-		`;
+		);
 	}
 }
 
@@ -244,15 +242,17 @@ interface BodyProps {
 
 function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 	const Editable = editable!.CrankEditable;
-	const onstatechange = () => this.refresh(() => props.onchange());
+	this.addEventListener("statechange", () =>
+		this.refresh(() => props.onchange()),
+	);
 	for (props of this) {
-		yield jsx`
-			<${Editable} state=${props.state} onstatechange=${onstatechange}>
+		yield (
+			<Editable state={props.state}>
 				<div class="text" contenteditable="true" spellcheck="false">
-					${renderLines(props.state.value, props.state.keyer)}
+					{renderLines(props.state.value, props.state.keyer)}
 				</div>
-			<//Editable>
-		`;
+			</Editable>
+		);
 	}
 }
 
@@ -282,8 +282,6 @@ function renderLines(value: string, keyer: Keyer): Element[] {
 			kind = "item";
 		}
 
-		return jsx`
-			<div key=${key} class=${kind}>${line || jsx`<br />`}</div>
-		`;
+		return (<div key={key} class={kind}>{line || (<br />)}</div>);
 	});
 }

@@ -7,7 +7,7 @@
 	"type": "module",
 	"private": true,
 	"bin": {
-		"riposte": "./src/bin.ts"
+		"riposte": "bin/riposte.ts"
 	},
 	"exports": {
 		".": "./src/index.ts",
@@ -15,6 +15,7 @@
 	},
 	"scripts": {
 		"build": "libuild build",
+		"start": "bun bin/riposte.ts",
 		"lint": "eslint .",
 		"prepublishOnly": "echo 'ERROR: Cannot publish from root directory. Use libuild to publish or stage the package.' && exit 1",
 		"test": "libuild test 'tests/*.test.ts' -p node -p bun -p deno --timeout 180000 --concurrency 2",

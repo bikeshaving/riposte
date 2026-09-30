@@ -3,7 +3,7 @@ import {readdir, readFile} from "node:fs/promises";
 import {expect, test} from "@b9g/libuild/test";
 
 import {readMessage} from "../src/message.ts";
-import {openPager} from "../src/view.ts";
+import {openPager} from "../src/view.tsx";
 import {CELL, FakeTerminal, frame} from "./terminal.ts";
 
 const root = new URL("../fixtures/", import.meta.url);

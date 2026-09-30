@@ -5,12 +5,12 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {parseArgs} from "node:util";
 
-import {configPath, loadConfig} from "./config.ts";
-import {writeDemo} from "./demo.ts";
-import {LocalStore} from "./mailbox.ts";
-import {readMessage} from "./message.ts";
-import {openApp} from "./start.ts";
-import {openPager} from "./view.ts";
+import {configPath, loadConfig} from "../src/config.ts";
+import {writeDemo} from "../src/demo.ts";
+import {LocalStore} from "../src/mailbox.ts";
+import {readMessage} from "../src/message.ts";
+import {openApp} from "../src/start.tsx";
+import {openPager} from "../src/view.tsx";
 
 const USAGE = `Usage:
   riposte [maildir]       Open a Maildir or a folder of .eml files

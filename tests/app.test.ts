@@ -8,7 +8,7 @@ import {SMTPServer} from "smtp-server";
 import type {Config} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
 import {LocalStore} from "../src/mailbox.ts";
-import {openApp} from "../src/start.ts";
+import {openApp} from "../src/start.tsx";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
 
 const delivered: string[] = [];

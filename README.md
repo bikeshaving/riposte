@@ -62,10 +62,11 @@ from the client's own interface.
 
 ```sh
 npm install
+npm start -- --demo # run from source (needs Bun, for JSX)
 npm test            # node, bun and deno
 npm run typecheck
 npm run lint -- --fix
-node src/bin.ts fixtures/munroe-responsive.html
+bun bin/riposte.ts fixtures/munroe-responsive.html
 ```
 
 The plan, and the reasons behind it, is in [`docs/plan.md`](./docs/plan.md).

@@ -1,13 +1,12 @@
 import type {Context, Element} from "@b9g/crank";
-import {jsx} from "@b9g/crank/standalone";
 
-import {Compose, COMPOSE_STYLE} from "./compose.ts";
+import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import type {Config} from "./config.ts";
 import {isTyping, keyName, KeyReader, MAILBOX_BINDINGS} from "./keys.ts";
 import type {Folder, LocalStore, Summary} from "./mailbox.ts";
 import {type Message, readMessage} from "./message.ts";
 import {buildMessage, type Draft, emptyDraft, replyDraft} from "./outgoing.ts";
-import {Pager, PAGER_STYLE} from "./pager.ts";
+import {Pager, PAGER_STYLE} from "./pager.tsx";
 import {type ParserWindow, prepare} from "./render.ts";
 import {deliver} from "./smtp.ts";
 import {lineHeight} from "./units.ts";
@@ -468,71 +467,80 @@ export function *App(
 			);
 		}
 
-		yield jsx`
+		yield (
 			<div class="app">
 				<div class="titlebar">
 					<span class="name">riposte</span>
-					${folders.map((f, i) => jsx`
-						<span class=${i === folder ? "folder current" : "folder"}>${f.name}</span>
-					`)}
+					{folders.map((f, i) => (
+						<span class={i === folder ? "folder current" : "folder"}>
+							{f.name}
+						</span>
+					))}
 					<span class="spacer" />
-					<span>${loading ? "loading…" : `${unread} unread · ${summaries.length}`}</span>
+					<span>
+						{loading ? "loading…" : `${unread} unread · ${summaries.length}`}
+					</span>
 				</div>
 				<div class="view">
-					${view === "list" && jsx`
-						<div class="list">
-							${!loading && !list.length && jsx`
-								<div class="empty">
-									${filter ? `Nothing matches “${filter}”.` : "No messages."}
-								</div>
-							`}
-							${list.slice(top, top + rows()).map((summary, i) => jsx`
-								<${Row}
-									key=${summary.id}
-									summary=${summary}
-									selected=${top + i === selected}
-								/>
-							`)}
-						</div>
-						<div class="list-status">
-							<span class="notice">${notice}</span>
-							<span class="spacer" />
-							${filter && jsx`<span class="pending">/${filter}</span>`}
-							${reader.buffer && jsx`<span class="pending">${reader.buffer}</span>`}
-							<span>${list.length ? `${selected + 1}/${list.length}` : ""}</span>
-						</div>
-					`}
-					${view === "message" && opened && jsx`
-						<${Pager}
-							key=${opened.id}
-							message=${opened.message}
-							mail=${opened.mail}
-							blocked=${opened.blocked}
-							bindings=${config.bindings.message}
-							keys=${document}
-							onquit=${back}
-							oncommand=${onpagercommand}
+					{view === "list" && (
+						<>
+							<div class="list">
+								{!loading && !list.length && (
+									<div class="empty">
+										{filter ? `Nothing matches “${filter}”.` : "No messages."}
+									</div>
+								)}
+								{list.slice(top, top + rows()).map((summary, i) => (
+									<Row
+										key={summary.id}
+										summary={summary}
+										selected={top + i === selected}
+									/>
+								))}
+							</div>
+							<div class="list-status">
+								<span class="notice">{notice}</span>
+								<span class="spacer" />
+								{filter && (<span class="pending">/{filter}</span>)}
+								{reader.buffer &&
+									(<span class="pending">{reader.buffer}</span>)}
+								<span>
+									{list.length ? `${selected + 1}/${list.length}` : ""}
+								</span>
+							</div>
+						</>
+					)}
+					{view === "message" && opened && (
+						<Pager
+							key={opened.id}
+							message={opened.message}
+							mail={opened.mail}
+							blocked={opened.blocked}
+							bindings={config.bindings.message}
+							keys={document}
+							onquit={back}
+							oncommand={onpagercommand}
 						/>
-					`}
-					${view === "compose" && draft && jsx`
-						<${Compose} draft=${draft} window=${window} keys=${document} />
-					`}
+					)}
+					{view === "compose" &&
+						draft &&
+						(<Compose draft={draft} window={window} keys={document} />)}
 				</div>
-				${view !== "list" && notice && jsx`
-					<div class="prompt notice">${notice}</div>
-				`}
-				${prompt && jsx`
+				{view !== "list" &&
+					notice &&
+					(<div class="prompt notice">{notice}</div>)}
+				{prompt && (
 					<div class="prompt">
-						<span>${prompt.kind}</span>
+						<span>{prompt.kind}</span>
 						<input
-							value=${prompt.value}
-							onkeydown=${onpromptkeydown}
-							oninput=${onpromptinput}
+							value={prompt.value}
+							onkeydown={onpromptkeydown}
+							oninput={onpromptinput}
 						/>
 					</div>
-				`}
+				)}
 			</div>
-		`;
+		);
 	}
 }
 
@@ -548,14 +556,14 @@ function Row(
 		classes.push("selected");
 	}
 
-	return jsx`
-		<div class=${classes.join(" ")}>
-			<span class="flag">${summary.seen ? "" : "●"}</span>
-			<span class="date">${formatDate(summary.date)}</span>
-			<span class="from">${summary.from}</span>
-			<span class="subject">${summary.subject}</span>
+	return (
+		<div class={classes.join(" ")}>
+			<span class="flag">{summary.seen ? "" : "●"}</span>
+			<span class="date">{formatDate(summary.date)}</span>
+			<span class="from">{summary.from}</span>
+			<span class="subject">{summary.subject}</span>
 		</div>
-	`;
+	);
 }
 
 export function formatDate(date: Date | null, now = new Date()): string {
