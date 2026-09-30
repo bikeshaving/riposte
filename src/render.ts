@@ -75,7 +75,18 @@ export function mountMessage(host: Element, mail: Document): ShadowRoot {
 	const styles = Array.from(mail.head.querySelectorAll("style"))
 		.map((style) => document.adoptNode(style));
 	const root = host.shadowRoot ?? host.attachShadow({mode: "open"});
-	root.replaceChildren(base, ...styles, body);
+	const current = Array.from(root.children)
+		.filter((child) => child.localName === "style");
+	const wanted = [base, ...styles];
+	const unchanged =
+		current.length === wanted.length &&
+		current.every((style, i) => style.textContent === wanted[i].textContent);
+	if (unchanged && root.lastElementChild) {
+		root.lastElementChild.replaceWith(body);
+	} else {
+		root.replaceChildren(...wanted, body);
+	}
+
 	return root;
 }
 

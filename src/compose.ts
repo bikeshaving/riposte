@@ -29,6 +29,8 @@ export const COMPOSE_STYLE = `
 
 export type Mode = "insert" | "normal";
 
+const PREVIEW_DELAY = 150;
+
 let editable: typeof CrankEditable | null = null;
 
 export async function loadEditor(): Promise<void> {
@@ -49,13 +51,14 @@ export function *Compose(
 		throw new Error("Call loadEditor() before rendering Compose");
 	}
 
-	const {CrankEditable: Editable, EditableState} = editable;
+	const {EditableState} = editable;
 	const {draft} = props;
 	const state = new EditableState({value: withNewline(draft.body)});
 	let mode: Mode = "insert";
 	let showPreview = true;
 	let root: HTMLElement | null = null;
 	let preview: HTMLElement | null = null;
+	let previewTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const updatePreview = () => {
 		if (preview) {
@@ -123,14 +126,22 @@ export function *Compose(
 		}
 	};
 
-	const onstatechange = () => this.refresh(() => draft.body = state.value);
+	const onchange = () => {
+		draft.body = state.value;
+		clearTimeout(previewTimer);
+		previewTimer = setTimeout(updatePreview, PREVIEW_DELAY);
+	};
+
 	const field = (name: "to" | "cc" | "subject") => (ev: Event) => {
 		draft[name] = (ev.target as HTMLInputElement).value;
 	};
 
 	const {keys} = props;
 	keys.addEventListener("keydown", onkeydown);
-	this.cleanup(() => keys.removeEventListener("keydown", onkeydown));
+	this.cleanup(() => {
+		keys.removeEventListener("keydown", onkeydown);
+		clearTimeout(previewTimer);
+	});
 
 	let first = true;
 	for (props of this) {
@@ -175,11 +186,7 @@ export function *Compose(
 				</div>
 				<div class="panes">
 					<div class="editor">
-						<${Editable} state=${state} onstatechange=${onstatechange}>
-							<div class="text" contenteditable="true" spellcheck="false">
-								${renderLines(state.value, state.keyer)}
-							</div>
-						<//Editable>
+						<${Body} state=${state} onchange=${onchange} />
 					</div>
 					${showPreview && jsx`
 						<div class="preview">
@@ -197,6 +204,25 @@ export function *Compose(
 					</span>
 				</div>
 			</div>
+		`;
+	}
+}
+
+interface BodyProps {
+	state: InstanceType<typeof CrankEditable.EditableState>;
+	onchange(): unknown;
+}
+
+function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
+	const Editable = editable!.CrankEditable;
+	const onstatechange = () => this.refresh(() => props.onchange());
+	for (props of this) {
+		yield jsx`
+			<${Editable} state=${props.state} onstatechange=${onstatechange}>
+				<div class="text" contenteditable="true" spellcheck="false">
+					${renderLines(props.state.value, props.state.keyer)}
+				</div>
+			<//Editable>
 		`;
 	}
 }

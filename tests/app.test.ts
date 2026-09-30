@@ -117,8 +117,10 @@ test("r replies in Markdown with a live preview", async () => {
 	expect(text.firstElementChild.textContent).toBe("**Bold** idea");
 	expect(text.textContent).not.toContain("r**Bold**");
 	const preview = document.querySelector(".preview mail-view").shadowRoot;
-	await until(() => preview.querySelector("strong"));
-	expect(preview.querySelector("strong").textContent).toBe("Bold");
+	await until(() => {
+		const strong = preview.querySelector("strong");
+		return strong && strong.textContent === "Bold";
+	});
 	expect(preview.querySelector("blockquote")).not.toBe(null);
 });
 
