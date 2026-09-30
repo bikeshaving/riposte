@@ -92,3 +92,9 @@ test("a refused connection is an error", async () => {
 		deliver({host: "127.0.0.1", port: 1, secure: false}, outgoing),
 	).rejects.toThrow();
 });
+
+test("a password command that never finishes fails instead of hanging", async () => {
+	const started = Date.now();
+	await expect(password("sleep 120")).rejects.toThrow();
+	expect(Date.now() - started).toBeLessThan(70_000);
+});
