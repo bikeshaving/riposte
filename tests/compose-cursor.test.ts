@@ -44,3 +44,34 @@ test("the drawn cursor follows typing through Markdown syntax and spaces", async
 		await session.term.dispose();
 	}
 });
+
+test("a long unbroken word wraps inside the editor", async () => {
+	const root = await mkdtemp(join(tmpdir(), "riposte-cursor-"));
+	const terminal = new FakeTerminal({cols: 60, rows: 12});
+	const config = {
+		from: "me@example.com",
+		maildir: root,
+		remote: false,
+		smtp: null,
+		bindings: {mailbox: {}, message: {}},
+	};
+	const session = await openApp(new LocalStore(root), config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const press = (keys: string) => type(terminal, session.term, keys);
+	try {
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await press("c");
+		await press("\x1b");
+		await press("i");
+		await press("a".repeat(80));
+		const document = session.term.document as any;
+		const editor = document.querySelector(".editor").getBoundingClientRect();
+		const line = document.querySelector(".text > div").getBoundingClientRect();
+		expect(line.right).toBeLessThanOrEqual(editor.right);
+		expect(line.height).toBeGreaterThan(CELL.height);
+	} finally {
+		await session.term.dispose();
+	}
+});

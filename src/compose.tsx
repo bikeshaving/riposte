@@ -21,7 +21,7 @@ export const COMPOSE_STYLE = `
 	.field input:focus { background-color: #1c1c1c; }
 	.panes { display: flex; flex: 1; }
 	.editor { flex: 1; overflow: auto; padding: 0 1ch; }
-	.editor .text { outline: none; white-space: pre-wrap; }
+	.editor .text { outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 	${MARKDOWN_LINES_STYLE}
 	.preview { flex: 1; overflow: auto; border-left: 1px solid #444444; padding: 0 1ch; }
 	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
