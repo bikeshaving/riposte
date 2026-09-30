@@ -5,10 +5,27 @@ export const MESSAGE_BASE_STYLE = `
 		> :where(thead, tbody, tfoot) > tr > :where(td, th) {
 		border: none;
 	}
+	:where(mail-body) { margin: 8px; }
+	:where(p, pre, figure, listing, plaintext, xmp) { margin-block: 1em; }
+	:where(figure) { margin-inline: 40px; }
 	:where(blockquote) {
+		margin-block: 1em;
+		margin-inline: 0;
 		border-inline-start: 1px solid #5f5f5f;
 		padding-inline-start: 1ch;
 	}
+	:where(h1, h2, h3, h4, h5, h6) { font-weight: bold; }
+	:where(h1) { margin-block: 0.67em; font-size: 2em; }
+	:where(h2) { margin-block: 0.83em; font-size: 1.5em; }
+	:where(h3) { margin-block: 1em; font-size: 1.17em; }
+	:where(h4) { margin-block: 1.33em; font-size: 1em; }
+	:where(h5) { margin-block: 1.67em; font-size: 0.83em; }
+	:where(h6) { margin-block: 2.33em; font-size: 0.67em; }
+	:where(dir, dl, menu, ol, ul) { margin-block: 1em; }
+	:where(dir, dl, menu, ol, ul) :where(dir, dl, menu, ol, ul) { margin-block: 0; }
+	:where(dir, menu, ol, ul) { padding-inline-start: 40px; }
+	:where(dd) { margin-inline-start: 40px; }
+	:where(hr) { margin-block: 0.5em; }
 	:focus-visible {
 		outline: none !important;
 		background-color: #ffd75f !important;
