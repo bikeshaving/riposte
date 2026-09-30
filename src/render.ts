@@ -1,9 +1,3 @@
-import {
-	TermDOM,
-	type TerminalTransport,
-	transportFromProcess,
-} from "@b9g/termdom";
-
 import {sanitize, type SanitizeOptions} from "./sanitize.ts";
 
 export const MESSAGE_BASE_STYLE = `
@@ -30,25 +24,6 @@ export function prepare(
 	const document = new window.DOMParser().parseFromString(html, "text/html");
 	const {blocked} = sanitize(document, options);
 	return {document, blocked};
-}
-
-export function serializeDocument(document: Document): string {
-	const doctype = document.doctype;
-	let prefix = "";
-	if (doctype) {
-		prefix = `<!DOCTYPE ${doctype.name}`;
-		if (doctype.publicId) {
-			prefix += ` PUBLIC "${doctype.publicId}"`;
-		}
-
-		if (doctype.systemId) {
-			prefix += `${doctype.publicId ? "" : " SYSTEM"} "${doctype.systemId}"`;
-		}
-
-		prefix += ">";
-	}
-
-	return prefix + document.documentElement.outerHTML;
 }
 
 export function mountMessage(host: Element, mail: Document): ShadowRoot {
@@ -108,41 +83,5 @@ export function rewriteSelector(selector: string): string {
 		/(^|[\s,>+~(])(html|body)(?=$|[\s,>+~.#:[),])/gi,
 		(_, before: string, name: string) =>
 			before + (name.toLowerCase() === "html" ? ":host" : "mail-body"),
-	);
-}
-
-export interface FilterOptions extends SanitizeOptions {
-	width: number;
-	env?: Record<string, string | undefined>;
-}
-
-export function renderFilter(html: string, options: FilterOptions): string {
-	const term = new TermDOM({transport: staticTransport(options)});
-	try {
-		const {document} = prepare(
-			term.window as unknown as ParserWindow,
-			html,
-			options,
-		);
-		const base = document.createElement("style");
-		base.textContent = MESSAGE_BASE_STYLE;
-		document.head.prepend(base);
-		return term.renderANSI(serializeDocument(document));
-	} finally {
-		void term.dispose();
-	}
-}
-
-function staticTransport({width, env = {}}: FilterOptions): TerminalTransport {
-	return transportFromProcess(
-		{
-			stdout: {columns: width, rows: 24, isTTY: false, write: () => true},
-			env,
-			on: () => undefined,
-			exit: () => {
-				throw new Error("exit");
-			},
-		},
-		{sharesScreen: false},
 	);
 }

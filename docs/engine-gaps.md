@@ -61,7 +61,7 @@ overflow area includes content that overflows the root and body boxes.
 scrollable overflow.
 
 **Effect on Riposte:** `html, body { height: 100% }` is a common email reset
-(Cerberus uses it), so `riposte view --filter` cuts those messages off after
+(Cerberus uses it), so rendering those messages to text cut them off after
 24 lines.
 
 ## 3. Horizontal padding on inline boxes is ignored
@@ -107,9 +107,8 @@ escapes, the same as `renderANSI`. `examples/markdown.ts` says a piped run
 undefined, so a pipe counts as interactive. Even with `isTTY: false`,
 attach, one frame and `dispose()` write the document twice.
 
-**Effect on Riposte:** the `--filter` mode for aerc and neomutt can't use a
-live document yet, so it still goes through `renderANSI`, which means
-turning the sanitized DOM back into a string and parsing it again.
+**Effect on Riposte:** none now. Riposte no longer prints documents to a
+pipe.
 
 ## 5. Scroll height ignores content that overflows a child
 
