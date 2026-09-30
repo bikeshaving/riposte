@@ -51,3 +51,22 @@ test("cells of borderless tables have no border, but mail's own rules win", asyn
 	expect(border("#bordered td")).not.toBe("none");
 	await term.dispose();
 });
+
+test("quotes get a bar unless the mail styles them itself", async () => {
+	const term = new TermDOM();
+	const {document, window} = term as any;
+	const {document: mail} = prepare(
+		window,
+		`<style>.own { border-left: 2px solid red }</style>
+		<blockquote id=plain><p>quoted</p><blockquote id=nested>deeper</blockquote></blockquote>
+		<blockquote id=own class=own>styled</blockquote>`,
+	);
+	document.body.innerHTML = "<div id=host></div>";
+	const root = mountMessage(document.getElementById("host"), mail);
+	const style = (id: string) =>
+		window.getComputedStyle(root.getElementById(id));
+	expect(style("plain").borderLeftStyle).toBe("solid");
+	expect(style("nested").borderLeftStyle).toBe("solid");
+	expect(style("own").borderLeftColor).toBe("rgb(255, 0, 0)");
+	await term.dispose();
+});

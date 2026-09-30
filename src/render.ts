@@ -5,6 +5,10 @@ export const MESSAGE_BASE_STYLE = `
 		> :where(thead, tbody, tfoot) > tr > :where(td, th) {
 		border: none;
 	}
+	:where(blockquote) {
+		border-inline-start: 1px solid #5f5f5f;
+		padding-inline-start: 1ch;
+	}
 	:focus-visible {
 		outline: none !important;
 		background-color: #ffd75f !important;
