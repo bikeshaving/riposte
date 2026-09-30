@@ -57,7 +57,7 @@ export async function openPager(
 		resolveClosed();
 	};
 
-	await term.attach();
+	const attached = term.attach();
 	renderer.render(
 		jsx`
 			<${Pager}
@@ -71,6 +71,8 @@ export async function openPager(
 		`,
 		app,
 	);
-	await app.requestFullscreen();
+	const fullscreen = app.requestFullscreen();
+	await attached;
+	await fullscreen;
 	return {term, closed};
 }

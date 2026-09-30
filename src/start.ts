@@ -51,7 +51,7 @@ export async function openApp(
 		resolveClosed();
 	};
 
-	await term.attach();
+	const attached = term.attach();
 	renderer.render(
 		jsx`
 			<${App}
@@ -64,6 +64,8 @@ export async function openApp(
 		`,
 		root,
 	);
-	await root.requestFullscreen();
+	const fullscreen = root.requestFullscreen();
+	await attached;
+	await fullscreen;
 	return {term, closed};
 }
