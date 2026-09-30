@@ -9,7 +9,14 @@ export const MARKDOWN_LINES_STYLE = `
 	.text .h2 { color: #ffaf00; font-weight: bold; }
 	.text .h3, .text .h4, .text .h5, .text .h6 { color: #ffd700; font-weight: bold; }
 	.text .quote { color: #8a8a8a; }
-	.text > .quote:not(.cursor) { border-left: 1px solid #5f5f5f; padding-left: 1ch; }
+	.text .level {
+		display: inline-block;
+		box-sizing: border-box;
+		width: 100%;
+		min-height: 1lh;
+		border-left: 1px solid #5f5f5f;
+		padding-left: 1ch;
+	}
 	.text > .bullet:not(.cursor)::before { content: "• "; color: #d7d7af; }
 	.text .fence { color: #5fafff; }
 	.text strong { font-weight: bold; }
@@ -63,8 +70,10 @@ function renderLine(text: string, key: unknown): Element {
 	if (quote) {
 		return (
 			<div key={key} class="quote">
-				<span class="mark">{quote[0]}</span>
-				{renderInline(text.slice(quote[0].length))}
+				{renderLevels(quote[0].replace(/[^>]/g, "").length, [
+					<span class="mark">{quote[0]}</span>,
+					...renderInline(text.slice(quote[0].length)),
+				])}
 			</div>
 		);
 	}
@@ -81,6 +90,17 @@ function renderLine(text: string, key: unknown): Element {
 	}
 
 	return (<div key={key}>{renderInline(text)}</div>);
+}
+
+function renderLevels(
+	depth: number,
+	content: Array<Element | string>,
+): Element {
+	return (
+		<span class="level">
+			{depth > 1 ? renderLevels(depth - 1, content) : content}
+		</span>
+	);
 }
 
 const WRAPPERS: Record<string, string> = {

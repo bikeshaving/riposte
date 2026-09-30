@@ -60,3 +60,17 @@ test("syntax is hidden except on the cursor line", () => {
 	expect(visible(second)).toEqual([]);
 	expect(first.querySelector("strong").textContent).toBe("**bold**");
 });
+
+test("each quote level gets its own bar", () => {
+	const {host} = render(["> one", "> > two", ">>> three", ">"]);
+	const depths = [...host.children].map(
+		(line: any) => line.querySelectorAll(".level").length,
+	);
+	expect(depths).toEqual([1, 2, 3, 1]);
+	expect([...host.children].map((line: any) => line.textContent)).toEqual([
+		"> one",
+		"> > two",
+		">>> three",
+		">",
+	]);
+});
