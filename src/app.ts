@@ -25,7 +25,7 @@ export const APP_STYLE = `
 	.row.unread { font-weight: bold; }
 	.row.selected { background-color: #303030; color: #ffffff; }
 	.row .flag { width: 2ch; color: #ffaf00; }
-	.row .date { width: 8ch; color: #8a8a8a; }
+	.row .date { width: 10ch; color: #8a8a8a; }
 	.row .from { width: 22ch; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
 	.row .subject { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 	.empty { padding: 1px 2ch; color: #808080; }
