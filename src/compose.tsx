@@ -3,6 +3,11 @@ import type * as CrankEditable from "@b9g/crankeditable";
 import type {Keyer} from "@b9g/revise/keyer.js";
 
 import {isTyping, keyName} from "./keys.ts";
+import {
+	type Line,
+	MARKDOWN_LINES_STYLE,
+	renderMarkdownLines,
+} from "./markdown-lines.tsx";
 import {MessageView} from "./message-view.tsx";
 import {type Draft, renderMarkdown} from "./outgoing.ts";
 import {type ParserWindow, prepare} from "./render.ts";
@@ -17,10 +22,7 @@ export const COMPOSE_STYLE = `
 	.panes { display: flex; flex: 1; }
 	.editor { flex: 1; overflow: auto; padding: 0 1ch; }
 	.editor .text { outline: none; }
-	.editor .heading { color: #ffaf00; font-weight: bold; }
-	.editor .quote { color: #808080; }
-	.editor .fence { color: #5fafff; }
-	.editor .item { color: #d7d7af; }
+	${MARKDOWN_LINES_STYLE}
 	.preview { flex: 1; overflow: auto; border-left: 1px solid #444444; padding: 0 1ch; }
 	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
 	.compose .mode { color: #87d787; font-weight: bold; margin-right: 2ch; }
@@ -242,14 +244,50 @@ interface BodyProps {
 
 function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 	const Editable = editable!.CrankEditable;
+	let text: HTMLElement | null = null;
+	const markCursorLine = () => {
+		if (!text) {
+			return;
+		}
+
+		const document = text.ownerDocument;
+		let line: Node | null = null;
+		if (document.activeElement === text) {
+			line = document.getSelection()?.focusNode ?? null;
+			while (line && line.parentNode !== text) {
+				line = line.parentNode;
+			}
+		}
+
+		for (const child of Array.from(text.children)) {
+			child.classList.toggle("cursor", child === line);
+		}
+	};
+
+	const attachText = (el: HTMLElement) => {
+		text = el;
+		el.addEventListener("blur", markCursorLine);
+	};
+
 	this.addEventListener("statechange", () =>
 		this.refresh(() => props.onchange()),
 	);
+	const document = globalThis.document;
+	document.addEventListener("selectionchange", markCursorLine);
+	this.cleanup(() =>
+		document.removeEventListener("selectionchange", markCursorLine),
+	);
 	for (props of this) {
+		this.after(markCursorLine);
 		yield (
 			<Editable state={props.state}>
-				<div class="text" contenteditable="true" spellcheck="false">
-					{renderLines(props.state.value, props.state.keyer)}
+				<div
+					class="text"
+					contenteditable="true"
+					spellcheck="false"
+					ref={attachText}
+				>
+					{renderMarkdownLines(linesOf(props.state.value, props.state.keyer))}
 				</div>
 			</Editable>
 		);
@@ -260,28 +298,13 @@ function withNewline(value: string): string {
 	return value.endsWith("\n") ? value : value + "\n";
 }
 
-function renderLines(value: string, keyer: Keyer): Element[] {
+function linesOf(value: string, keyer: Keyer): Line[] {
 	const lines = value.split("\n");
 	lines.pop();
 	let cursor = 0;
-	let fenced = false;
-	return lines.map((line) => {
+	return lines.map((text) => {
 		const key = keyer.keyAt(cursor);
-		cursor += line.length + 1;
-		let kind = "";
-		if (/^(```|~~~)/.test(line)) {
-			fenced = !fenced;
-			kind = "fence";
-		} else if (fenced) {
-			kind = "fence";
-		} else if (/^#{1,6}\s/.test(line)) {
-			kind = "heading";
-		} else if (/^\s*>/.test(line)) {
-			kind = "quote";
-		} else if (/^\s*([-*+]|\d+[.)])\s/.test(line)) {
-			kind = "item";
-		}
-
-		return (<div key={key} class={kind}>{line || (<br />)}</div>);
+		cursor += text.length + 1;
+		return {text, key};
 	});
 }

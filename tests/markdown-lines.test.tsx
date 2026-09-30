@@ -1,0 +1,62 @@
+import {renderer} from "@b9g/crank/dom";
+import {expect, test} from "@b9g/libuild/test";
+import {TermDOM} from "@b9g/termdom";
+
+import {renderMarkdownLines} from "../src/markdown-lines.tsx";
+
+const LINES = [
+	"# Engine notes",
+	"###### Small heading",
+	"Some **bold** and *italic* and _under_ and ~~gone~~.",
+	"`code`, ``two `ticks` ``, and \\*escaped\\* stars",
+	"A [link](https://example.com \"title\") and <https://auto.example>",
+	"> quoted *line*",
+	"> > nested",
+	">",
+	"- first item",
+	"  * nested **item**",
+	"1. ordered",
+	"```js",
+	"const x = **not bold**;",
+	"```",
+	"",
+	"Unclosed **bold and `tick",
+	"Emoji ✉️ and 日本語 **text**",
+];
+
+function render(lines: string[]): {term: any; host: any} {
+	const term = new TermDOM() as any;
+	const host = term.document.createElement("div");
+	host.className = "text";
+	term.document.body.append(host);
+	renderer.render(
+		({renderMarkdownLines(lines.map((text, key) => ({text, key})))}),
+		host,
+	);
+	return {term, host};
+}
+
+test("every rendered line's text is exactly its Markdown source", () => {
+	const {host} = render(LINES);
+	const texts = [...host.children].map((line: any) => line.textContent);
+	expect(texts).toEqual(LINES);
+});
+
+test("syntax is hidden except on the cursor line", () => {
+	const {term, host} = render(["Some **bold** text", "More *em*"]);
+	const style = term.document.createElement("style");
+	style.textContent = ".text > div:not(.cursor) .mark { display: none; }";
+	term.document.head.append(style);
+	const visible = (line: any) =>
+		[...line.querySelectorAll(".mark")]
+			.filter(
+				(mark: any) => term.window.getComputedStyle(mark).display !== "none",
+			)
+			.map((mark: any) => mark.textContent);
+	const [first, second] = host.children;
+	expect(visible(first)).toEqual([]);
+	first.classList.add("cursor");
+	expect(visible(first)).toEqual(["**", "**"]);
+	expect(visible(second)).toEqual([]);
+	expect(first.querySelector("strong").textContent).toBe("**bold**");
+});

@@ -1,0 +1,135 @@
+import type {Element} from "@b9g/crank";
+import {Lexer, type Token, type Tokens} from "marked";
+
+export const MARKDOWN_LINES_STYLE = `
+	.text > div { min-height: 1lh; }
+	.text > div:not(.cursor) .mark { display: none; }
+	.text .mark { color: #6c6c6c; }
+	.text .h1 { color: #ff8700; font-weight: bold; text-decoration: underline; }
+	.text .h2 { color: #ffaf00; font-weight: bold; }
+	.text .h3, .text .h4, .text .h5, .text .h6 { color: #ffd700; font-weight: bold; }
+	.text .quote { color: #8a8a8a; }
+	.text > .quote:not(.cursor) { border-left: 1px solid #5f5f5f; padding-left: 1ch; }
+	.text > .bullet:not(.cursor)::before { content: "• "; color: #d7d7af; }
+	.text .fence { color: #5fafff; }
+	.text strong { font-weight: bold; }
+	.text em { font-style: italic; }
+	.text del { text-decoration: line-through; }
+	.text code { color: #ff5f5f; }
+	.text a { color: #5fafff; text-decoration: underline; }
+`;
+
+export interface Line {
+	text: string;
+	key: unknown;
+}
+
+export function renderMarkdownLines(lines: Line[]): Element[] {
+	let fenced = false;
+	return lines.map(({text, key}) => {
+		if (/^(```|~~~)/.test(text)) {
+			fenced = !fenced;
+			return (<div key={key} class="fence">{text}</div>);
+		}
+
+		if (fenced) {
+			return (<div key={key} class="fence">{text || (<br />)}</div>);
+		}
+
+		if (!text) {
+			return (<div key={key}><br /></div>);
+		}
+
+		return renderLine(text, key);
+	});
+}
+
+function renderLine(text: string, key: unknown): Element {
+	const heading = text.match(/^(#{1,6})\s+/);
+	if (heading) {
+		return (<div key={key} class={`h${heading[1].length}`}>
+				<span class="mark">{heading[0]}</span>
+				{renderInline(text.slice(heading[0].length))}
+			</div>);
+	}
+
+	const quote = text.match(/^(?:>\s?)+/);
+	if (quote) {
+		return (<div key={key} class="quote">
+				<span class="mark">{quote[0]}</span>
+				{renderInline(text.slice(quote[0].length))}
+			</div>);
+	}
+
+	const bullet = text.match(/^(\s*)([-*+])(\s+)/);
+	if (bullet) {
+		return (<div key={key} class="bullet">
+				{bullet[1]}<span class="mark">{bullet[2] + bullet[3]}</span>
+				{renderInline(text.slice(bullet[0].length))}
+			</div>);
+	}
+
+	return (<div key={key}>{renderInline(text)}</div>);
+}
+
+const WRAPPERS: Record<string, string> = {
+	strong: "strong",
+	em: "em",
+	del: "del",
+	link: "a",
+};
+
+export function renderInline(text: string): Array<Element | string> {
+	if (!text) {
+		return [];
+	}
+
+	const tokens = Lexer.lexInline(text);
+	if (tokens.map((token) => token.raw).join("") !== text) {
+		return [text];
+	}
+
+	return tokens.flatMap(renderToken);
+}
+
+function renderToken(token: Token): Array<Element | string> {
+	if (token.type === "codespan") {
+		const {raw, text} = token as Tokens.Codespan;
+		const start = raw.indexOf(text);
+		if (start === -1) {
+			return [raw];
+		}
+
+		return [
+			(<code>
+				<span class="mark">{raw.slice(0, start)}</span>{text}<span class="mark">{raw.slice(start + text.length)}</span>
+			</code>),
+		];
+	}
+
+	if (token.type === "escape") {
+		return [
+			(<span><span class="mark">{token.raw[0]}</span>{token.raw.slice(1)}</span>),
+		];
+	}
+
+	const tag = WRAPPERS[token.type];
+	const children = "tokens" in token ? token.tokens : undefined;
+	if (!tag || !children) {
+		return [token.raw];
+	}
+
+	const inner = children.map((child) => child.raw).join("");
+	const start = token.raw.indexOf(inner);
+	if (start === -1) {
+		return [token.raw];
+	}
+
+	const before = token.raw.slice(0, start);
+	const after = token.raw.slice(start + inner.length);
+	return [
+		(<tag>
+			<span class="mark">{before}</span>{children.flatMap(renderToken)}<span class="mark">{after}</span>
+		</tag>),
+	];
+}
