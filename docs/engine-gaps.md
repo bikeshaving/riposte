@@ -13,9 +13,9 @@ links, pixels) are left out.
 | 5. Scroll height ignores content that overflows a child | Fixed on `maintenance-3` |
 | 6. An inline-block's shrink-to-fit width ignores the available width | Fixed on `maintenance-3` |
 | 7. A nested auto table's cell grows past its table | Fixed on `cell-size` (a layout cache bug) |
-| 8. `<center>` centers text inside tables | Reported |
-| 9. A table row doesn't make room for its cells' bottom border | Reported |
-| 10. Table cells default to `vertical-align: baseline`, not `middle` | Reported |
+| 8. `<center>` centers text inside tables | Fixed on `maintenance-3` |
+| 9. A table row doesn't make room for its cells' bottom border | Fixed on `maintenance-3` |
+| 10. Table cells default to `vertical-align: baseline`, not `middle` | Fixed on `maintenance-3`; lining up first-line baselines across a row is still missing |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
