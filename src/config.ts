@@ -2,6 +2,7 @@ import {readFile} from "node:fs/promises";
 import {homedir, hostname, userInfo} from "node:os";
 import {join} from "node:path";
 
+import type {IMAPConfig} from "./imap.ts";
 import type {Bindings} from "./keys.ts";
 import type {SMTPConfig} from "./smtp.ts";
 
@@ -10,6 +11,7 @@ export interface Config {
 	maildir: string;
 	remote: boolean;
 	smtp: SMTPConfig | null;
+	imap: IMAPConfig | null;
 	bindings: {mailbox: Bindings; message: Bindings};
 }
 
@@ -35,6 +37,7 @@ export async function loadConfig(
 		maildir: (file.maildir ?? "~/Mail").replace(/^~(?=$|[\\/])/, homedir()),
 		remote: file.remote ?? false,
 		smtp: file.smtp ?? null,
+		imap: file.imap ?? null,
 		bindings: {
 			mailbox: file.bindings?.mailbox ?? {},
 			message: file.bindings?.message ?? {},

@@ -38,6 +38,7 @@ const config: Config = {
 	maildir: root,
 	remote: false,
 	smtp: null,
+	imap: null,
 	bindings: {mailbox: {}, message: {}},
 };
 const terminal = new FakeTerminal({cols: 100, rows: 30});

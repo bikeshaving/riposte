@@ -7,12 +7,14 @@ import {parseArgs} from "node:util";
 
 import {configPath, loadConfig} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
+import {IMAPStore} from "../src/imap.ts";
 import {LocalStore} from "../src/mailbox.ts";
 import {readMessage} from "../src/message.ts";
 import {openApp} from "../src/start.tsx";
 import {openPager} from "../src/view.tsx";
 
 const USAGE = `Usage:
+  riposte                 Open the IMAP account in your settings, or ~/Mail
   riposte [maildir]       Open a Maildir or a folder of .eml files
   riposte <message.eml>   Open one message
   riposte --demo          Open a sample mailbox
@@ -44,6 +46,12 @@ async function main(argv: string[]): Promise<number> {
 	const config = await loadConfig();
 	if (values.remote) {
 		config.remote = true;
+	}
+
+	if (!positionals[0] && !values.demo && config.imap) {
+		const session = await openApp(new IMAPStore(config.imap), config);
+		await session.closed;
+		return 0;
 	}
 
 	let path = positionals[0] ?? config.maildir;

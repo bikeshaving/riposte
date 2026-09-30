@@ -13,30 +13,40 @@ import {basename, join} from "node:path";
 
 import PostalMime from "postal-mime";
 
-export interface Summary {
-	id: string;
-	from: string;
-	subject: string;
-	date: Date | null;
-	seen: boolean;
-}
+import {
+	type Folder,
+	type Role,
+	sortFolders,
+	type Store,
+	type Summary,
+} from "./store.ts";
 
-export interface Folder {
-	name: string;
-	path: string;
-}
+export type {Folder, Summary};
 
-export class LocalStore {
+const FOLDER_NAMES: Record<Role, string> = {
+	inbox: "Inbox",
+	sent: "Sent",
+	drafts: "Drafts",
+	archive: "Archive",
+	trash: "Trash",
+	junk: "Junk",
+};
+
+export class LocalStore implements Store {
 	root: string;
 
 	constructor(root: string) {
 		this.root = root;
 	}
 
+	get name(): string {
+		return this.root;
+	}
+
 	async folders(): Promise<Folder[]> {
 		const folders: Folder[] = [];
 		if (await holdsMail(this.root)) {
-			folders.push({name: "Inbox", path: this.root});
+			folders.push({name: "Inbox", path: this.root, role: "inbox"});
 		}
 
 		const entries = await readdir(this.root, {withFileTypes: true});
@@ -47,11 +57,12 @@ export class LocalStore {
 				!["cur", "new", "tmp"].includes(entry.name) &&
 				await holdsMail(path)
 			) {
-				folders.push({name: entry.name.replace(/^\./, ""), path});
+				const name = entry.name.replace(/^\./, "");
+				folders.push({name, path, role: roleOf(name)});
 			}
 		}
 
-		return folders;
+		return sortFolders(folders);
 	}
 
 	async list(folder: Folder): Promise<Summary[]> {
@@ -78,20 +89,38 @@ export class LocalStore {
 		return readFile(id);
 	}
 
-	async markSeen(id: string): Promise<string> {
-		if (isSeen(id) || !isMaildirFile(id)) {
+	async setSeen(id: string, seen: boolean): Promise<string> {
+		if (isSeen(id) === seen || !isMaildirFile(id)) {
 			return id;
 		}
 
-		const name = basename(id);
-		const [unique, info = "2,"] = name.split(":");
-		const flags = [...new Set(info.replace(/^2,/, "") + "S")].sort().join("");
+		const [unique, info = "2,"] = basename(id).split(":");
+		const others = info.replace(/^2,/, "").replace("S", "");
+		const flags = [...new Set(others + (seen ? "S" : ""))].sort().join("");
 		const next = join(id, "..", "..", "cur", `${unique}:2,${flags}`);
 		await rename(id, next);
 		return next;
 	}
 
-	async save(
+	async move(id: string, role: Role): Promise<void> {
+		const path = join(this.root, FOLDER_NAMES[role]);
+		for (const sub of ["cur", "new", "tmp"]) {
+			await mkdir(join(path, sub), {recursive: true});
+		}
+
+		const name = isMaildirFile(id)
+			? basename(id)
+			: `${Date.now()}.${randomUUID()}.${hostname()}:2,S`;
+		await rename(id, join(path, "cur", name));
+	}
+
+	async save(role: "sent" | "drafts", raw: Uint8Array): Promise<void> {
+		await this.saveTo(FOLDER_NAMES[role], raw);
+	}
+
+	async close(): Promise<void> {}
+
+	async saveTo(
 		folderName: string,
 		raw: Uint8Array,
 		{seen = true}: {seen?: boolean} = {},
@@ -141,6 +170,15 @@ async function messageFiles(path: string): Promise<string[]> {
 	}
 
 	return files;
+}
+
+function roleOf(name: string): Role | undefined {
+	const lower = name.toLowerCase();
+	return (Object.keys(FOLDER_NAMES) as Role[]).find(
+		(role) => FOLDER_NAMES[role].toLowerCase() === lower ||
+			(role === "sent" && lower === "sent items") ||
+			(role === "trash" && lower === "deleted items"),
+	);
 }
 
 function isMaildirFile(file: string): boolean {

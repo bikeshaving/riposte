@@ -110,13 +110,13 @@ export async function writeDemo(
 			text: message.markdown ?? message.text,
 			html,
 		}).compile().build();
-		await store.save(".", raw, {seen: message.seen});
+		await store.saveTo(".", raw, {seen: message.seen});
 	}
 
 	const eml = new URL("eml/", FIXTURES);
 	for (const name of (await readdir(eml)).sort()) {
 		if (name.endsWith(".eml")) {
-			await store.save(".", await readFile(new URL(name, eml)));
+			await store.saveTo(".", await readFile(new URL(name, eml)));
 		}
 	}
 }

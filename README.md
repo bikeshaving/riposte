@@ -29,10 +29,15 @@ part and its rendering as the HTML part.
 ```json
 {
   "from": "Ada Lovelace <ada@example.com>",
-  "maildir": "~/Mail",
+  "imap": {
+    "host": "imap.gmail.com",
+    "user": "ada@example.com",
+    "passwordCommand": "security find-generic-password -s riposte -w"
+  },
   "smtp": {
-    "host": "smtp.example.com",
-    "port": 587,
+    "host": "smtp.gmail.com",
+    "port": 465,
+    "secure": true,
     "user": "ada@example.com",
     "passwordCommand": "security find-generic-password -s riposte -w"
   },
@@ -40,8 +45,25 @@ part and its rendering as the HTML part.
 }
 ```
 
-The password is never stored in the file. `passwordCommand` is run each
-time mail is sent, and its output is the password.
+With `imap` set, `riposte` opens that account; without it, it opens a
+Maildir (`maildir`, default `~/Mail`). IMAP uses port 993 over TLS unless
+you say otherwise.
+
+The password is never stored in the file. `passwordCommand` is run when
+riposte connects, and its output is the password. On macOS you can keep it
+in the Keychain:
+
+```sh
+security add-generic-password -a ada@example.com -s riposte -w
+```
+
+Gmail, iCloud and Yahoo need an app password (with two-step verification
+on), not your normal one. Hosts: Gmail `imap.gmail.com` / `smtp.gmail.com`,
+iCloud `imap.mail.me.com` / `smtp.mail.me.com` (port 587), Fastmail
+`imap.fastmail.com` / `smtp.fastmail.com`.
+
+In the mailbox and in a message: `a` archives, `dd` moves to Trash, `U`
+toggles unread. New mail shows up on its own.
 
 ## Reading one message
 

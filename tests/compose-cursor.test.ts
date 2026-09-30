@@ -16,6 +16,7 @@ test("the drawn cursor follows typing through Markdown syntax and spaces", async
 		maildir: root,
 		remote: false,
 		smtp: null,
+		imap: null,
 		bindings: {mailbox: {}, message: {}},
 	};
 	const session = await openApp(new LocalStore(root), config, {
@@ -53,6 +54,7 @@ test("a long unbroken word wraps inside the editor", async () => {
 		maildir: root,
 		remote: false,
 		smtp: null,
+		imap: null,
 		bindings: {mailbox: {}, message: {}},
 	};
 	const session = await openApp(new LocalStore(root), config, {

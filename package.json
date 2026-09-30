@@ -29,6 +29,7 @@
 		"@b9g/crankeditable": "^0.1.0",
 		"@b9g/revise": "^0.1.6",
 		"@b9g/termdom": "^0.1.9",
+		"imapflow": "^2.1.2",
 		"marked": "^18.0.14",
 		"nodemailer": "^10.0.12",
 		"postal-mime": "^4.0.0"
@@ -46,6 +47,7 @@
 		"eslint-plugin-acrocase": "^0.1.1",
 		"eslint-plugin-crank": "^0.2.2",
 		"eslint-plugin-esfold": "^0.1.14",
+		"hoodiecrow-imap": "^2.1.0",
 		"smtp-server": "^3.19.15",
 		"typescript": "^6.0.3"
 	}

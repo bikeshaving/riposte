@@ -27,8 +27,10 @@ the raw headers, how it was authenticated, and where its links really go.
 - The mailbox: folders, Vim keys with counts, `/` to filter, `:` commands.
 - Compose in Markdown with a side preview; reply with quoting and threading
   headers.
-- Sending over SMTP, with the password read from a command. Drafts saved to
-  a local Drafts folder.
+- Sending over SMTP, with the password read from a command.
+- IMAP: folders by role, newest mail first, reading, read and unread,
+  archive and trash, drafts and sent saved to the server (except Sent on
+  Gmail, which files it itself), and new mail noticed through IDLE.
 
 ## v1
 

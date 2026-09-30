@@ -4,12 +4,12 @@ import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import type {Config} from "./config.ts";
 import {isTyping, keyName, KeyReader, MAILBOX_BINDINGS} from "./keys.ts";
 import type {MailtoFields} from "./links.ts";
-import type {Folder, LocalStore, Summary} from "./mailbox.ts";
 import {type Message, readMessage} from "./message.ts";
 import {buildMessage, type Draft, emptyDraft, replyDraft} from "./outgoing.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
 import {type ParserWindow, prepare} from "./render.ts";
 import {deliver} from "./smtp.ts";
+import type {Folder, Store, Summary} from "./store.ts";
 import {lineHeight} from "./units.ts";
 
 export const APP_STYLE = `
@@ -63,7 +63,7 @@ interface Opened {
 }
 
 export interface AppProps {
-	store: LocalStore;
+	store: Store;
 	config: Config;
 	window: ParserWindow & Window;
 	document: Document;
@@ -105,14 +105,43 @@ export function *App(
 
 	const rows = () =>
 		Math.max(1, Math.floor(window.innerHeight / lineHeight(document.body)) - 2);
+	const move = (to: number) => {
+		const count = visible().length;
+		selected = Math.max(0, Math.min(count - 1, to));
+		if (selected < top) {
+			top = selected;
+		} else if (selected >= top + rows()) {
+			top = selected - rows() + 1;
+		}
+	};
+
 	const say = (text: string) => this.refresh(() => notice = text);
 	const fail = (error: unknown) =>
 		say(error instanceof Error ? error.message : String(error));
+
+	let unwatch = null as (() => void) | null;
+	const refreshList = async () => {
+		const current = visible()[selected];
+		const next = await store.list(folders[folder]);
+		this.refresh(() => {
+			summaries = next;
+			const index = current
+				? visible().findIndex((summary) => summary.id === current.id)
+				: -1;
+			move(index >= 0 ? index : selected);
+		});
+	};
 
 	const loadFolder = async (index: number) => {
 		folder = (index + folders.length) % folders.length;
 		loading = true;
 		this.refresh();
+		unwatch?.();
+		unwatch = store.watch
+			? store.watch(folders[folder], () => {
+				void refreshList().catch(fail);
+			})
+			: null;
 		summaries = await store.list(folders[folder]);
 		this.refresh(() => {
 			loading = false;
@@ -128,7 +157,7 @@ export function *App(
 			return null;
 		}
 
-		summary.id = await store.markSeen(summary.id);
+		summary.id = await store.setSeen(summary.id, true);
 		summary.seen = true;
 		const message = await readMessage(await store.read(summary.id));
 		const {document: mail, blocked} = prepare(window, message.html, {
@@ -171,6 +200,41 @@ export function *App(
 		});
 	};
 
+	const act = async (action: "archive" | "delete" | "unread") => {
+		const summary = view === "message" && opened
+			? summaries.find((candidate) => candidate.id === opened!.id)
+			: visible()[selected];
+		if (!summary) {
+			return;
+		}
+
+		if (action === "unread") {
+			summary.seen = !summary.seen;
+			summary.id = await store.setSeen(summary.id, summary.seen);
+			if (view === "message") {
+				back();
+			}
+
+			say(summary.seen ? "Marked read." : "Marked unread.");
+			return;
+		}
+
+		const role = action === "archive" ? "archive" : "trash";
+		if (folders[folder].role === role) {
+			say(`Already in ${folders[folder].name}.`);
+			return;
+		}
+
+		await store.move(summary.id, role);
+		summaries = summaries.filter((candidate) => candidate !== summary);
+		if (view === "message") {
+			back();
+		}
+
+		this.refresh(() => move(selected));
+		say(action === "archive" ? "Archived." : "Moved to Trash.");
+	};
+
 	const refreshFolders = async (name: string) => {
 		folders = await store.folders();
 		if (folders[folder]?.name === name) {
@@ -199,7 +263,7 @@ export function *App(
 			const outgoing = await buildMessage(draft, config.from);
 			say(`Sending to ${outgoing.recipients.join(", ")}…`);
 			await deliver(config.smtp, outgoing);
-			await store.save("Sent", outgoing.raw);
+			await store.save("sent", outgoing.raw);
 			back();
 			await refreshFolders("Sent");
 			say(`Sent to ${outgoing.recipients.join(", ")}.`);
@@ -216,7 +280,7 @@ export function *App(
 		}
 
 		const outgoing = await buildMessage(draft, config.from);
-		await store.save("Drafts", outgoing.raw);
+		await store.save("drafts", outgoing.raw);
 		if (close) {
 			back();
 		}
@@ -245,6 +309,10 @@ export function *App(
 		x: () => save(true),
 		compose: () => compose(emptyDraft()),
 		reply: () => reply(),
+		archive: () => act("archive"),
+		delete: () => act("delete"),
+		unread: () => act("unread"),
+		refresh: () => refreshList(),
 		folder: (name) => {
 			const index = folders.findIndex(
 				(f) => f.name.toLowerCase() === name.toLowerCase(),
@@ -285,16 +353,6 @@ export function *App(
 		void Promise.resolve(command(arg, !!bang)).catch(fail);
 	};
 
-	const move = (to: number) => {
-		const count = visible().length;
-		selected = Math.max(0, Math.min(count - 1, to));
-		if (selected < top) {
-			top = selected;
-		} else if (selected >= top + rows()) {
-			top = selected - rows() + 1;
-		}
-	};
-
 	const run = (name: string, count: number | null) => {
 		const n = count ?? 1;
 		const half = Math.max(1, Math.floor(rows() / 2));
@@ -325,6 +383,11 @@ export function *App(
 				break;
 			case "open":
 				void open().catch(fail);
+				break;
+			case "archive":
+			case "delete":
+			case "unread":
+				void act(name).catch(fail);
 				break;
 			case "compose":
 				compose(emptyDraft());
@@ -436,6 +499,8 @@ export function *App(
 	const onpagercommand = (name: string) => {
 		if (name === "reply") {
 			void reply().catch(fail);
+		} else if (name === "archive" || name === "delete" || name === "unread") {
+			void act(name).catch(fail);
 		}
 	};
 
@@ -454,7 +519,7 @@ export function *App(
 		} else {
 			this.refresh(() => {
 				loading = false;
-				notice = `No mail in ${store.root}. Press c to write some.`;
+				notice = `No mail in ${store.name}. Press c to write some.`;
 			});
 		}
 	})().catch(fail);

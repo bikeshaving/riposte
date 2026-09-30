@@ -9,7 +9,7 @@ import {App, APP_STYLE, type AppProps} from "./app.tsx";
 import {loadEditor} from "./compose.tsx";
 import type {Config} from "./config.ts";
 import {installGlobals} from "./globals.ts";
-import type {LocalStore} from "./mailbox.ts";
+import type {Store} from "./store.ts";
 
 export interface AppSession {
 	term: TermDOM;
@@ -22,7 +22,7 @@ export interface AppOptions {
 }
 
 export async function openApp(
-	store: LocalStore,
+	store: Store,
 	config: Config,
 	options: AppOptions = {},
 ): Promise<AppSession> {
@@ -47,6 +47,7 @@ export async function openApp(
 	const onquit = async () => {
 		renderer.render(null, root);
 		await term.dispose();
+		await store.close().catch(() => undefined);
 		resolveClosed();
 	};
 

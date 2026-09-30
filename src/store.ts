@@ -1,0 +1,44 @@
+export type Role = "inbox" | "sent" | "drafts" | "archive" | "trash" | "junk";
+
+export interface Folder {
+	name: string;
+	path: string;
+	role?: Role;
+}
+
+export interface Summary {
+	id: string;
+	from: string;
+	subject: string;
+	date: Date | null;
+	seen: boolean;
+}
+
+export interface Store {
+	readonly name: string;
+	folders(): Promise<Folder[]>;
+	list(folder: Folder): Promise<Summary[]>;
+	read(id: string): Promise<Uint8Array>;
+	setSeen(id: string, seen: boolean): Promise<string>;
+	move(id: string, role: Role): Promise<void>;
+	save(role: "sent" | "drafts", raw: Uint8Array): Promise<void>;
+	watch?(folder: Folder, onchange: () => unknown): () => void;
+	close(): Promise<void>;
+}
+
+export const ROLE_ORDER: Role[] = [
+	"inbox",
+	"drafts",
+	"sent",
+	"archive",
+	"junk",
+	"trash",
+];
+
+export function sortFolders(folders: Folder[]): Folder[] {
+	const rank = (folder: Folder) =>
+		folder.role ? ROLE_ORDER.indexOf(folder.role) : ROLE_ORDER.length;
+	return [...folders].sort(
+		(a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name),
+	);
+}

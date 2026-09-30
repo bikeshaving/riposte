@@ -129,6 +129,9 @@ export const PAGER_BINDINGS: Bindings = {
 	q: "quit",
 	ZZ: "quit",
 	r: "reply",
+	a: "archive",
+	dd: "delete",
+	U: "unread",
 };
 
 export const MAILBOX_BINDINGS: Bindings = {
@@ -153,6 +156,9 @@ export const MAILBOX_BINDINGS: Bindings = {
 	"<Right>": "open",
 	c: "compose",
 	r: "reply",
+	a: "archive",
+	dd: "delete",
+	U: "unread",
 	gt: "next-folder",
 	gT: "previous-folder",
 	"/": "search",

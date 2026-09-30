@@ -19,8 +19,8 @@ async function temporary(): Promise<string> {
 test("a Maildir and its subfolders are found", async () => {
 	const root = await temporary();
 	const store = new LocalStore(root);
-	await store.save(".", message("hello", "Tue, 1 Sep 2026 10:00:00 +0000"));
-	await store.save("Sent", message("sent", "Tue, 1 Sep 2026 11:00:00 +0000"));
+	await store.saveTo(".", message("hello", "Tue, 1 Sep 2026 10:00:00 +0000"));
+	await store.saveTo("Sent", message("sent", "Tue, 1 Sep 2026 11:00:00 +0000"));
 	await mkdir(join(root, "empty"));
 	const folders = await store.folders();
 	expect(folders.map((folder) => folder.name)).toEqual(["Inbox", "Sent"]);
@@ -46,19 +46,48 @@ test("a folder of .eml files is a mailbox", async () => {
 test("unread mail is in new/ and moves to cur/ when seen", async () => {
 	const root = await temporary();
 	const store = new LocalStore(root);
-	await store.save(".", message("unread", "Tue, 1 Sep 2026 10:00:00 +0000"), {
+	await store.saveTo(".", message("unread", "Tue, 1 Sep 2026 10:00:00 +0000"), {
 		seen: false,
 	});
 	const [inbox] = await store.folders();
 	const [summary] = await store.list(inbox);
 	expect(summary.seen).toBe(false);
 	expect(summary.from).toBe("Ada");
-	const id = await store.markSeen(summary.id);
+	const id = await store.setSeen(summary.id, true);
 	expect(id).toMatch(/[\\/]cur[\\/][^\\/]+:2,S$/);
 	expect(await readdir(join(root, "new"))).toEqual([]);
 	const [again] = await store.list(inbox);
 	expect(again.seen).toBe(true);
 	expect(new TextDecoder().decode(await store.read(again.id))).toContain(
 		"unread",
+	);
+});
+
+test("local mail can be marked unread, archived and trashed", async () => {
+	const root = await temporary();
+	const store = new LocalStore(root);
+	await store.saveTo(".", message("first", "Tue, 1 Sep 2026 10:00:00 +0000"));
+	await store.saveTo(".", message("second", "Wed, 2 Sep 2026 10:00:00 +0000"));
+	const [inbox] = await store.folders();
+	const [second, first] = await store.list(inbox);
+	const unread = await store.setSeen(second.id, false);
+	expect((await store.list(inbox))[0].seen).toBe(false);
+	await store.move(unread, "archive");
+	await store.move(first.id, "trash");
+	expect(await store.list(inbox)).toEqual([]);
+	const folders = await store.folders();
+	expect(folders.map((folder) => [folder.name, folder.role])).toEqual([
+		["Inbox", "inbox"],
+		["Archive", "archive"],
+		["Trash", "trash"],
+	]);
+	const archive = folders[1];
+	expect((await store.list(archive))[0].subject).toBe("second");
+	await store.save(
+		"drafts",
+		message("draft", "Thu, 3 Sep 2026 10:00:00 +0000"),
+	);
+	expect((await store.folders()).map((folder) => folder.name)).toContain(
+		"Drafts",
 	);
 });

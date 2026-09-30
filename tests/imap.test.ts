@@ -1,0 +1,254 @@
+import {expect, test} from "@b9g/libuild/test";
+import hoodiecrow from "hoodiecrow-imap";
+import {ImapFlow} from "imapflow";
+
+import type {Config} from "../src/config.ts";
+import {IMAPStore, savesSentItself} from "../src/imap.ts";
+import {openApp} from "../src/start.tsx";
+import {CELL, FakeTerminal, type} from "./terminal.ts";
+
+function raw(
+	subject: string,
+	date: string,
+	from = "Ada <ada@example.com>",
+): string {
+	return [
+		`From: ${from}`,
+		"To: you@example.com",
+		`Subject: ${subject}`,
+		`Date: ${date}`,
+		`Message-ID: <${subject.replace(/\W/g, "")}@example.com>`,
+		"Content-Type: text/html; charset=utf-8",
+		"",
+		`<p>${subject}</p>`,
+		"",
+	].join("\r\n");
+}
+
+interface Server {
+	port: number;
+	close(): Promise<void>;
+}
+
+async function serve(plugins: string[] = []): Promise<Server> {
+	const server = hoodiecrow({
+		plugins: [
+			"ID",
+			"IDLE",
+			"UIDPLUS",
+			"MOVE",
+			"SPECIAL-USE",
+			"ENABLE",
+			"UNSELECT",
+			...plugins,
+		],
+		storage: {
+			INBOX: {
+				messages: [
+					{
+						raw: raw("Older", "Mon, 28 Sep 2026 10:00:00 +0000"),
+						flags: ["\\Seen"],
+					},
+					{raw: raw("Newer", "Tue, 29 Sep 2026 10:00:00 +0000"), flags: []},
+				],
+			},
+			"": {
+				folders: {
+					Archive: {"special-use": "\\Archive"},
+					Drafts: {"special-use": "\\Drafts"},
+					Sent: {"special-use": "\\Sent"},
+					Trash: {"special-use": "\\Trash"},
+					Receipts: {},
+				},
+			},
+		},
+	});
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	const port = (server.server ?? server).address().port;
+	return {
+		port,
+		close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+	};
+}
+
+function storeFor(port: number): IMAPStore {
+	return new IMAPStore({
+		host: "127.0.0.1",
+		port,
+		secure: false,
+		user: "testuser",
+		passwordCommand: "printf testpass",
+	});
+}
+
+async function count(port: number, path: string): Promise<number> {
+	const client = new ImapFlow({
+		host: "127.0.0.1",
+		port,
+		secure: false,
+		auth: {user: "testuser", pass: "testpass"},
+		logger: false,
+	});
+	await client.connect();
+	const status = await client.status(path, {messages: true});
+	await client.logout();
+	return status ? status.messages ?? 0 : 0;
+}
+
+test("folders come back with their roles, inbox first", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const folders = await store.folders();
+		expect(folders.map((folder) => [folder.name, folder.role])).toEqual([
+			["Inbox", "inbox"],
+			["Drafts", "drafts"],
+			["Sent", "sent"],
+			["Archive", "archive"],
+			["Trash", "trash"],
+			["Receipts", undefined],
+		]);
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
+test("a folder lists newest first, and a message can be read and flagged", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const [inbox] = await store.folders();
+		const list = await store.list(inbox);
+		expect(list.map((summary) => [summary.subject, summary.seen])).toEqual([
+			["Newer", false],
+			["Older", true],
+		]);
+		expect(list[0].from).toBe("Ada");
+		const source = new TextDecoder().decode(await store.read(list[0].id));
+		expect(source).toContain("Subject: Newer");
+		await store.setSeen(list[0].id, true);
+		await store.setSeen(list[1].id, false);
+		const again = await store.list(inbox);
+		expect(again.map((summary) => summary.seen)).toEqual([true, false]);
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
+test("archiving and deleting move the message on the server", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const [inbox] = await store.folders();
+		const [newer, older] = await store.list(inbox);
+		await store.move(newer.id, "archive");
+		await store.move(older.id, "trash");
+		expect(await store.list(inbox)).toEqual([]);
+		expect(await count(server.port, "Archive")).toBe(1);
+		expect(await count(server.port, "Trash")).toBe(1);
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
+test("drafts are saved to the Drafts folder, and so is sent mail", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const bytes = new TextEncoder().encode(
+			raw("Draft", "Wed, 30 Sep 2026 10:00:00 +0000"),
+		);
+		await store.save("drafts", bytes);
+		await store.save("sent", bytes);
+		expect(await count(server.port, "Drafts")).toBe(1);
+		expect(await count(server.port, "Sent")).toBe(1);
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
+test("Gmail keeps its own copy of sent mail", () => {
+	expect(savesSentItself(new Map([["X-GM-EXT-1", true]]))).toBe(true);
+	expect(savesSentItself(new Map([["IDLE", true]]))).toBe(false);
+});
+
+test("new mail on the server is noticed", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const [inbox] = await store.folders();
+		await store.list(inbox);
+		let changes = 0;
+		const stop = store.watch(inbox, () => changes++);
+		const other = new ImapFlow({
+			host: "127.0.0.1",
+			port: server.port,
+			secure: false,
+			auth: {user: "testuser", pass: "testpass"},
+			logger: false,
+		});
+		await other.connect();
+		await other.append(
+			"INBOX",
+			raw("Brand new", "Wed, 30 Sep 2026 12:00:00 +0000"),
+		);
+		await other.logout();
+		for (let i = 0; i < 300 && !changes; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		expect(changes).toBeGreaterThan(0);
+		stop();
+		expect(
+			(await store.list(inbox)).map((summary) => summary.subject),
+		).toContain("Brand new");
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
+test("the app reads the IMAP inbox and archives with a", async () => {
+	const server = await serve();
+	const terminal = new FakeTerminal({cols: 80, rows: 20});
+	const config: Config = {
+		from: "you@example.com",
+		maildir: "",
+		remote: false,
+		smtp: null,
+		imap: null,
+		bindings: {mailbox: {}, message: {}},
+	};
+	const session = await openApp(storeFor(server.port), config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const rows = () =>
+		[...document.querySelectorAll(".row .subject")].map(
+			(el: any) => el.textContent,
+		);
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 200 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	try {
+		await until(() => rows().length === 2);
+		expect(rows()).toEqual(["Newer", "Older"]);
+		await type(terminal, session.term, "a");
+		await until(() => rows().length === 1);
+		expect(rows()).toEqual(["Older"]);
+		expect(await count(server.port, "Archive")).toBe(1);
+	} finally {
+		terminal.send("q");
+		await session.closed;
+		await server.close();
+	}
+});
