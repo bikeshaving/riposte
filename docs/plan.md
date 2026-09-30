@@ -28,6 +28,9 @@ the raw headers, how it was authenticated, and where its links really go.
 - Compose in Markdown with a side preview; reply with quoting and threading
   headers.
 - Sending over SMTP, with the password read from a command.
+- Onboarding for Gmail and iCloud: address, name and app password, a real
+  sign-in check with plain explanations, the password stored in the system
+  keychain (never in the settings file), and straight into the inbox.
 - IMAP: folders by role, newest mail first, reading, read and unread,
   archive and trash, drafts and sent saved to the server (except Sent on
   Gmail, which files it itself), and new mail noticed through IDLE.

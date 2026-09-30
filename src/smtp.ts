@@ -9,6 +9,7 @@ export interface SMTPConfig {
 	host: string;
 	port?: number;
 	secure?: boolean;
+	requireTLS?: boolean;
 	user?: string;
 	passwordCommand?: string;
 }
@@ -31,6 +32,7 @@ export async function deliver(
 		host: smtp.host,
 		port: smtp.port ?? (smtp.secure ? 465 : 587),
 		secure: smtp.secure ?? false,
+		requireTLS: smtp.requireTLS ?? false,
 		connectionTimeout: 15_000,
 		greetingTimeout: 15_000,
 		socketTimeout: 60_000,

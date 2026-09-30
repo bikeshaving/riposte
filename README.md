@@ -22,6 +22,15 @@ edits again, `p` toggles the preview, `u` and `Ctrl-r` undo and redo,
 it goes out as `multipart/alternative`, with the Markdown as the plain-text
 part and its rendering as the HTML part.
 
+## Getting started
+
+Run `riposte`. If no account is set up, it walks you through adding one:
+your address, your name, and an app password (Gmail and iCloud need one,
+not your normal password; riposte shows where to create it and Ctrl-O opens
+the page). It signs in to check, stores the password in your system
+keychain (macOS Keychain, or Secret Service on Linux), saves the settings,
+and opens your inbox. `riposte setup` runs it again.
+
 ## Settings
 
 `~/.config/riposte/config.json`:

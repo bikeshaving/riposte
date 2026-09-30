@@ -14,7 +14,8 @@ import {openApp} from "../src/start.tsx";
 import {openPager} from "../src/view.tsx";
 
 const USAGE = `Usage:
-  riposte                 Open the IMAP account in your settings, or ~/Mail
+  riposte                 Open your mail account, or set one up
+  riposte setup           Set up a Gmail or iCloud account
   riposte [maildir]       Open a Maildir or a folder of .eml files
   riposte <message.eml>   Open one message
   riposte --demo          Open a sample mailbox
@@ -46,6 +47,18 @@ async function main(argv: string[]): Promise<number> {
 	const config = await loadConfig();
 	if (values.remote) {
 		config.remote = true;
+	}
+
+	const setup = positionals[0] === "setup" && !existsSync("setup");
+	const nothingToOpen =
+		!positionals[0] &&
+		!values.demo &&
+		!config.imap &&
+		!existsSync(config.maildir);
+	if (setup || nothingToOpen) {
+		const session = await openApp(null, config);
+		await session.closed;
+		return 0;
 	}
 
 	if (!positionals[0] && !values.demo && config.imap) {

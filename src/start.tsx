@@ -7,22 +7,38 @@ import {
 
 import {App, APP_STYLE, type AppProps} from "./app.tsx";
 import {loadEditor} from "./compose.tsx";
-import type {Config} from "./config.ts";
+import {type AccountConfig, type Config, saveAccount} from "./config.ts";
 import {installGlobals} from "./globals.ts";
+import {IMAPStore} from "./imap.ts";
+import {storeSecret} from "./keychain.ts";
+import {openExternal} from "./links.ts";
+import {
+	Onboarding,
+	ONBOARDING_STYLE,
+	type OnboardingProps,
+} from "./onboarding.tsx";
 import type {Store} from "./store.ts";
+import {verifyAccount} from "./verify.ts";
 
 export interface AppSession {
 	term: TermDOM;
 	closed: Promise<void>;
 }
 
+export type SetupSteps = Pick<
+	OnboardingProps,
+	"verify" | "storeSecret" | "saveAccount" | "openURL"
+>;
+
 export interface AppOptions {
 	transport?: TerminalTransport;
 	cellSize?: TermDOMOptions["cellSize"];
+	setup?: Partial<SetupSteps>;
+	createStore?(account: AccountConfig): Store;
 }
 
 export async function openApp(
-	store: Store,
+	initial: Store | null,
 	config: Config,
 	options: AppOptions = {},
 ): Promise<AppSession> {
@@ -35,35 +51,68 @@ export async function openApp(
 	await loadEditor();
 
 	const style = document.createElement("style");
-	style.textContent = APP_STYLE;
+	style.textContent = APP_STYLE + ONBOARDING_STYLE;
 	document.head.append(style);
 	document.title = "riposte";
 	const root = document.createElement("div");
 	root.className = "root";
 	document.body.append(root);
 
+	let store = initial;
 	let resolveClosed!: () => void;
 	const closed = new Promise<void>((resolve) => resolveClosed = resolve);
 	const onquit = async () => {
 		renderer.render(null, root);
 		await term.dispose();
-		await store.close().catch(() => undefined);
+		await store?.close().catch(() => undefined);
 		resolveClosed();
 	};
 
+	const showApp = (next: Store, settings: Config) => {
+		store = next;
+		renderer.render(
+			(
+				<App
+					store={next}
+					config={settings}
+					window={window as unknown as AppProps["window"]}
+					document={document}
+					onquit={onquit}
+				/>
+			),
+			root,
+		);
+	};
+
+	const setup: SetupSteps = {
+		verify: verifyAccount,
+		storeSecret: (account, password) => storeSecret(account, password),
+		saveAccount: (account) => saveAccount(account),
+		openURL: (url) => openExternal(new URL(url)),
+		...options.setup,
+	};
+	const createStore =
+		options.createStore ??
+		((account: AccountConfig) => new IMAPStore(account.imap));
+
 	const attached = term.attach();
-	renderer.render(
-		(
-			<App
-				store={store}
-				config={config}
-				window={window as unknown as AppProps["window"]}
-				document={document}
-				onquit={onquit}
-			/>
-		),
-		root,
-	);
+	if (initial) {
+		showApp(initial, config);
+	} else {
+		renderer.render(
+			(
+				<Onboarding
+					keys={document}
+					{...setup}
+					onready={(account: AccountConfig) =>
+						showApp(createStore(account), {...config, ...account})}
+					onquit={onquit}
+				/>
+			),
+			root,
+		);
+	}
+
 	const fullscreen = root.requestFullscreen();
 	await attached;
 	await fullscreen;

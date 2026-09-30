@@ -1,6 +1,6 @@
-import {readFile} from "node:fs/promises";
+import {mkdir, readFile, writeFile} from "node:fs/promises";
 import {homedir, hostname, userInfo} from "node:os";
-import {join} from "node:path";
+import {dirname, join} from "node:path";
 
 import type {IMAPConfig} from "./imap.ts";
 import type {Bindings} from "./keys.ts";
@@ -43,4 +43,33 @@ export async function loadConfig(
 			message: file.bindings?.message ?? {},
 		},
 	};
+}
+
+export interface AccountConfig {
+	from: string;
+	imap: IMAPConfig;
+	smtp: SMTPConfig;
+}
+
+export async function saveAccount(
+	account: AccountConfig,
+	env: Record<string, string | undefined> = process.env,
+): Promise<string> {
+	const path = configPath(env);
+	let file: Record<string, unknown> = {};
+	try {
+		file = JSON.parse(await readFile(path, "utf8"));
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+			throw error;
+		}
+	}
+
+	await mkdir(dirname(path), {recursive: true});
+	await writeFile(
+		path,
+		JSON.stringify({...file, ...account}, null, "\t") + "\n",
+		{mode: 0o600},
+	);
+	return path;
 }
