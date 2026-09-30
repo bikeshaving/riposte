@@ -68,6 +68,7 @@ npm run lint -- --fix
 node src/bin.ts fixtures/munroe-responsive.html
 ```
 
+The plan, and the reasons behind it, is in [`docs/plan.md`](./docs/plan.md).
 Engine problems found along the way are written up in
 [`docs/engine-gaps.md`](./docs/engine-gaps.md). They are fixed in TermDOM,
 not worked around here.

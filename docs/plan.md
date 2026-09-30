@@ -1,0 +1,158 @@
+# Plan
+
+Riposte is a Vim-inspired email client for the terminal that shows HTML mail
+the way the sender designed it. This file keeps the plan and the reasons
+behind it. Engine problems are tracked separately in
+[`engine-gaps.md`](./engine-gaps.md).
+
+## The idea
+
+**Vim's grammar over Markdown's structure, in both writing and reading.**
+
+Vim is a language of motions, text objects and operators over units of text.
+Markdown gives a document richer units: sections, list items, quotes,
+emphasis, links, code and table cells. Riposte joins the two, so every
+Markdown construct can be moved to, selected and changed with Vim keys. A
+received HTML email has the same structure (headings, paragraphs, lists,
+quotes, links), so the reader uses the same keys.
+
+Riposte also aims to be the client that shows what is really in a message:
+the raw headers, how it was authenticated, and where its links really go.
+
+## Built
+
+- The local reader: open a Maildir, a folder of `.eml` files, or one
+  message. Mail is sanitized (no scripts, nothing remote unless allowed) and
+  rendered inside a shadow root, with real pixel sizes.
+- The mailbox: folders, Vim keys with counts, `/` to filter, `:` commands.
+- Compose in Markdown with a side preview; reply with quoting and threading
+  headers.
+- Sending over SMTP, with the password read from a command. Drafts saved to
+  a local Drafts folder.
+
+## v1
+
+One account, done well.
+
+- **IMAP and SMTP.** Mail is kept locally as messages with tags. A folder is
+  a tag a message can have only one of, so tags cover Gmail labels, IMAP
+  folders and notmuch tags alike.
+- **The raw email view.** Under the headers, one line with the verdict:
+  `SPF pass · DKIM pass (example.com, matches From) · DMARC pass`, read from
+  the provider's `Authentication-Results`, trusted only when it carries the
+  provider's own name. `:verify` checks for itself with mailauth; it is a
+  command, not automatic, because the DNS lookups can reveal that a message
+  was opened. Then:
+  - `gh` headers, grouped
+  - `gr` the delivery route, one hop per `Received:` header, with delays
+  - `gm` the MIME tree, with every part openable
+  - `gs` the source
+- **HTML and text.** One key switches between the parts, with a default per
+  sender. A missing text part can be generated (and says so). A text part
+  that disagrees with the HTML is flagged.
+- **Links.** Show where each link really goes; warn when the text names a
+  different domain; show lookalike domains in punycode.
+- **PGP reading.** Check signatures and decrypt through the user's own `gpg`.
+  The status line lives in riposte's interface, outside the message's shadow
+  root, so no message can fake it. Decrypted mail never loads remote content.
+
+## Decided, not built
+
+### The editor
+
+- One pane, formatted in place, with the Markdown syntax hidden except on
+  the cursor's line (like Vim's conceal). Revise supports this: an element
+  with `data-content` counts toward the text but shows nothing.
+- `:preview` shows the real outgoing HTML before sending.
+- Vim editing inside the composer: motions, text objects, operators,
+  registers, undo grouping and `.`.
+- Markdown-aware keys:
+  - `]]` `[[` next and previous heading; `{` `}` next and previous block;
+    `gx` open the link under the cursor
+  - `ih`/`ah` section, `il`/`al` list item, `iq`/`aq` quote, `i*` emphasis,
+    `ik` link text, `ic` code, `it` table cell
+  - `ys`, `ds`, `cs` to add, remove and change syntax, as in vim-surround;
+    `gb` + motion to bold
+  - `>>` `<<` nest a list item or change a heading's level
+  - `o` continues a list or a quote; `gq` rewraps to 72 columns; `za` folds
+    a section or quoted history
+- Visual mode opens a palette next to the selection: `b` bold, `i` italic,
+  `u` underline, `s` strikethrough, `c` code, `k` link, `>` quote, `-` list,
+  `1`–`6` heading, `r` `g` `y` `p` colors, `h` highlight, `x` remove. Typing
+  searches it. `.` repeats the last action. The same select-then-act palette
+  works on messages in the mailbox and on text in the reader.
+
+### The draft model
+
+- A draft is Markdown with two additions:
+  - bracketed spans for color, as in Pandoc: `[Friday]{.red}`, with
+    `style="…"` for anything else
+  - HTML blocks for content Markdown cannot hold, such as the original of a
+    reply to HTML mail, shown rendered and edited as one unit
+- Sent mail is `multipart/alternative`: the Markdown with the extensions
+  removed as `text/plain`, then `text/html` with styles inline on each
+  element, because some clients strip `<style>`.
+
+### Drafts on the server
+
+- Saved to the server's Drafts folder with IMAP `APPEND`. Each save uploads
+  a new copy and removes the old one, found by an `X-Riposte-Draft` header.
+- Riposte rebuilds the Markdown from its own HTML. The HTML is regular, with
+  small `data-md` hints where it is ambiguous, and tests check that Markdown
+  → HTML → Markdown gives back the input.
+- An `X-Riposte-Source` hash tells when the draft was edited elsewhere, for
+  example in Gmail's web app. Then the conversion is best effort, with a
+  note.
+- No `text/markdown` part, for now. Almost no client knows the type, one
+  published test saw Gmail show it as an attachment, and nobody has tested it
+  inside `multipart/alternative`. It can come back if real-account tests show
+  that Gmail, Apple Mail and both Outlooks leave it alone.
+
+## Later
+
+- **Mail flow:** a Screener for new senders (approving a sender also allows
+  their remote images); Imbox, Feed and Paper Trail; the Feed as one
+  continuous scroll of newsletters; tabs of saved searches; a triage mode
+  that acts and moves on; Reply Later with a focus mode.
+- **Timed actions:** snooze, scheduled send, "remind me if nobody replies".
+  These need something running at the time: riposte open, riposte on a
+  server, or Gmail's API.
+- **Vim power:** macros with `:g`, marks (uppercase marks as lasting
+  bookmarks), the jump list, splits, drafts as buffers, undo for mailbox
+  actions.
+- **Drafts:** the whole draft as one Markdown document with front matter
+  (`to:`, `subject:`, `sign:`, `encrypt:`); address completion with
+  `Ctrl-x Ctrl-o`; signatures and templates as Markdown files.
+- **Security:** PGP writing and Autocrypt, with drafts of encrypted mail
+  stored encrypted to yourself; key lookups only with consent; then S/MIME.
+- **Unix:** subcommands (`riposte search`, `riposte send`, `riposte
+  unread`); hooks on new mail; working with mbsync and notmuch; Sieve.
+- **The terminal:** dark mode that follows the terminal's background (needs
+  TermDOM); copying over SSH with OSC 52; notifications; images (TermDOM's
+  `images` branch).
+- **Personalization:** a `user.css` for the whole interface.
+- **Developers and senders:** patch series with `git am` or `b4`; mailing
+  list archives as read-only folders; `:set width=375px` to see the phone
+  layout; notes on what Gmail or Outlook would strip.
+- **Other:** calendar invites; several accounts and addresses; running over
+  SSH on a server; a single binary with `bun build --compile`.
+- **Undecided:** AI features.
+
+## Out of scope
+
+- Running a mail server. Riposte works on top of Gmail, iCloud, Yahoo,
+  Fastmail and the like, over IMAP and SMTP, with provider extras when a
+  server offers them.
+- Read receipts and tracking of recipients.
+- A mode that renders mail for other clients.
+
+## Open questions
+
+- What to build next: the raw email view with the HTML/text toggle, or the
+  Markdown round trip.
+- Real-account tests, once IMAP works: does each provider keep an uploaded
+  draft byte for byte, and after it is opened or edited in the web app? How
+  do Gmail, Apple Mail and both Outlooks show a `text/markdown` part?
+- Gmail sign-in: app passwords work for early users; OAuth with full mailbox
+  access needs Google's security review before public release.
+- Whether PGP reading is in v1.
