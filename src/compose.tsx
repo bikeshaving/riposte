@@ -9,7 +9,7 @@ import {
 	renderMarkdownLines,
 } from "./markdown-lines.tsx";
 import {MessageView} from "./message-view.tsx";
-import {type Draft, renderMarkdown} from "./outgoing.ts";
+import {type Draft, messageHTML} from "./outgoing.ts";
 import {type ParserWindow, prepare} from "./render.ts";
 
 export const COMPOSE_STYLE = `
@@ -227,7 +227,7 @@ function *Preview(
 	for (props of this) {
 		const {document: mail} = prepare(
 			props.window,
-			renderMarkdown(props.state.value),
+			messageHTML(props.state.value),
 		);
 		yield (
 			<div class="preview">

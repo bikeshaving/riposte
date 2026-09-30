@@ -71,6 +71,14 @@ test("a long unbroken word wraps inside the editor", async () => {
 		const line = document.querySelector(".text > div").getBoundingClientRect();
 		expect(line.right).toBeLessThanOrEqual(editor.right);
 		expect(line.height).toBeGreaterThan(CELL.height);
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		const preview = document.querySelector(".preview").getBoundingClientRect();
+		const paragraph = document
+			.querySelector(".preview mail-view")
+			.shadowRoot.querySelector("p")
+			.getBoundingClientRect();
+		expect(paragraph.right).toBeLessThanOrEqual(preview.right);
+		expect(paragraph.height).toBeGreaterThan(CELL.height);
 	} finally {
 		await session.term.dispose();
 	}

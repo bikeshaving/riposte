@@ -38,6 +38,15 @@ export function replyDraft(message: Message): Draft {
 	};
 }
 
+export function messageHTML(markdown: string): string {
+	return (
+		"<!DOCTYPE html><html><body>" +
+		'<div style="overflow-wrap: anywhere; word-break: break-word">' +
+		renderMarkdown(markdown) +
+		"</div></body></html>"
+	);
+}
+
 export function renderMarkdown(markdown: string): string {
 	return marked.parse(markdown, {async: false}) as string;
 }
@@ -52,8 +61,7 @@ export async function buildMessage(
 	draft: Draft,
 	from: string,
 ): Promise<Outgoing> {
-	const html =
-		`<!DOCTYPE html><html><body>${renderMarkdown(draft.body)}</body></html>`;
+	const html = messageHTML(draft.body);
 	const node = new MailComposer({
 		from,
 		to: draft.to,
