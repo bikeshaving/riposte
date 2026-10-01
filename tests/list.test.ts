@@ -1,0 +1,83 @@
+import {expect, test} from "@b9g/libuild/test";
+
+import type {Config} from "../src/config.ts";
+import {openApp} from "../src/start.tsx";
+import type {Folder, Store, Summary} from "../src/store.ts";
+import {CELL, FakeTerminal, type} from "./terminal.ts";
+
+const summaries: Summary[] = Array.from(
+	{length: 60},
+	(_, i) => ({
+		id: String(i),
+		from: "Ada",
+		subject: `Message ${i}`,
+		date: new Date(Date.UTC(2026, 8, 29) - i * 3_600_000),
+		seen: true,
+	}),
+);
+
+const store: Store = {
+	name: "long list",
+	folders: async (): Promise<Folder[]> => [
+		{name: "Inbox", path: "INBOX", role: "inbox"},
+	],
+	list: async () => summaries,
+	read: async () => new Uint8Array(),
+	setSeen: async (id) => id,
+	move: async () => null,
+	save: async () => undefined,
+	close: async () => undefined,
+};
+
+const config: Config = {
+	from: "you@example.com",
+	maildir: "",
+	remote: false,
+	smtp: null,
+	imap: null,
+	bindings: {mailbox: {}, message: {}},
+};
+
+test("the list scrolls to keep the selection in view", async () => {
+	const terminal = new FakeTerminal({cols: 60, rows: 10});
+	const session = await openApp(store, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const list = () => document.querySelector(".list");
+	const selected = () =>
+		document.querySelector(".row.selected .subject").textContent;
+	const inView = () => {
+		const outer = list().getBoundingClientRect();
+		const row = document.querySelector(".row.selected").getBoundingClientRect();
+		return row.top >= outer.top && row.bottom <= outer.bottom;
+	};
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 200 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	try {
+		await until(() => document.querySelectorAll(".row").length === 60);
+		expect(list().getBoundingClientRect().height).toBeLessThan(
+			10 * CELL.height,
+		);
+		await press("20j");
+		expect(selected()).toBe("Message 20");
+		await until(inView);
+		expect(list().scrollTop).toBeGreaterThan(0);
+		await press("G");
+		expect(selected()).toBe("Message 59");
+		await until(inView);
+		await press("gg");
+		expect(selected()).toBe("Message 0");
+		await until(() => list().scrollTop === 0);
+	} finally {
+		terminal.send("q");
+		await session.closed;
+	}
+});

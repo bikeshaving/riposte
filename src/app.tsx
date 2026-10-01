@@ -31,8 +31,8 @@ export const APP_STYLE = `
 	.titlebar .count { margin-left: 2ch; white-space: nowrap; }
 	.titlebar .folder { margin-right: 2ch; color: #afd7ff; }
 	.titlebar .folder.current { color: #ffffff; font-weight: bold; text-decoration: underline; }
-	.view { display: flex; flex-direction: column; flex: 1; }
-	.list { flex: 1; }
+	.view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+	.list { flex: 1; min-height: 0; overflow: auto; }
 	.row { display: flex; padding: 0 1ch; white-space: nowrap; }
 	.row.unread { font-weight: bold; }
 	.row.selected { background-color: #303030; color: #ffffff; }
@@ -95,7 +95,6 @@ export function *App(
 	let folder = 0;
 	let summaries: Summary[] = [];
 	let selected = 0;
-	let top = 0;
 	let filter = "";
 	let prompt = null as Prompt | null;
 	let notice = "";
@@ -124,11 +123,18 @@ export function *App(
 	const move = (to: number) => {
 		const count = visible().length;
 		selected = Math.max(0, Math.min(count - 1, to));
-		if (selected < top) {
-			top = selected;
-		} else if (selected >= top + rows()) {
-			top = selected - rows() + 1;
+	};
+
+	let shown = "";
+	const revealSelected = () => {
+		const key = `${folder} ${filter} ${selected}`;
+		if (view !== "list" || key === shown) {
+			return;
 		}
+
+		shown = key;
+		document.querySelector(".list .row.selected")
+			?.scrollIntoView({block: "nearest"});
 	};
 
 	const say = (text: string) => this.refresh(() => notice = text);
@@ -163,7 +169,6 @@ export function *App(
 		this.refresh(() => {
 			loading = false;
 			selected = 0;
-			top = 0;
 			filter = "";
 		});
 	};
@@ -650,12 +655,14 @@ export function *App(
 	for (props of this) {
 		if (view !== "list") {
 			drawn = new WeakMap();
+			shown = "";
 		}
 
 		const list = visible();
 		const unread = summaries.filter((summary) => !summary.seen).length;
 		this.after(revealFolder);
 		this.after(prefetch);
+		this.after(revealSelected);
 		if (prompt) {
 			this.after(
 				() => document.querySelector<HTMLElement>(".prompt input")?.focus(),
@@ -686,8 +693,8 @@ export function *App(
 										{filter ? `Nothing matches “${filter}”.` : "No messages."}
 									</div>
 								)}
-								{list.slice(top, top + rows()).map((summary, i) => {
-									const isSelected = top + i === selected;
+								{list.map((summary, i) => {
+									const isSelected = i === selected;
 									const shape = `${isSelected} ${summary.seen}`;
 									const same = drawn.get(summary) === shape;
 									drawn.set(summary, shape);
