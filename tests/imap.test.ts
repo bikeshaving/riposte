@@ -137,17 +137,22 @@ test("a folder lists newest first, and a message can be read and flagged", async
 	}
 });
 
-test("archiving and deleting move the message on the server", async () => {
+test("archiving and deleting move the message on the server, and back", async () => {
 	const server = await serve();
 	const store = storeFor(server.port);
 	try {
 		const [inbox] = await store.folders();
 		const [newer, older] = await store.list(inbox);
-		await store.move(newer.id, "archive");
+		const archived = await store.move(newer.id, "archive");
 		await store.move(older.id, "trash");
 		expect(await store.list(inbox)).toEqual([]);
 		expect(await count(server.port, "Archive")).toBe(1);
 		expect(await count(server.port, "Trash")).toBe(1);
+		expect(archived).not.toBe(null);
+		await store.move(archived!, inbox);
+		expect((await store.list(inbox)).map((summary) => summary.subject))
+			.toEqual(["Newer"]);
+		expect(await count(server.port, "Archive")).toBe(0);
 	} finally {
 		await store.close();
 		await server.close();

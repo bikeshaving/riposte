@@ -20,7 +20,7 @@ export interface Store {
 	list(folder: Folder): Promise<Summary[]>;
 	read(id: string): Promise<Uint8Array>;
 	setSeen(id: string, seen: boolean): Promise<string>;
-	move(id: string, role: Role): Promise<void>;
+	move(id: string, to: Role | Folder): Promise<string | null>;
 	save(role: "sent" | "drafts", raw: Uint8Array): Promise<void>;
 	watch?(folder: Folder, onchange: () => unknown): () => void;
 	close(): Promise<void>;

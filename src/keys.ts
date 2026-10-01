@@ -159,6 +159,7 @@ export const MAILBOX_BINDINGS: Bindings = {
 	a: "archive",
 	dd: "delete",
 	U: "unread",
+	u: "undo",
 	gt: "next-folder",
 	gT: "previous-folder",
 	"/": "search",

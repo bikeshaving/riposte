@@ -153,17 +153,22 @@ export class IMAPStore implements Store {
 		return id;
 	}
 
-	async move(id: string, role: Role): Promise<void> {
+	async move(id: string, to: Role | Folder): Promise<string | null> {
 		const [path, uid] = decodeId(id);
-		const target = await this.folderFor(role);
+		const target = typeof to === "string" ? await this.folderFor(to) : to;
 		if (!target) {
-			throw new Error(`This account has no ${role} folder`);
+			throw new Error(`This account has no ${to} folder`);
 		}
 
 		const client = await this.connect();
 		const lock = await client.getMailboxLock(path);
 		try {
-			await client.messageMove(String(uid), target.path, {uid: true});
+			const result =
+				await client.messageMove(String(uid), target.path, {uid: true});
+			const moved = result && result.uidMap
+				? result.uidMap.get(uid)
+				: undefined;
+			return moved === undefined ? null : encodeId(target.path, moved);
 		} finally {
 			lock.release();
 		}

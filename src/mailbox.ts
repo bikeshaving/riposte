@@ -102,8 +102,10 @@ export class LocalStore implements Store {
 		return next;
 	}
 
-	async move(id: string, role: Role): Promise<void> {
-		const path = join(this.root, FOLDER_NAMES[role]);
+	async move(id: string, to: Role | Folder): Promise<string> {
+		const path = typeof to === "string"
+			? join(this.root, FOLDER_NAMES[to])
+			: to.path;
 		for (const sub of ["cur", "new", "tmp"]) {
 			await mkdir(join(path, sub), {recursive: true});
 		}
@@ -111,7 +113,9 @@ export class LocalStore implements Store {
 		const name = isMaildirFile(id)
 			? basename(id)
 			: `${Date.now()}.${randomUUID()}.${hostname()}:2,S`;
-		await rename(id, join(path, "cur", name));
+		const next = join(path, "cur", name);
+		await rename(id, next);
+		return next;
 	}
 
 	async save(role: "sent" | "drafts", raw: Uint8Array): Promise<void> {

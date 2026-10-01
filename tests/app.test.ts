@@ -195,6 +195,32 @@ test(":send delivers over SMTP and files the message in Sent", async () => {
 	expect(names).toEqual(["Inbox", "Drafts", "Sent"]);
 });
 
+test("u undoes archive, delete and unread in the list", async () => {
+	await press(":cd inbox\r");
+	await until(() => rows().length === 11);
+	await press("j");
+	expect(selected()).toBe("Your receipt from Product Name");
+	await press("a");
+	await until(() => rows().length === 10 && notice() === "Archived.");
+	await press("u");
+	await until(() => rows().length === 11 && notice() === "Unarchived.");
+	expect(selected()).toBe("Your receipt from Product Name");
+	await press("dd");
+	await until(() => rows().length === 10);
+	await press("u");
+	await until(() => rows().length === 11);
+	expect(notice()).toBe("Restored from Trash.");
+	const unread = () => document.querySelectorAll(".row.unread").length;
+	const before = unread();
+	await press("U");
+	await until(() => unread() !== before);
+	await press("u");
+	await until(() => unread() === before);
+	await press("u");
+	await until(() => notice() === "Nothing to undo.");
+	expect(rows().length).toBe(11);
+});
+
 test("q quits", async () => {
 	terminal.send("q");
 	await session.closed;
