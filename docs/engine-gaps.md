@@ -25,6 +25,7 @@ links, pixels) are left out.
 | 17. `overflow: auto` doesn't clip `position: relative` descendants | Fixed on `maintenance-6` |
 | 18. `getBoundingClientRect` ignores `scrollLeft` when the scroller is a `<span>` flex item | Fixed on `maintenance-6` |
 | 19. `scrollWidth` leaves out content that overflows an `overflow: hidden` box | Fixed on `maintenance-6` |
+| 20. Table layout time roughly doubles with each level of nesting | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
@@ -238,6 +239,18 @@ it should read `HEADER`. A static `three` is clipped. CSS Overflow 3 §3: a
 scroller clips every descendant whose containing block is inside it. Google's
 job-alert emails put each card in a `position: relative` table, so the cards
 draw over the message headers while scrolling.
+
+## 20. Nested tables take exponential time
+
+```js
+let html = "x";
+for (let i = 0; i < depth; i++) html = `<table><tr><td>${html}</td></tr></table>`;
+term.renderANSI(html);
+```
+
+Depth 14 takes 1.6 s, depth 17 takes 9.5 s. A spam email nested 63 tables
+deep never finishes, and the loop is synchronous, so the process ignores
+SIGTERM. Browsers compute each table's content widths once per layout.
 
 ## Design questions, not bugs
 
