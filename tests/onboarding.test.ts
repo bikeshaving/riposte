@@ -78,7 +78,9 @@ test("setting up a Gmail account signs in, stores the secret and opens the inbox
 		expect(text()).toContain("https://myaccount.google.com/apppasswords");
 		await press("\x0f");
 		expect(opened).toEqual(["https://myaccount.google.com/apppasswords"]);
-		await press("abcd efgh ijkl mnop\r");
+		await press("abcd efgh ijkl mnop");
+		expect(document.activeElement.value).toBe("abcdefghijklmnop");
+		await press("\r");
 		await until(() => document.querySelector(".onboarding .error"));
 		expect(document.querySelector(".onboarding .error").textContent)
 			.toContain("app password");

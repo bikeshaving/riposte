@@ -257,7 +257,15 @@ export function *Onboarding(
 										type="password"
 										data-field="password"
 										value={password}
-										oninput={field((value) => password = value)}
+										oninput={(ev: Event) => {
+											const input = ev.target as HTMLInputElement;
+											const stripped = normalizeAppPassword(input.value);
+											if (stripped !== input.value) {
+											input.value = stripped;
+											}
+
+											field((value) => password = value)(ev);
+										}}
 									/>
 								</div>
 							</>
