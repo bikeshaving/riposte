@@ -56,6 +56,9 @@ export function *Pager(
 ): Generator<Element> {
 	const reader = new KeyReader({...PAGER_BINDINGS, ...props.bindings});
 	let scroller: HTMLElement | null = null;
+	let line = 0;
+	let host = null as Window | null;
+	const onresize = () => line = 0;
 	let position = "";
 	let focusedLink = "";
 	let pending = null as URL | null;
@@ -115,7 +118,7 @@ export function *Pager(
 			return;
 		}
 
-		const line = lineHeight(scroller);
+		line ||= lineHeight(scroller);
 		const rows = Math.max(1, Math.floor(scroller.clientHeight / line));
 		const half = Math.max(1, Math.floor(rows / 2));
 		const page = Math.max(1, rows - 1);
@@ -199,6 +202,8 @@ export function *Pager(
 
 	const attachScroller = (el: HTMLElement) => {
 		scroller = el;
+		host = el.ownerDocument.defaultView;
+		host?.addEventListener("resize", onresize);
 		el.addEventListener("click", onclick);
 		el.addEventListener("focusin", onfocuschange);
 		el.addEventListener("focusout", () => setTimeout(onfocuschange));
@@ -227,7 +232,10 @@ export function *Pager(
 
 	const {keys} = props;
 	keys.addEventListener("keydown", onkeydown);
-	this.cleanup(() => keys.removeEventListener("keydown", onkeydown));
+	this.cleanup(() => {
+		keys.removeEventListener("keydown", onkeydown);
+		host?.removeEventListener("resize", onresize);
+	});
 
 	for (props of this) {
 		const {message, blocked} = props;
