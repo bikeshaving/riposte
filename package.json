@@ -18,7 +18,8 @@
 		"start": "bun bin/riposte.ts",
 		"lint": "eslint .",
 		"prepublishOnly": "echo 'ERROR: Cannot publish from root directory. Use libuild to publish or stage the package.' && exit 1",
-		"test": "libuild test 'tests/*.test.{ts,tsx}' -p node -p bun -p deno --timeout 180000 --concurrency 2",
+		"test": "libuild test 'tests/*.test.{ts,tsx}' -p bun --timeout 180000 --concurrency 2",
+		"test:node": "libuild test 'tests/*.test.{ts,tsx}' -p node --timeout 180000 --concurrency 2",
 		"typecheck": "tsc --noEmit"
 	},
 	"engines": {

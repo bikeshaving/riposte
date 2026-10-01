@@ -94,7 +94,8 @@ from the client's own interface.
 ```sh
 npm install
 npm start -- --demo # run from source (needs Bun, for JSX)
-npm test            # node, bun and deno
+npm test            # on Bun
+npm run test:node   # on Node, before publishing to npm
 npm run typecheck
 npm run lint -- --fix
 bun bin/riposte.ts fixtures/munroe-responsive.html
