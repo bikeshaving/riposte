@@ -22,6 +22,7 @@ links, pixels) are left out.
 | 14. `color: #000000` paints as the terminal's default foreground | Reported |
 | 15. The caret lands inside a new line's `<br>` after Enter | Fixed on `maintenance-6` |
 | 16. css-tree loads JSON with `createRequire`, so compiled binaries fail | Fixed on `maintenance-6` |
+| 17. `overflow: auto` doesn't clip `position: relative` descendants | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
@@ -219,6 +220,22 @@ term.renderANSI('<div style="background-color:#ffffff;color:#000000">x</div>')
 black no matter what the default text color is (CSS Color 4 §4). On a dark
 terminal, mail that draws a white card with black text shows light gray on
 white.
+
+## 17. A scroller doesn't clip relatively positioned children
+
+```html
+<div>HEADER</div>
+<div id=s style="height:3lh;overflow:auto">
+  <div>one</div><div>two</div><div style="position:relative">three</div>
+  <div>four</div><div>five</div><div>six</div>
+</div>
+```
+
+With `s.scrollTop` at three lines, the first line reads `threeR`, where
+it should read `HEADER`. A static `three` is clipped. CSS Overflow 3 §3: a
+scroller clips every descendant whose containing block is inside it. Google's
+job-alert emails put each card in a `position: relative` table, so the cards
+draw over the message headers while scrolling.
 
 ## Design questions, not bugs
 
