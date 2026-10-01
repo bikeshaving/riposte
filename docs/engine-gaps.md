@@ -22,7 +22,7 @@ links, pixels) are left out.
 | 14. `color: #000000` paints as the terminal's default foreground | Reported |
 | 15. The caret lands inside a new line's `<br>` after Enter | Fixed on `maintenance-6` |
 | 16. css-tree loads JSON with `createRequire`, so compiled binaries fail | Fixed on `maintenance-6` |
-| 17. `overflow: auto` doesn't clip `position: relative` descendants | Reported |
+| 17. `overflow: auto` doesn't clip `position: relative` descendants | Fixed on `maintenance-6` |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
