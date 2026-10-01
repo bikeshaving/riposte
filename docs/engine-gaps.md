@@ -31,6 +31,7 @@ links, pixels) are left out.
 | 23. MJML section wrappers collapse to their content (regression from `a4681da2`) | Fixed on `maintenance-6` |
 | 24. Inline-block columns summing to exactly 100% wrap, because each width rounds up to whole cells | Reported as a design question |
 | 25. Content in an inline-block that holds blocks disappears once anything scrolls (every MJML email) | Fixed on `maintenance-7` |
+| 26. `getBoundingClientRect` ignores `text-align` when placing an inline-block (paint is right) | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
