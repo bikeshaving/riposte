@@ -19,6 +19,9 @@ links, pixels) are left out.
 | 11. The UA stylesheet has no default margins or padding (`p`, `blockquote`, lists, headings) | Decided: none in any mode. Riposte adds HTML's defaults for message content |
 | 12. `direction: rtl` doesn't reverse inline-blocks (MJML columns) | Fixed on `maintenance-5` |
 | 13. `max-width` in % on an inline-block resolves against its own width | Fixed on `maintenance-5` |
+| 14. `color: #000000` paints as the terminal's default foreground | Reported |
+| 15. The caret lands inside a new line's `<br>` after Enter | Fixed on `maintenance-6` |
+| 16. css-tree loads JSON with `createRequire`, so compiled binaries fail | Fixed on `maintenance-6` |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
@@ -201,6 +204,21 @@ tables reset.
 
 **Effect on Riposte:** Cerberus wraps the whole message in `<center>`, so
 its paragraphs and lists are centered.
+
+## 14. Pure black paints as the terminal's default color
+
+The cell grid stores colors as packed RGB, and uses 0 to mean "no color,
+use the terminal's default". Black is also 0.
+
+```js
+term.renderANSI('<div style="background-color:#ffffff;color:#000000">x</div>')
+// "\e[48;2;255;255;255mx ..." with no foreground color
+```
+
+`#010101` paints as `\e[38;2;1;1;1m`. In a browser, `color: #000000` is
+black no matter what the default text color is (CSS Color 4 §4). On a dark
+terminal, mail that draws a white card with black text shows light gray on
+white.
 
 ## Design questions, not bugs
 

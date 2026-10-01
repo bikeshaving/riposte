@@ -33,6 +33,40 @@ export const MESSAGE_BASE_STYLE = `
 	}
 `;
 
+export const LIGHT_PAGE_STYLE = `
+	:host { background-color: #ffffff; color: #000000; }
+`;
+
+const COLOR_DECLARATION =
+	/(?:^|[\s;{])(?:color|background(?:-color|-image)?)\s*:\s*([^;}]*)/gi;
+
+const NO_COLOR = /^(?:transparent|inherit|initial|unset|currentcolor|none)$/i;
+
+function setsColor(css: string): boolean {
+	return Array.from(css.matchAll(COLOR_DECLARATION)).some(([, value]) => {
+		const bare = value.replace(/!important/i, "").trim();
+		return bare !== "" && !NO_COLOR.test(bare);
+	});
+}
+
+export function usesOwnColors(mail: Document): boolean {
+	if (mail.querySelector("[bgcolor], [background], body[text], font[color]")) {
+		return true;
+	}
+
+	const styles = [
+		...Array.from(
+			mail.querySelectorAll("style"),
+			(style) => style.textContent ?? "",
+		),
+		...Array.from(
+			mail.querySelectorAll("[style]"),
+			(el) => el.getAttribute("style") ?? "",
+		),
+	];
+	return styles.some(setsColor);
+}
+
 export interface Prepared {
 	document: Document;
 	blocked: string[];
@@ -53,6 +87,7 @@ export function prepare(
 }
 
 export function mountMessage(host: Element, mail: Document): ShadowRoot {
+	const light = usesOwnColors(mail);
 	for (const style of Array.from(mail.querySelectorAll("style"))) {
 		const sheet = style.sheet;
 		if (sheet) {
@@ -64,7 +99,9 @@ export function mountMessage(host: Element, mail: Document): ShadowRoot {
 
 	const document = host.ownerDocument;
 	const base = document.createElement("style");
-	base.textContent = `mail-body { display: block; }${MESSAGE_BASE_STYLE}`;
+	base.textContent = `mail-body { display: block; }${MESSAGE_BASE_STYLE}${
+		light ? LIGHT_PAGE_STYLE : ""
+	}`;
 	const body = document.createElement("mail-body");
 	for (const {name, value} of Array.from(mail.body.attributes)) {
 		body.setAttribute(name, value);

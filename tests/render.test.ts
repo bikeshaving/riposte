@@ -1,7 +1,12 @@
 import {expect, test} from "@b9g/libuild/test";
 import {TermDOM} from "@b9g/termdom";
 
-import {mountMessage, prepare, rewriteSelector} from "../src/render.ts";
+import {
+	mountMessage,
+	prepare,
+	rewriteSelector,
+	usesOwnColors,
+} from "../src/render.ts";
 
 test("html and body selectors are rewritten for a shadow root", () => {
 	expect(rewriteSelector("body")).toBe("mail-body");
@@ -68,5 +73,45 @@ test("quotes get a bar unless the mail styles them itself", async () => {
 	expect(style("plain").borderLeftStyle).toBe("solid");
 	expect(style("nested").borderLeftStyle).toBe("solid");
 	expect(style("own").borderLeftColor).toBe("rgb(255, 0, 0)");
+	await term.dispose();
+});
+
+test("mail that sets its own colors is shown on a white page", () => {
+	const term = new TermDOM();
+	const {window} = term as any;
+	const colors = (html: string) =>
+		usesOwnColors(prepare(window, html).document);
+	expect(colors("<p>Hi, just text</p>")).toBe(false);
+	expect(colors("<p style='border-color: red'>x</p>")).toBe(false);
+	expect(colors("<p style='background: transparent'>x</p>")).toBe(false);
+	expect(colors("<style>p { color: inherit }</style><p>x</p>")).toBe(false);
+	expect(colors("<style>body { background-color: #f4f5f6 }</style>")).toBe(
+		true,
+	);
+	expect(colors("<p style='color:#333'>x</p>")).toBe(true);
+	expect(colors("<table bgcolor=white><tr><td>x</td></tr></table>")).toBe(true);
+	expect(colors("<font color=navy>x</font>")).toBe(true);
+	void term.dispose();
+});
+
+test("a white page has black text by default, and the mail can still change it", async () => {
+	const term = new TermDOM();
+	const {document, window} = term as any;
+	document.body.innerHTML = "<div id=host></div>";
+	const host = document.getElementById("host");
+	const root = mountMessage(
+		host,
+		prepare(
+			window,
+			"<style>.card { background: #fff } .red { color: red }</style><div class=card><p id=plain>a</p><p id=red class=red>b</p></div>",
+		).document,
+	);
+	const color = (id: string) =>
+		window.getComputedStyle(root.getElementById(id)).color;
+	expect(window.getComputedStyle(host).backgroundColor).toBe(
+		"rgb(255, 255, 255)",
+	);
+	expect(color("plain")).toBe("rgb(0, 0, 0)");
+	expect(color("red")).toBe("rgb(255, 0, 0)");
 	await term.dispose();
 });
