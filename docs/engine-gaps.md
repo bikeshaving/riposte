@@ -19,7 +19,7 @@ links, pixels) are left out.
 | 11. The UA stylesheet has no default margins or padding (`p`, `blockquote`, lists, headings) | Decided: none in any mode. Riposte adds HTML's defaults for message content |
 | 12. `direction: rtl` doesn't reverse inline-blocks (MJML columns) | Fixed on `maintenance-5` |
 | 13. `max-width` in % on an inline-block resolves against its own width | Fixed on `maintenance-5` |
-| 14. `color: #000000` paints as the terminal's default foreground | Reported |
+| 14. `color: #000000` paints as the terminal's default foreground | Fixed on `maintenance-6` |
 | 15. The caret lands inside a new line's `<br>` after Enter | Fixed on `maintenance-6` |
 | 16. css-tree loads JSON with `createRequire`, so compiled binaries fail | Fixed on `maintenance-6` |
 | 17. `overflow: auto` doesn't clip `position: relative` descendants | Fixed on `maintenance-6` |
