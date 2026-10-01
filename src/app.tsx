@@ -12,6 +12,16 @@ import {deliver} from "./smtp.ts";
 import type {Folder, Store, Summary} from "./store.ts";
 import {lineHeight} from "./units.ts";
 
+type Undo =
+	{kind: "seen"; summary: Summary; seen: boolean} |
+	{
+		kind: "move";
+		action: "archive" | "delete";
+		id: string | null;
+		from: Folder;
+		summary: Summary;
+	};
+
 export const APP_STYLE = `
 	html, body { height: 100%; }
 	.app { display: flex; flex-direction: column; height: 100%; }
@@ -121,6 +131,7 @@ export function *App(
 		say(error instanceof Error ? error.message : String(error));
 
 	let unwatch = null as (() => void) | null;
+	const undos: Undo[] = [];
 	const refreshList = async () => {
 		const current = visible()[selected];
 		const next = await store.list(folders[folder]);
@@ -210,6 +221,7 @@ export function *App(
 		}
 
 		if (action === "unread") {
+			undos.push({kind: "seen", summary, seen: summary.seen});
 			summary.seen = !summary.seen;
 			summary.id = await store.setSeen(summary.id, summary.seen);
 			if (view === "message") {
@@ -226,7 +238,9 @@ export function *App(
 			return;
 		}
 
-		await store.move(summary.id, role);
+		const from = folders[folder];
+		const id = await store.move(summary.id, role);
+		undos.push({kind: "move", action, id, from, summary});
 		summaries = summaries.filter((candidate) => candidate !== summary);
 		if (view === "message") {
 			back();
@@ -234,6 +248,47 @@ export function *App(
 
 		this.refresh(() => move(selected));
 		say(action === "archive" ? "Archived." : "Moved to Trash.");
+	};
+
+	const undo = async () => {
+		const last = undos.pop();
+		if (!last) {
+			say("Nothing to undo.");
+			return;
+		}
+
+		if (last.kind === "seen") {
+			last.summary.seen = last.seen;
+			last.summary.id = await store.setSeen(last.summary.id, last.seen);
+			say(last.seen ? "Marked read again." : "Marked unread again.");
+			return;
+		}
+
+		if (!last.id) {
+			say(
+				"This server can't say where the message went, so it can't be undone.",
+			);
+			return;
+		}
+
+		const id = await store.move(last.id, last.from);
+		say(last.action === "archive" ? "Unarchived." : "Restored from Trash.");
+		if (folders[folder].path !== last.from.path) {
+			return;
+		}
+
+		if (!id) {
+			await refreshList();
+			return;
+		}
+
+		const restored = {...last.summary, id};
+		this.refresh(() => {
+			summaries = [...summaries, restored].sort(
+				(a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0),
+			);
+			move(visible().indexOf(restored));
+		});
 	};
 
 	const refreshFolders = async (name: string) => {
@@ -329,7 +384,7 @@ export function *App(
 		},
 		help: () =>
 			say(
-				"j/k move · Enter open · c compose · r reply · gt/gT folders · / search · :q quit",
+				"j/k move · Enter open · c compose · r reply · a archive · u undo · gt/gT folders · / search · :q quit",
 			),
 	};
 	commands.quit = commands.q;
@@ -389,6 +444,9 @@ export function *App(
 			case "delete":
 			case "unread":
 				void act(name).catch(fail);
+				break;
+			case "undo":
+				void undo().catch(fail);
 				break;
 			case "compose":
 				compose(emptyDraft());
@@ -525,9 +583,26 @@ export function *App(
 		}
 	})().catch(fail);
 
+	const revealFolder = () => {
+		const strip = document.querySelector<HTMLElement>(".titlebar .folders");
+		const current = strip && strip.querySelector(".current");
+		if (!strip || !current) {
+			return;
+		}
+
+		const outer = strip.getBoundingClientRect();
+		const inner = current.getBoundingClientRect();
+		if (inner.left < outer.left) {
+			strip.scrollLeft += inner.left - outer.left;
+		} else if (inner.right > outer.right) {
+			strip.scrollLeft += inner.right - outer.right;
+		}
+	};
+
 	for (props of this) {
 		const list = visible();
 		const unread = summaries.filter((summary) => !summary.seen).length;
+		this.after(revealFolder);
 		if (prompt) {
 			this.after(
 				() => document.querySelector<HTMLElement>(".prompt input")?.focus(),
