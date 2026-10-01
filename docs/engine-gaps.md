@@ -23,6 +23,8 @@ links, pixels) are left out.
 | 15. The caret lands inside a new line's `<br>` after Enter | Fixed on `maintenance-6` |
 | 16. css-tree loads JSON with `createRequire`, so compiled binaries fail | Fixed on `maintenance-6` |
 | 17. `overflow: auto` doesn't clip `position: relative` descendants | Fixed on `maintenance-6` |
+| 18. `getBoundingClientRect` ignores `scrollLeft` when the scroller is a `<span>` flex item | Reported |
+| 19. `scrollWidth` leaves out content that overflows an `overflow: hidden` box | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
