@@ -68,6 +68,7 @@ interface Prompt {
 
 interface Opened {
 	id: string;
+	summary: Summary;
 	message: Message;
 	mail: Document;
 	blocked: number;
@@ -102,6 +103,7 @@ export function *App(
 	let opened = null as Opened | null;
 	let draft = null as Draft | null;
 	let loading = true;
+	let revealed = "";
 
 	const visible = () => {
 		if (!filter) {
@@ -163,19 +165,51 @@ export function *App(
 		});
 	};
 
+	const sources = new Map<string, Promise<Uint8Array>>();
+	const source = (id: string) => {
+		let pending = sources.get(id);
+		if (!pending) {
+			pending = store.read(id);
+			pending.catch(() => sources.delete(id));
+			sources.set(id, pending);
+			if (sources.size > 30) {
+				sources.delete(sources.keys().next().value!);
+			}
+		}
+
+		return pending;
+	};
+
+	let prefetchTimer: ReturnType<typeof setTimeout> | undefined;
+	const prefetch = () => {
+		clearTimeout(prefetchTimer);
+		prefetchTimer = setTimeout(() => {
+			const summary = view === "list" ? visible()[selected] : undefined;
+			if (summary) {
+				source(summary.id).catch(() => undefined);
+			}
+		}, 150);
+	};
+
 	const readSelected = async (): Promise<Opened | null> => {
 		const summary = visible()[selected];
 		if (!summary) {
 			return null;
 		}
 
-		summary.id = await store.setSeen(summary.id, true);
-		summary.seen = true;
-		const message = await readMessage(await store.read(summary.id));
+		const id = summary.id;
+		const message = await readMessage(await source(id));
+		if (!summary.seen) {
+			summary.seen = true;
+			void store.setSeen(id, true).then((next) => {
+				summary.id = next;
+			}).catch(fail);
+		}
+
 		const {document: mail, blocked} = prepare(window, message.html, {
 			remote: config.remote,
 		});
-		return {id: summary.id, message, mail, blocked: blocked.length};
+		return {id, summary, message, mail, blocked: blocked.length};
 	};
 
 	const open = async () => {
@@ -214,7 +248,7 @@ export function *App(
 
 	const act = async (action: "archive" | "delete" | "unread") => {
 		const summary = view === "message" && opened
-			? summaries.find((candidate) => candidate.id === opened!.id)
+			? opened.summary
 			: visible()[selected];
 		if (!summary) {
 			return;
@@ -567,6 +601,7 @@ export function *App(
 	document.addEventListener("keydown", onkeydown);
 	window.addEventListener("resize", onresize);
 	this.cleanup(() => {
+		clearTimeout(prefetchTimer);
 		document.removeEventListener("keydown", onkeydown);
 		window.removeEventListener("resize", onresize);
 	});
@@ -591,6 +626,12 @@ export function *App(
 		}
 
 		const outer = strip.getBoundingClientRect();
+		const key = `${folder} ${outer.width}`;
+		if (key === revealed) {
+			return;
+		}
+
+		revealed = key;
 		const inner = current.getBoundingClientRect();
 		if (inner.left < outer.left) {
 			strip.scrollLeft += inner.left - outer.left;
@@ -603,6 +644,7 @@ export function *App(
 		const list = visible();
 		const unread = summaries.filter((summary) => !summary.seen).length;
 		this.after(revealFolder);
+		this.after(prefetch);
 		if (prompt) {
 			this.after(
 				() => document.querySelector<HTMLElement>(".prompt input")?.focus(),
@@ -711,6 +753,15 @@ function Row(
 	);
 }
 
+const DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
+	month: "short",
+	day: "numeric",
+});
+const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", {
+	month: "short",
+	year: "numeric",
+});
+
 export function formatDate(date: Date | null, now = new Date()): string {
 	if (!date) {
 		return "";
@@ -721,8 +772,8 @@ export function formatDate(date: Date | null, now = new Date()): string {
 	}
 
 	if (date.getFullYear() === now.getFullYear()) {
-		return date.toLocaleDateString("en-US", {month: "short", day: "numeric"});
+		return DAY_FORMAT.format(date);
 	}
 
-	return date.toLocaleDateString("en-US", {month: "short", year: "numeric"});
+	return MONTH_FORMAT.format(date);
 }
