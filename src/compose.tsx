@@ -13,13 +13,13 @@ import {type Draft, messageHTML} from "./outgoing.ts";
 import {type ParserWindow, prepare} from "./render.ts";
 
 export const COMPOSE_STYLE = `
-	.compose { display: flex; flex-direction: column; flex: 1; }
+	.compose { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 	.fields { border-bottom: 1px solid #444444; }
 	.field { display: flex; padding: 0 1ch; }
 	.field label { width: 9ch; color: #808080; }
 	.field input { flex: 1; border: none; background-color: transparent; color: inherit; }
 	.field input:focus { background-color: #1c1c1c; }
-	.panes { display: flex; flex: 1; }
+	.panes { display: flex; flex: 1; min-height: 0; }
 	.editor { flex: 1; overflow: auto; padding: 0 1ch; }
 	.editor .text { outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 	${MARKDOWN_LINES_STYLE}
