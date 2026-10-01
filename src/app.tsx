@@ -116,8 +116,11 @@ export function *App(
 		);
 	};
 
-	const rows = () =>
-		Math.max(1, Math.floor(window.innerHeight / lineHeight(document.body)) - 2);
+	let line = 0;
+	const rows = () => {
+		line ||= lineHeight(document.body);
+		return Math.max(1, Math.floor(window.innerHeight / line) - 2);
+	};
 	const move = (to: number) => {
 		const count = visible().length;
 		selected = Math.max(0, Math.min(count - 1, to));
@@ -597,7 +600,10 @@ export function *App(
 		}
 	};
 
-	const onresize = () => this.refresh(() => move(selected));
+	const onresize = () => this.refresh(() => {
+		line = 0;
+		move(selected);
+	});
 	document.addEventListener("keydown", onkeydown);
 	window.addEventListener("resize", onresize);
 	this.cleanup(() => {
@@ -640,7 +646,12 @@ export function *App(
 		}
 	};
 
+	let drawn = new WeakMap<Summary, string>();
 	for (props of this) {
+		if (view !== "list") {
+			drawn = new WeakMap();
+		}
+
 		const list = visible();
 		const unread = summaries.filter((summary) => !summary.seen).length;
 		this.after(revealFolder);
@@ -675,13 +686,20 @@ export function *App(
 										{filter ? `Nothing matches “${filter}”.` : "No messages."}
 									</div>
 								)}
-								{list.slice(top, top + rows()).map((summary, i) => (
-									<Row
-										key={summary.id}
-										summary={summary}
-										selected={top + i === selected}
-									/>
-								))}
+								{list.slice(top, top + rows()).map((summary, i) => {
+									const isSelected = top + i === selected;
+									const shape = `${isSelected} ${summary.seen}`;
+									const same = drawn.get(summary) === shape;
+									drawn.set(summary, shape);
+									return (
+										<Row
+											key={summary.id}
+											copy={same}
+											summary={summary}
+											selected={isSelected}
+										/>
+									);
+								})}
 							</div>
 							<div class="list-status">
 								<span class="notice">{notice}</span>
