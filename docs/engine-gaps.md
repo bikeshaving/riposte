@@ -26,7 +26,7 @@ links, pixels) are left out.
 | 18. `getBoundingClientRect` ignores `scrollLeft` when the scroller is a `<span>` flex item | Fixed on `maintenance-6` |
 | 19. `scrollWidth` leaves out content that overflows an `overflow: hidden` box | Fixed on `maintenance-6` |
 | 20. Table layout time roughly doubles with each level of nesting | Fixed on `maintenance-6` |
-| 21. CrankEditable restores the last edit's span on any re-render, replacing the caret (crankeditable, not TermDOM) | Reported to revise |
+| 21. CrankEditable restores the last edit's span on any re-render, replacing the caret (crankeditable, not TermDOM) | Fixed in crankeditable 0.1.1 |
 | 22. A newsletter's `<style>` blocks take 4–5× longer inside a shadow root | Fixed on `maintenance-6` |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager

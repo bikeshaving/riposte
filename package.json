@@ -26,7 +26,7 @@
 	},
 	"dependencies": {
 		"@b9g/crank": "^0.7.12",
-		"@b9g/crankeditable": "^0.1.0",
+		"@b9g/crankeditable": "^0.1.1",
 		"@b9g/revise": "^0.1.6",
 		"@b9g/termdom": "^0.1.9",
 		"imapflow": "^2.1.2",
