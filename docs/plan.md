@@ -67,6 +67,20 @@ One account, done well.
 
 ## Decided, not built
 
+### Shipping
+
+- One program everywhere: a Bun binary per platform (`bun build --compile`
+  with `--target`), for macOS and Linux on arm64 and x64.
+- npm ships the binary, the way esbuild does: one package per platform
+  holding its binary, marked with `os` and `cpu`, and a main `riposte`
+  package that lists them as optional dependencies. Its small bin script finds
+  the right binary and runs it, and a `postinstall` swaps the binary in where
+  install scripts are allowed. Users never need Bun, and Node is only a
+  launcher.
+- The same binaries go to GitHub Releases and a formula in the bikeshaving
+  Homebrew tap.
+- Tests run on Bun only.
+
 ### The editor
 
 - One pane, formatted in place, with the Markdown syntax hidden except on
@@ -150,8 +164,7 @@ One account, done well.
   sending the standard reply (iTIP/iMIP, `METHOD:REPLY`), which needs no
   calendar access; hand the `.ics` to your calendar app or a command; show
   "you're busy then" only if a calendar command or CalDAV is configured.
-- **Other:** several accounts and addresses; running over SSH on a server;
-  a single binary with `bun build --compile`.
+- **Other:** several accounts and addresses; running over SSH on a server.
 - **Undecided:** AI features.
 
 ## Out of scope
