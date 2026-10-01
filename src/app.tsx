@@ -17,9 +17,10 @@ export const APP_STYLE = `
 	.app { display: flex; flex-direction: column; height: 100%; }
 	.titlebar { display: flex; background-color: #005f87; color: #ffffff; padding: 0 1ch; }
 	.titlebar .name { font-weight: bold; margin-right: 2ch; }
+	.titlebar .folders { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+	.titlebar .count { margin-left: 2ch; white-space: nowrap; }
 	.titlebar .folder { margin-right: 2ch; color: #afd7ff; }
 	.titlebar .folder.current { color: #ffffff; font-weight: bold; text-decoration: underline; }
-	.titlebar .spacer { flex: 1; }
 	.view { display: flex; flex-direction: column; flex: 1; }
 	.list { flex: 1; }
 	.row { display: flex; padding: 0 1ch; white-space: nowrap; }
@@ -537,13 +538,14 @@ export function *App(
 			<div class="app">
 				<div class="titlebar">
 					<span class="name">riposte</span>
-					{folders.map((f, i) => (
-						<span class={i === folder ? "folder current" : "folder"}>
-							{f.name}
-						</span>
-					))}
-					<span class="spacer" />
-					<span>
+					<span class="folders">
+						{folders.map((f, i) => (
+							<span class={i === folder ? "folder current" : "folder"}>
+								{f.name}
+							</span>
+						))}
+					</span>
+					<span class="count">
 						{loading ? "loading…" : `${unread} unread · ${summaries.length}`}
 					</span>
 				</div>
