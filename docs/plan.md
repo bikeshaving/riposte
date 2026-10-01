@@ -177,6 +177,10 @@ One account, done well.
   reads them through commands you configure or through CardDAV and CalDAV,
   answers invites by email, and opens attachments and links in your apps.
 - A mode that renders mail for other clients.
+- Reading Apple Mail's local store. It needs Full Disk Access for the whole
+  terminal, its format is undocumented and changes between macOS versions,
+  and changes can't be written back. Speed and offline reading come from
+  riposte's own cache instead.
 
 ## Beyond riposte (ideas, not plans)
 
