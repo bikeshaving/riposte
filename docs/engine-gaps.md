@@ -29,9 +29,12 @@ links, pixels) are left out.
 | 21. CrankEditable restores the last edit's span on any re-render, replacing the caret (crankeditable, not TermDOM) | Fixed in crankeditable 0.1.1 |
 | 22. A newsletter's `<style>` blocks take 4–5× longer inside a shadow root | Fixed on `maintenance-6` |
 | 23. MJML section wrappers collapse to their content (regression from `a4681da2`) | Fixed on `maintenance-6` |
-| 24. Inline-block columns summing to exactly 100% wrap, because each width rounds up to whole cells | Reported as a design question |
+| 24. Inline-block columns summing to exactly 100% wrap, because each width rounds up to whole cells | Fixed on `cell-size` (edges round to the grid) |
 | 25. Content in an inline-block that holds blocks disappears once anything scrolls (every MJML email) | Fixed on `maintenance-7` |
 | 26. `getBoundingClientRect` ignores `text-align` when placing an inline-block (paint is right) | Fixed on `maintenance-7` |
+| 27. A `width: 100%` cell resolves against the table's container, not the table | Fixed on `maintenance-7` |
+| 28. Table cells keep a one-cell inset with padding 0 and no border | Reported |
+| 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
