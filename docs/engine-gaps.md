@@ -25,7 +25,7 @@ links, pixels) are left out.
 | 17. `overflow: auto` doesn't clip `position: relative` descendants | Fixed on `maintenance-6` |
 | 18. `getBoundingClientRect` ignores `scrollLeft` when the scroller is a `<span>` flex item | Fixed on `maintenance-6` |
 | 19. `scrollWidth` leaves out content that overflows an `overflow: hidden` box | Fixed on `maintenance-6` |
-| 20. Table layout time roughly doubles with each level of nesting | Reported |
+| 20. Table layout time roughly doubles with each level of nesting | Fixed on `maintenance-6` |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
 scrolling tests fail because of gap 1.
