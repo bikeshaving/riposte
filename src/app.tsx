@@ -22,6 +22,8 @@ type Undo =
 		summary: Summary;
 	};
 
+const PAGE = 200;
+
 export const APP_STYLE = `
 	html, body { height: 100%; }
 	.app { display: flex; flex-direction: column; height: 100%; }
@@ -120,9 +122,16 @@ export function *App(
 		line ||= lineHeight(document.body);
 		return Math.max(1, Math.floor(window.innerHeight / line) - 2);
 	};
+	let limit = PAGE;
+	let more = false;
+	let fetching = false;
+	let loadMore = () => {};
 	const move = (to: number) => {
 		const count = visible().length;
 		selected = Math.max(0, Math.min(count - 1, to));
+		if (more && !fetching && !filter && selected >= count - 20) {
+			loadMore();
+		}
 	};
 
 	let shown = "";
@@ -145,14 +154,21 @@ export function *App(
 	const undos: Undo[] = [];
 	const refreshList = async () => {
 		const current = visible()[selected];
-		const next = await store.list(folders[folder]);
+		const next = await store.list(folders[folder], {limit});
 		this.refresh(() => {
 			summaries = next;
+			more = next.length >= limit;
 			const index = current
 				? visible().findIndex((summary) => summary.id === current.id)
 				: -1;
 			move(index >= 0 ? index : selected);
 		});
+	};
+
+	loadMore = () => {
+		fetching = true;
+		limit += PAGE;
+		void refreshList().catch(fail).finally(() => fetching = false);
 	};
 
 	const loadFolder = async (index: number) => {
@@ -165,7 +181,9 @@ export function *App(
 				void refreshList().catch(fail);
 			})
 			: null;
-		summaries = await store.list(folders[folder]);
+		limit = PAGE;
+		summaries = await store.list(folders[folder], {limit});
+		more = summaries.length >= limit;
 		this.refresh(() => {
 			loading = false;
 			selected = 0;

@@ -1,5 +1,6 @@
 import {ImapFlow, type ListResponse} from "imapflow";
 
+import {Cache, type CachedMessage} from "./cache.ts";
 import {password} from "./smtp.ts";
 import {
 	type Folder,
@@ -27,19 +28,28 @@ const SPECIAL_USE: Record<string, Role> = {
 	"\\Junk": "junk",
 };
 
-const RECENT = 200;
+const PAGE = 200;
 
 export class IMAPStore implements Store {
 	config: IMAPConfig;
 	client: ImapFlow | null;
 	connecting: Promise<ImapFlow> | null;
 	known: Folder[];
+	cachePath: string | null;
+	opening: Promise<Cache | null> | null;
+	listeners: Set<{path: string; onchange(): unknown}>;
 
-	constructor(config: IMAPConfig) {
+	constructor(
+		config: IMAPConfig,
+		{cache = null}: {cache?: string | null} = {},
+	) {
 		this.config = config;
 		this.client = null;
 		this.connecting = null;
 		this.known = [];
+		this.cachePath = cache;
+		this.opening = null;
+		this.listeners = new Set();
 	}
 
 	get name(): string {
@@ -79,7 +89,128 @@ export class IMAPStore implements Store {
 		return this.known;
 	}
 
-	async list(folder: Folder): Promise<Summary[]> {
+	async list(
+		folder: Folder,
+		{limit = PAGE}: {limit?: number} = {},
+	): Promise<Summary[]> {
+		const cache = await this.cache();
+		if (!cache) {
+			return this.fetchNewest(folder, limit);
+		}
+
+		const cached = await cache.list(folder.path, limit);
+		const state = await cache.mailbox(folder.path);
+		if (state && (cached.length >= limit || state.complete)) {
+			void this.sync(folder, limit).then((changed) => {
+				if (changed) {
+					this.notify(folder);
+				}
+			}, () => undefined);
+			return cached;
+		}
+
+		await this.sync(folder, limit);
+		return cache.list(folder.path, limit);
+	}
+
+	async sync(folder: Folder, limit: number): Promise<boolean> {
+		const cache = await this.cache();
+		if (!cache) {
+			return false;
+		}
+
+		const client = await this.connect();
+		const lock = await client.getMailboxLock(folder.path);
+		try {
+			await client.noop();
+			const box = client.mailbox;
+			if (!box) {
+				return false;
+			}
+
+			let next = box.uidNext;
+			const validity = String(box.uidValidity);
+			let state = await cache.mailbox(folder.path);
+			let changed = false;
+			if (state && state.validity !== validity) {
+				await cache.clear(folder.path);
+				state = null;
+				changed = true;
+			}
+
+			if (state) {
+				const fresh = (await this.fetchSummaries(
+					client,
+					folder,
+					`${state.next}:*`,
+					true,
+				)).filter((message) => message.uid >= state!.next);
+				if (fresh.length) {
+					await cache.put(fresh);
+					next = Math.max(next, ...fresh.map((message) => message.uid + 1));
+					changed = true;
+				}
+
+				const known = await cache.flags(folder.path);
+				if (known.size) {
+					const oldest = Math.min(...known.keys());
+					const current = new Map<number, boolean>();
+					for await (const message of client.fetch(
+						`${oldest}:*`,
+						{uid: true, flags: true},
+						{uid: true},
+					)) {
+						current.set(
+							message.uid,
+							message.flags ? message.flags.has("\\Seen") : false,
+						);
+					}
+
+					const gone = [...known.keys()].filter((uid) => !current.has(uid));
+					if (gone.length) {
+						await cache.remove(gone.map((uid) => encodeId(folder.path, uid)));
+						changed = true;
+					}
+
+					for (const [uid, seen] of current) {
+						if (known.has(uid) && known.get(uid) !== seen) {
+							await cache.setSeen(encodeId(folder.path, uid), seen);
+							changed = true;
+						}
+					}
+				}
+			}
+
+			const have = await cache.count(folder.path);
+			if (have < limit && have < box.exists) {
+				const top = box.exists - have;
+				const bottom = Math.max(1, box.exists - limit + 1);
+				if (top >= bottom) {
+					await cache.put(
+						await this.fetchSummaries(
+							client,
+							folder,
+							`${bottom}:${top}`,
+							false,
+						),
+					);
+					changed ||= (await cache.count(folder.path)) > have;
+				}
+			}
+
+			await cache.setMailbox({
+				path: folder.path,
+				validity,
+				next: Math.max(next, state ? state.next : 0),
+				complete: (await cache.count(folder.path)) >= box.exists,
+			});
+			return changed;
+		} finally {
+			lock.release();
+		}
+	}
+
+	async fetchNewest(folder: Folder, limit: number): Promise<Summary[]> {
 		const client = await this.connect();
 		const lock = await client.getMailboxLock(folder.path);
 		try {
@@ -88,31 +219,62 @@ export class IMAPStore implements Store {
 				return [];
 			}
 
-			const summaries: Summary[] = [];
-			const range = `${Math.max(1, exists - RECENT + 1)}:*`;
-			for await (const message of client.fetch(range, {
-				uid: true,
-				envelope: true,
-				flags: true,
-				internalDate: true,
-			})) {
-				const envelope = message.envelope ?? {};
-				const from = envelope.from ? envelope.from[0] : undefined;
-				const date = envelope.date ?? message.internalDate;
-				summaries.push({
-					id: encodeId(folder.path, message.uid),
-					from: from ? from.name || from.address || "" : "",
-					subject: envelope.subject ?? "",
-					date: date ? new Date(date) : null,
-					seen: message.flags ? message.flags.has("\\Seen") : false,
-				});
-			}
-
+			const range = `${Math.max(1, exists - limit + 1)}:*`;
+			const summaries: Summary[] = await this.fetchSummaries(
+				client,
+				folder,
+				range,
+				false,
+			);
 			return summaries.sort(
 				(a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0),
 			);
 		} finally {
 			lock.release();
+		}
+	}
+
+	async fetchSummaries(
+		client: ImapFlow,
+		folder: Folder,
+		range: string,
+		byUid: boolean,
+	): Promise<CachedMessage[]> {
+		const summaries: CachedMessage[] = [];
+		for await (const message of client.fetch(
+			range,
+			{uid: true, envelope: true, flags: true, internalDate: true},
+			{uid: byUid},
+		)) {
+			const envelope = message.envelope ?? {};
+			const from = envelope.from ? envelope.from[0] : undefined;
+			const date = envelope.date ?? message.internalDate;
+			summaries.push({
+				id: encodeId(folder.path, message.uid),
+				folder: folder.path,
+				uid: message.uid,
+				from: from ? from.name || from.address || "" : "",
+				subject: envelope.subject ?? "",
+				date: date ? new Date(date) : null,
+				seen: message.flags ? message.flags.has("\\Seen") : false,
+			});
+		}
+
+		return summaries;
+	}
+
+	cache(): Promise<Cache | null> {
+		this.opening ??= this.cachePath
+			? Cache.open(this.cachePath)
+			: Promise.resolve(null);
+		return this.opening;
+	}
+
+	notify(folder: Folder): void {
+		for (const listener of this.listeners) {
+			if (listener.path === folder.path) {
+				listener.onchange();
+			}
 		}
 	}
 
@@ -150,6 +312,8 @@ export class IMAPStore implements Store {
 			lock.release();
 		}
 
+		const cache = await this.cache();
+		await cache?.setSeen(id, seen);
 		return id;
 	}
 
@@ -165,6 +329,8 @@ export class IMAPStore implements Store {
 		try {
 			const result =
 				await client.messageMove(String(uid), target.path, {uid: true});
+			const cache = await this.cache();
+			await cache?.remove([id]);
 			const moved = result && result.uidMap
 				? result.uidMap.get(uid)
 				: undefined;
@@ -191,6 +357,8 @@ export class IMAPStore implements Store {
 
 	watch(folder: Folder, onchange: () => unknown): () => void {
 		let client: ImapFlow | null = null;
+		const listener = {path: folder.path, onchange};
+		this.listeners.add(listener);
 		const onexists = (event: {path: string}) => {
 			if (event.path === folder.path) {
 				onchange();
@@ -205,11 +373,16 @@ export class IMAPStore implements Store {
 			}
 		});
 		return () => {
+			this.listeners.delete(listener);
 			client?.off("exists", onexists);
 		};
 	}
 
 	async close(): Promise<void> {
+		const opening = this.opening;
+		this.opening = null;
+		const cache = opening ? await opening.catch(() => null) : null;
+		await cache?.close();
 		const client = this.client;
 		this.client = null;
 		this.connecting = null;

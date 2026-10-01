@@ -1,0 +1,167 @@
+import {chmod, mkdir} from "node:fs/promises";
+import {homedir} from "node:os";
+import {dirname, join} from "node:path";
+
+import {Database, table, z} from "@b9g/zen";
+import BunDriver from "@b9g/zen/bun";
+
+import type {Summary} from "./store.ts";
+
+const VERSION = 1;
+
+const Mailboxes = table("mailboxes", {
+	path: z.string().db.primary(),
+	validity: z.string(),
+	next: z.number().int(),
+	complete: z.boolean(),
+});
+
+const Messages = table(
+	"messages",
+	{
+		id: z.string().db.primary(),
+		folder: z.string(),
+		uid: z.number().int(),
+		date: z.number().nullable(),
+		from: z.string(),
+		subject: z.string(),
+		seen: z.boolean(),
+	},
+	{indexes: [["folder", "date"], ["folder", "uid"]]},
+);
+
+export interface MailboxState {
+	path: string;
+	validity: string;
+	next: number;
+	complete: boolean;
+}
+
+export interface CachedMessage extends Summary {
+	folder: string;
+	uid: number;
+}
+
+export function cachePath(
+	account: string,
+	env: Record<string, string | undefined>,
+): string {
+	const base = env.XDG_CACHE_HOME || join(homedir(), ".cache");
+	return join(base, "riposte", `${account.replace(/[^\w.@-]/g, "_")}.db`);
+}
+
+export class Cache {
+	db: Database;
+	driver: BunDriver;
+
+	constructor(db: Database, driver: BunDriver) {
+		this.db = db;
+		this.driver = driver;
+	}
+
+	static async open(path: string): Promise<Cache> {
+		await mkdir(dirname(path), {recursive: true, mode: 0o700});
+		const driver = new BunDriver(`sqlite://${path}`);
+		const db = new Database(driver);
+		db.addEventListener("upgradeneeded", (ev) => {
+			(ev as Event & {waitUntil(promise: Promise<unknown>): void}).waitUntil(
+				(async () => {
+					await db.ensureTable(Mailboxes);
+					await db.ensureTable(Messages);
+				})(),
+			);
+		});
+		await db.open(VERSION);
+		await chmod(path, 0o600);
+		return new Cache(db, driver);
+	}
+
+	async mailbox(path: string): Promise<MailboxState | null> {
+		return await this.db.get(Mailboxes, path) ?? null;
+	}
+
+	async setMailbox(state: MailboxState): Promise<void> {
+		await this.db.exec`
+			INSERT INTO "mailboxes" ${Mailboxes.values([state])}
+			ON CONFLICT(path) DO UPDATE SET
+				validity = excluded.validity,
+				next = excluded.next,
+				complete = excluded.complete
+		`;
+	}
+
+	async clear(path: string): Promise<void> {
+		await this.db.exec`DELETE FROM "messages" WHERE folder = ${path}`;
+		await this.db.exec`DELETE FROM "mailboxes" WHERE path = ${path}`;
+	}
+
+	async put(messages: CachedMessage[]): Promise<void> {
+		for (let i = 0; i < messages.length; i += 200) {
+			const rows = messages
+				.slice(i, i + 200)
+				.map((message) => ({
+					id: message.id,
+					folder: message.folder,
+					uid: message.uid,
+					date: message.date ? message.date.getTime() : null,
+					from: message.from,
+					subject: message.subject,
+					seen: message.seen,
+				}));
+			await this.db.exec`
+				INSERT INTO "messages" ${Messages.values(rows)}
+				ON CONFLICT(id) DO UPDATE SET
+					date = excluded.date,
+					"from" = excluded."from",
+					subject = excluded.subject,
+					seen = excluded.seen
+			`;
+		}
+	}
+
+	async list(path: string, limit: number): Promise<Summary[]> {
+		const rows = await this.db.all(Messages)`
+			WHERE folder = ${path}
+			ORDER BY date DESC, uid DESC
+			LIMIT ${limit}
+		`;
+		return rows.map((row) => ({
+			id: row.id,
+			from: row.from,
+			subject: row.subject,
+			date: row.date === null ? null : new Date(row.date),
+			seen: row.seen,
+		}));
+	}
+
+	async count(path: string): Promise<number> {
+		return Number(
+			await this.db.val<number>`
+				SELECT COUNT(*) FROM "messages" WHERE folder = ${path}
+			`,
+		);
+	}
+
+	async flags(path: string): Promise<Map<number, boolean>> {
+		const rows = await this.db.query<{uid: number; seen: number | boolean}>`
+			SELECT uid, seen FROM "messages" WHERE folder = ${path}
+		`;
+		return new Map(rows.map((row) => [Number(row.uid), !!row.seen]));
+	}
+
+	async setSeen(id: string, seen: boolean): Promise<void> {
+		await this.db.exec`UPDATE "messages" SET seen = ${seen} WHERE id = ${id}`;
+	}
+
+	async remove(ids: string[]): Promise<void> {
+		for (let i = 0; i < ids.length; i += 200) {
+			await this.db.exec`
+				DELETE FROM "messages" WHERE ${Messages.in("id", ids.slice(i, i + 200))}
+			`;
+		}
+	}
+
+	async close(): Promise<void> {
+		await this.driver.close();
+	}
+}

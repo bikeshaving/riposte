@@ -6,6 +6,7 @@ import {
 } from "@b9g/termdom";
 
 import {App, APP_STYLE, type AppProps} from "./app.tsx";
+import {cachePath} from "./cache.ts";
 import {loadEditor} from "./compose.tsx";
 import {type AccountConfig, type Config, saveAccount} from "./config.ts";
 import {installGlobals} from "./globals.ts";
@@ -93,7 +94,13 @@ export async function openApp(
 	};
 	const createStore =
 		options.createStore ??
-		((account: AccountConfig) => new IMAPStore(account.imap));
+		((account: AccountConfig) =>
+			new IMAPStore(account.imap, {
+				cache: cachePath(
+					`${account.imap.user}@${account.imap.host}`,
+					process.env,
+				),
+			}));
 
 	const attached = term.attach();
 	if (initial) {

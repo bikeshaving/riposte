@@ -17,7 +17,7 @@ export interface Summary {
 export interface Store {
 	readonly name: string;
 	folders(): Promise<Folder[]>;
-	list(folder: Folder): Promise<Summary[]>;
+	list(folder: Folder, options?: {limit?: number}): Promise<Summary[]>;
 	read(id: string): Promise<Uint8Array>;
 	setSeen(id: string, seen: boolean): Promise<string>;
 	move(id: string, to: Role | Folder): Promise<string | null>;

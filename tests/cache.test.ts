@@ -1,0 +1,154 @@
+import {mkdtemp, rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
+import {expect, test} from "@b9g/libuild/test";
+import hoodiecrow from "hoodiecrow-imap";
+import {ImapFlow} from "imapflow";
+
+import {IMAPStore} from "../src/imap.ts";
+
+function raw(n: number): string {
+	const date = new Date(Date.UTC(2026, 0, 1) + n * 3_600_000).toUTCString();
+	return [
+		"From: Ada <ada@example.com>",
+		"To: you@example.com",
+		`Subject: Message ${n}`,
+		`Date: ${date}`,
+		`Message-ID: <m${n}@example.com>`,
+		"",
+		`Body ${n}`,
+		"",
+	].join("\r\n");
+}
+
+interface Server {
+	port: number;
+	close(): Promise<void>;
+}
+
+async function serve(count: number): Promise<Server> {
+	const server = hoodiecrow({
+		plugins: ["ID", "IDLE", "UIDPLUS", "MOVE", "SPECIAL-USE", "ENABLE"],
+		storage: {
+			INBOX: {
+				messages: Array.from(
+					{length: count},
+					(_, i) => ({raw: raw(i + 1), flags: i % 2 ? ["\\Seen"] : []}),
+				),
+			},
+			"": {folders: {Archive: {"special-use": "\\Archive"}}},
+		},
+	});
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	const port = (server.server ?? server).address().port as number;
+	return {
+		port,
+		close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+	};
+}
+
+async function withCache<T>(fn: (path: string) => Promise<T>): Promise<T> {
+	const dir = await mkdtemp(join(tmpdir(), "riposte-cache-"));
+	try {
+		return await fn(join(dir, "cache.db"));
+	} finally {
+		await rm(dir, {recursive: true, force: true});
+	}
+}
+
+function storeFor(port: number, cache: string): IMAPStore {
+	return new IMAPStore(
+		{
+			host: "127.0.0.1",
+			port,
+			secure: false,
+			user: "testuser",
+			passwordCommand: "printf testpass",
+		},
+		{cache},
+	);
+}
+
+async function other(port: number): Promise<ImapFlow> {
+	const client = new ImapFlow({
+		host: "127.0.0.1",
+		port,
+		secure: false,
+		auth: {user: "testuser", pass: "testpass"},
+		logger: false,
+	});
+	await client.connect();
+	return client;
+}
+
+const subjects = (list: Array<{subject: string}>) =>
+	list.map((summary) => summary.subject);
+
+test("lists page through older mail and come back from the cache", async () => {
+	const server = await serve(30);
+	try {
+		await withCache(async (path) => {
+			const store = storeFor(server.port, path);
+			const [inbox] = await store.folders();
+			const first = await store.list(inbox, {limit: 10});
+			expect(subjects(first)).toEqual(
+				Array.from({length: 10}, (_, i) => `Message ${30 - i}`),
+			);
+			const more = await store.list(inbox, {limit: 25});
+			expect(more.length).toBe(25);
+			expect(more[24].subject).toBe("Message 6");
+			await store.close();
+
+			await server.close();
+			const offline = storeFor(server.port, path);
+			const cached = await offline.list(inbox, {limit: 25});
+			expect(subjects(cached)).toEqual(subjects(more));
+			expect(cached[0].seen).toBe(true);
+			expect(cached[1].seen).toBe(false);
+			await offline.close();
+		});
+	} finally {
+		await server.close().catch(() => undefined);
+	}
+});
+
+test("a sync picks up new, read and deleted mail", async () => {
+	const server = await serve(5);
+	try {
+		await withCache(async (path) => {
+			const store = storeFor(server.port, path);
+			try {
+				const [inbox] = await store.folders();
+				expect((await store.list(inbox, {limit: 10})).length).toBe(5);
+
+				const client = await other(server.port);
+				await client.append("INBOX", raw(6), []);
+				const lock = await client.getMailboxLock("INBOX");
+				try {
+					await client.messageFlagsAdd("1", ["\\Seen"]);
+					await client.messageDelete("2");
+				} finally {
+					lock.release();
+				}
+
+				await client.logout();
+				expect(await store.sync(inbox, 10)).toBe(true);
+				const list = await store.list(inbox, {limit: 10});
+				expect(subjects(list)).toEqual([
+					"Message 6",
+					"Message 5",
+					"Message 4",
+					"Message 3",
+					"Message 1",
+				]);
+				expect(list[4].seen).toBe(true);
+				expect(await store.sync(inbox, 10)).toBe(false);
+			} finally {
+				await store.close();
+			}
+		});
+	} finally {
+		await server.close();
+	}
+});

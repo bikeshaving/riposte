@@ -5,6 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {parseArgs} from "node:util";
 
+import {cachePath} from "../src/cache.ts";
 import {configPath, loadConfig} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
 import {IMAPStore} from "../src/imap.ts";
@@ -62,7 +63,10 @@ async function main(argv: string[]): Promise<number> {
 	}
 
 	if (!positionals[0] && !values.demo && config.imap) {
-		const session = await openApp(new IMAPStore(config.imap), config);
+		const store = new IMAPStore(config.imap, {
+			cache: cachePath(`${config.imap.user}@${config.imap.host}`, process.env),
+		});
+		const session = await openApp(store, config);
 		await session.closed;
 		return 0;
 	}
