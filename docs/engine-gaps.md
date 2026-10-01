@@ -33,7 +33,8 @@ links, pixels) are left out.
 | 25. Content in an inline-block that holds blocks disappears once anything scrolls (every MJML email) | Fixed on `maintenance-7` |
 | 26. `getBoundingClientRect` ignores `text-align` when placing an inline-block (paint is right) | Fixed on `maintenance-7` |
 | 27. A `width: 100%` cell resolves against the table's container, not the table | Fixed on `maintenance-7` |
-| 28. Table cells keep a one-cell inset with padding 0 and no border | Reported |
+| 28. Table cells keep a one-cell inset with padding 0 and no border | Fixed on `maintenance-7` |
+| 30. Spaces between inline-blocks take width even when `font-size` is 0 (MJML column rows wrap) | Reported |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
