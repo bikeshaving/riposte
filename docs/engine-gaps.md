@@ -53,7 +53,7 @@ riposte now uses.
 | 43. A cell background inside a `display: inline-block` table is painted over by its parent cell's background (white button text on white) | Fixed on `maintenance-8` (fractional padding put the table off the grid) |
 | 44. With the caret at the top of an overflowing editor, the terminal cursor is drawn on row 0 (the title bar) | Fixed on `maintenance-8` (fullscreen caret ignored the document scroll) |
 | 45. A `width: 100%` cell beside other cells takes the table's full width on top of them, so the row overflows (Substack's "7d") | Fixed on `maintenance-8` |
-| 46. A table cell doesn't grow to fit a taller inline-block, so a button's background paints over the cell's bottom border | Reported |
+| 46. A table cell doesn't grow to fit a taller inline-block, so a button's background paints over the cell's bottom border | Fixed on `maintenance-8` (line heights are whole rows) |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
