@@ -39,6 +39,7 @@ links, pixels) are left out.
 | 32. Clicking an empty line in a contenteditable places no caret | Fixed on `maintenance-7` |
 | 33. Arrow keys move the caret out of a scroller's view without scrolling it | Fixed on `maintenance-7` |
 | 34. The terminal cursor stays visible when the caret is outside its scroller after keyboard moves | Gone with 33; not reproducible alone |
+| 35. Inline event handlers run in documents with no window (DOMParser results), so `<details open ontoggle>` executes while parsing | Fix in PR #128; applied locally |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
