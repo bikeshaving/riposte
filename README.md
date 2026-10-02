@@ -27,6 +27,8 @@ to quit. `:` opens a command line for the rest.
 In a message: `j`/`k` scroll, `Space` pages, `n`/`p` go to the next or
 previous message, `Tab` moves between links, and `h`, `u`, `Esc` or `q` go
 back.
+`/` finds text in the message; while a search is showing, `n`/`N` go to the
+next or previous match and `Esc` ends the search.
 
 Writing: `Tab` moves between the fields and the body, `Ctrl+Enter` or
 `Ctrl+S` sends, `Esc` closes and keeps the draft, `Ctrl+P` shows or hides the

@@ -115,6 +115,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	message: [
 		"j k  scroll            n p  next, previous message",
 		"Space PageDown  page   Tab  next link",
+		"/  find   n N  next, previous match   Esc  stop finding",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
 		"h u Esc q  back to the list   ?  close this",

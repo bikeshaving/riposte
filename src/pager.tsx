@@ -1,5 +1,6 @@
 import type {Context, Element} from "@b9g/crank";
 
+import {findText} from "./find.ts";
 import {
 	type Bindings,
 	isTyping,
@@ -36,6 +37,9 @@ export const PAGER_STYLE = `
 	.status .confirm { color: #000000; background-color: #ffd75f; overflow: hidden; }
 	.status .spacer { flex: 1; }
 	.status .pending { color: #ffd700; margin-right: 2ch; }
+	.status .find { flex: 1; display: flex; color: #ffffff; }
+	.status .find input { flex: 1; border: none; background-color: transparent; color: inherit; }
+	.status .found { color: #ffffff; margin-right: 2ch; }
 `;
 
 export interface PagerProps {
@@ -63,6 +67,118 @@ export function *Pager(
 	let focusedLink = "";
 	let pending = null as URL | null;
 	let notice = "";
+	let finding = false;
+	let needle = "";
+	let matches: Range[] = [];
+	let current = -1;
+
+	const view = () => {
+		const mail = scroller && scroller.querySelector("mail-view");
+		return mail && mail.shadowRoot;
+	};
+
+	const unselect = () => {
+		const selection = scroller && scroller.ownerDocument.getSelection();
+		if (selection) {
+			selection.removeAllRanges();
+		}
+	};
+
+	const show = (index: number) => {
+		const range = matches[index];
+		current = index;
+		if (!range || !scroller) {
+			return;
+		}
+
+		const selection = scroller.ownerDocument.getSelection();
+		selection?.setBaseAndExtent(
+			range.startContainer,
+			range.startOffset,
+			range.endContainer,
+			range.endOffset,
+		);
+		const rect = range.getBoundingClientRect();
+		const box = scroller.getBoundingClientRect();
+		if (rect.top < box.top || rect.bottom > box.bottom) {
+			scroller.scrollBy(
+				0,
+				rect.top - box.top - Math.floor((box.height - rect.height) / 3),
+			);
+		}
+	};
+
+	const search = (value: string) => {
+		needle = value;
+		const root = view();
+		matches = root ? findText(root, value) : [];
+		if (!matches.length) {
+			current = -1;
+			unselect();
+			return;
+		}
+
+		const top = scroller ? scroller.getBoundingClientRect().top : 0;
+		const below = matches.findIndex(
+			(range) => range.getBoundingClientRect().top >= top,
+		);
+		show(below === -1 ? 0 : below);
+	};
+
+	const stopFinding = () => {
+		finding = false;
+		needle = "";
+		matches = [];
+		current = -1;
+		unselect();
+	};
+
+	const step = (by: number) => {
+		if (matches.length) {
+			show((current + by + matches.length) % matches.length);
+		}
+	};
+
+	const onfindkeydown = (ev: Event) => {
+		const key = keyName(ev as KeyboardEvent);
+		const input = ev.target as HTMLInputElement;
+		if (key === "<CR>") {
+			ev.preventDefault();
+			this.refresh(() => {
+				finding = false;
+				if (!matches.length) {
+					notice = needle ? `Not found: ${needle}` : "";
+					needle = "";
+				}
+			});
+		} else if (key === "<Esc>" || (key === "<BS>" && !input.value)) {
+			ev.preventDefault();
+			this.refresh(stopFinding);
+		}
+	};
+
+	const onfindinput = (ev: Event) => {
+		const value = (ev.target as HTMLInputElement).value;
+		this.refresh(() => search(value));
+	};
+
+	const browse = (key: string) => {
+		if (finding || !needle) {
+			return false;
+		}
+
+		if (key === "n") {
+			this.refresh(() => step(1));
+		} else if (key === "N") {
+			this.refresh(() => step(-1));
+		} else if (key === "<Esc>") {
+			this.refresh(stopFinding);
+		} else {
+			return false;
+		}
+
+		return true;
+	};
 
 	const onclick = (ev: Event) => {
 		const link = linkIn(ev);
@@ -145,6 +261,12 @@ export function *Pager(
 			case "top":
 				scroller.scrollTo(0, count === null ? 0 : (count - 1) * line);
 				break;
+			case "find":
+				finding = true;
+				needle = "";
+				matches = [];
+				current = -1;
+				break;
 			case "bottom":
 				scroller.scrollTo(
 					0,
@@ -163,7 +285,7 @@ export function *Pager(
 		}
 
 		const key = keyName(ev as KeyboardEvent);
-		if (answer(key)) {
+		if (answer(key) || browse(key)) {
 			ev.preventDefault();
 			return;
 		}
@@ -244,6 +366,16 @@ export function *Pager(
 	for (props of this) {
 		const {message, blocked} = props;
 		updatePosition();
+		if (finding) {
+			this.after(() => {
+				const input =
+					scroller &&
+					scroller.parentElement &&
+					scroller.parentElement.querySelector<HTMLElement>(".find input");
+				input?.focus();
+			});
+		}
+
 		yield (
 			<div class="pager">
 				<dl class="headers">
@@ -282,20 +414,43 @@ export function *Pager(
 					<MessageView mail={props.mail} onmount={onmount} />
 				</div>
 				<div class="status">
-					{pending && (
-						<span class="confirm">{`Open ${pending.href} ? y/n`}</span>
-					)}
-					{!pending && notice && (<span class="notice">{notice}</span>)}
-					{!pending && !notice && focusedLink && (
-						<span class="link">{`→ ${focusedLink}`}</span>
-					)}
-					{!pending && !notice && !focusedLink && blocked > 0 && (
-						<span class="notice">
-							{blocked} remote {blocked === 1
-								? "resource"
-								: "resources"} blocked
+					{finding && (
+						<span class="find">
+							<span>/</span>
+							<input
+								value={needle}
+								onkeydown={onfindkeydown}
+								oninput={onfindinput}
+							/>
 						</span>
 					)}
+					{!finding && needle && (
+						<span class="found">
+							{`/${needle}  ${current + 1}/${matches.length}`}
+						</span>
+					)}
+					{!finding && pending && (
+						<span class="confirm">{`Open ${pending.href} ? y/n`}</span>
+					)}
+					{!finding && !pending && notice && (
+						<span class="notice">{notice}</span>
+					)}
+					{!finding && !needle && !pending && !notice && focusedLink && (
+						<span class="link">{`→ ${focusedLink}`}</span>
+					)}
+					{!finding &&
+						!needle &&
+						!pending &&
+						!notice &&
+						!focusedLink &&
+						blocked > 0 &&
+						(
+							<span class="notice">
+								{blocked} remote {blocked === 1
+									? "resource"
+									: "resources"} blocked
+							</span>
+						)}
 					<span class="spacer" />
 					{reader.buffer && (<span class="pending">{reader.buffer}</span>)}
 					<span class="position">{position}</span>

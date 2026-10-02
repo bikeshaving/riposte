@@ -129,6 +129,54 @@ test("blocked remote images are reported", async () => {
 	);
 });
 
+test("/ finds text, scrolls to it and n N step through matches", async () => {
+	const html = LONG + "<p>the end</p><p>the END again</p>";
+	await withPager(html, async ({document, session, scroller, type}) => {
+		const selected = () => session.term.window.getSelection()?.toString() ?? "";
+		await type("/");
+		expect(document.querySelector(".find input")).not.toBe(null);
+		await type("line 50");
+		expect(selected()).toBe("line 50");
+		expect(scroller.scrollTop).toBeGreaterThan(0);
+		await type("\r");
+		expect(document.querySelector(".find")).toBe(null);
+		expect(document.querySelector(".found").textContent).toContain("1/1");
+
+		await type("/");
+		await type("the   end");
+		await type("\r");
+		expect(selected()).toBe("the end");
+		expect(document.querySelector(".found").textContent).toContain("1/2");
+		await type("n");
+		expect(selected()).toBe("the END");
+		await type("n");
+		expect(selected()).toBe("the end");
+		await type("N");
+		expect(selected()).toBe("the END");
+		await type("\x1b");
+		await new Promise((resolve) => setTimeout(resolve, 60));
+		await type("");
+		expect(document.querySelector(".found")).toBe(null);
+		expect(selected()).toBe("");
+		expect(document.querySelector(".pager")).not.toBe(null);
+	});
+});
+
+test("a search with no matches says so", async () => {
+	await withPager(
+		"<p>hi</p><style>p { color: red }</style>",
+		async ({document, type}) => {
+			await type("/");
+			await type("color");
+			await type("\r");
+			expect(document.querySelector(".notice").textContent).toBe(
+				"Not found: color",
+			);
+			expect(document.querySelector(".found")).toBe(null);
+		},
+	);
+});
+
 test("q closes the pager", async () => {
 	await withPager("<p>hi</p>", async ({session, terminal}) => {
 		terminal.send("q");

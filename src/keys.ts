@@ -131,6 +131,7 @@ export const PAGER_BINDINGS: Bindings = {
 	U: "unread",
 	"!": "spam",
 	v: "move",
+	"/": "find",
 	"?": "help",
 };
 
