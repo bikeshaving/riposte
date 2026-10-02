@@ -8,6 +8,7 @@ import {parseArgs} from "node:util";
 import {cachePath} from "../src/cache.ts";
 import {configPath, loadConfig} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
+import {errorLogPath, logStrayErrors} from "../src/errors.ts";
 import {IMAPStore} from "../src/imap.ts";
 import {LocalStore} from "../src/mailbox.ts";
 import {readMessage} from "../src/message.ts";
@@ -45,6 +46,7 @@ async function main(argv: string[]): Promise<number> {
 		return 0;
 	}
 
+	logStrayErrors(errorLogPath(process.env));
 	const config = await loadConfig();
 	if (values.remote) {
 		config.remote = true;

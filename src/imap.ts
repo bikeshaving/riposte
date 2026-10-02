@@ -297,8 +297,10 @@ export class IMAPStore implements Store {
 				);
 			}, this.readTimeout);
 		});
+		const fetching = this.fetchSource(id);
+		fetching.catch(() => undefined);
 		try {
-			return await Promise.race([this.fetchSource(id), stalled]);
+			return await Promise.race([fetching, stalled]);
 		} finally {
 			clearTimeout(timer);
 		}
@@ -419,7 +421,7 @@ export class IMAPStore implements Store {
 			if (!client.mailbox || client.mailbox.path !== folder.path) {
 				await client.mailboxOpen(folder.path);
 			}
-		});
+		}).catch(() => undefined);
 		return () => {
 			this.listeners.delete(listener);
 			client?.off("exists", onexists);
