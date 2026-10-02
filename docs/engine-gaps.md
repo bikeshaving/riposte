@@ -43,7 +43,6 @@ riposte now uses.
 | 33. Arrow keys move the caret out of a scroller's view without scrolling it | Fixed on `maintenance-7` |
 | 34. The terminal cursor stays visible when the caret is outside its scroller after keyboard moves | Gone with 33; not reproducible alone |
 | 35. Inline event handlers run in documents with no window (DOMParser results), so `<details open ontoggle>` executes while parsing | Fixed in 0.1.10 |
-| 36. Emoji with skin tones are laid out 2 columns wide, where tmux and Apple Terminal advance 4 (artifacts in tmux) | Reported, with measured widths |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
