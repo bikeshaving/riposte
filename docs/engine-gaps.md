@@ -4,6 +4,9 @@ Found against `@b9g/termdom` 0.1.9 (`f65892b5`). The five gaps the brief
 already lists (media features, presentational hints, floats, images and
 links, pixels) are left out.
 
+Every gap marked fixed below, on whichever branch, shipped in 0.1.10, which
+riposte now uses.
+
 | Gap | Status |
 | --- | --- |
 | 1. Scrolling flex or grid item keeps its content height | Fixed on TermDOM's `maintenance-3` branch, not released |
@@ -39,7 +42,7 @@ links, pixels) are left out.
 | 32. Clicking an empty line in a contenteditable places no caret | Fixed on `maintenance-7` |
 | 33. Arrow keys move the caret out of a scroller's view without scrolling it | Fixed on `maintenance-7` |
 | 34. The terminal cursor stays visible when the caret is outside its scroller after keyboard moves | Gone with 33; not reproducible alone |
-| 35. Inline event handlers run in documents with no window (DOMParser results), so `<details open ontoggle>` executes while parsing | Fix in PR #128; applied locally |
+| 35. Inline event handlers run in documents with no window (DOMParser results), so `<details open ontoggle>` executes while parsing | Fixed in 0.1.10 |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
