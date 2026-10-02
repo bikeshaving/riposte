@@ -263,6 +263,7 @@ export function *App(
 	};
 
 	let prefetchTimer: ReturnType<typeof setTimeout> | undefined;
+	let openTimer: ReturnType<typeof setTimeout> | undefined;
 	const prefetch = () => {
 		clearTimeout(prefetchTimer);
 		prefetchTimer = setTimeout(() => {
@@ -295,7 +296,9 @@ export function *App(
 	};
 
 	const open = async () => {
-		const next = await readSelected();
+		clearTimeout(openTimer);
+		openTimer = setTimeout(() => say("Opening…"), 200);
+		const next = await readSelected().finally(() => clearTimeout(openTimer));
 		if (next) {
 			refresh(() => {
 				opened = next;
@@ -805,6 +808,7 @@ export function *App(
 	window.addEventListener("resize", onresize);
 	this.cleanup(() => {
 		clearTimeout(prefetchTimer);
+		clearTimeout(openTimer);
 		document.removeEventListener("keydown", onkeydown);
 		window.removeEventListener("resize", onresize);
 	});

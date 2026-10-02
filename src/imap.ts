@@ -38,6 +38,7 @@ export class IMAPStore implements Store {
 	cachePath: string | null;
 	opening: Promise<Cache | null> | null;
 	listeners: Set<{path: string; onchange(): unknown}>;
+	readTimeout: number;
 
 	constructor(
 		config: IMAPConfig,
@@ -50,6 +51,7 @@ export class IMAPStore implements Store {
 		this.cachePath = cache;
 		this.opening = null;
 		this.listeners = new Set();
+		this.readTimeout = 15_000;
 	}
 
 	get name(): string {
@@ -279,6 +281,30 @@ export class IMAPStore implements Store {
 	}
 
 	async read(id: string): Promise<Uint8Array> {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const stalled = new Promise<never>((_, reject) => {
+			timer = setTimeout(() => {
+				void this.drop();
+				reject(
+					new Error("The server stopped answering. Reconnecting; try again."),
+				);
+			}, this.readTimeout);
+		});
+		try {
+			return await Promise.race([this.fetchSource(id), stalled]);
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	async drop(): Promise<void> {
+		const client = this.client;
+		this.client = null;
+		this.connecting = null;
+		client?.close();
+	}
+
+	async fetchSource(id: string): Promise<Uint8Array> {
 		const [path, uid] = decodeId(id);
 		const client = await this.connect();
 		const lock = await client.getMailboxLock(path);

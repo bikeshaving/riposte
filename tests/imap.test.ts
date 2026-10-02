@@ -257,3 +257,17 @@ test("the app reads the IMAP inbox and archives with e", async () => {
 		await server.close();
 	}
 });
+
+test("a read that stalls gives up, drops the connection and says so", async () => {
+	const store = storeFor(1);
+	store.readTimeout = 50;
+	let dropped = false;
+	store.fetchSource = () => new Promise<Uint8Array>(() => undefined);
+	store.drop = async () => {
+		dropped = true;
+	};
+	await expect(store.read(JSON.stringify(["INBOX", 1]))).rejects.toThrow(
+		"stopped answering",
+	);
+	expect(dropped).toBe(true);
+});
