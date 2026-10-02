@@ -8,6 +8,7 @@ import {type Message, readMessage} from "./message.ts";
 import {
 	buildMessage,
 	type Draft,
+	draftFrom,
 	emptyDraft,
 	forwardDraft,
 	replyAllDraft,
@@ -295,7 +296,25 @@ export function *App(
 		return {id, summary, message, mail, blocked: blocked.length};
 	};
 
+	const compose = (next: Draft) => {
+		refresh(() => {
+			draft = next;
+			view = "compose";
+			notice = "";
+		});
+	};
+
 	const open = async () => {
+		if (folders[folder].role === "drafts") {
+			const summary = visible()[selected];
+			if (summary) {
+				const message = await readMessage(await source(summary.id));
+				compose(draftFrom(message, summary.id));
+			}
+
+			return;
+		}
+
 		clearTimeout(openTimer);
 		openTimer = setTimeout(() => say("Opening…"), 200);
 		const next = await readSelected().finally(() => clearTimeout(openTimer));
@@ -306,14 +325,6 @@ export function *App(
 				notice = "";
 			});
 		}
-	};
-
-	const compose = (next: Draft) => {
-		refresh(() => {
-			draft = next;
-			view = "compose";
-			notice = "";
-		});
 	};
 
 	const reply = async (kind: "reply" | "reply-all" | "forward" = "reply") => {
@@ -516,6 +527,11 @@ export function *App(
 			say(`Sending to ${outgoing.recipients.join(", ")}…`);
 			await deliver(config.smtp, outgoing);
 			await store.save("sent", outgoing.raw);
+			if (draft.saved) {
+				await store.discard(draft.saved).catch(() => undefined);
+				summaries = summaries.filter((summary) => summary.id !== draft!.saved);
+			}
+
 			back();
 			await refreshFolders("Sent");
 			say(`Sent to ${outgoing.recipients.join(", ")}.`);
@@ -532,7 +548,12 @@ export function *App(
 		}
 
 		const outgoing = await buildMessage(draft, config.from);
-		await store.save("drafts", outgoing.raw);
+		const previous = draft.saved;
+		draft.saved = await store.save("drafts", outgoing.raw) ?? "";
+		if (previous) {
+			await store.discard(previous).catch(() => undefined);
+		}
+
 		if (close) {
 			back();
 		}

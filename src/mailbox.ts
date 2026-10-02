@@ -5,6 +5,7 @@ import {
 	readdir,
 	readFile,
 	rename,
+	rm,
 	stat,
 	writeFile,
 } from "node:fs/promises";
@@ -118,8 +119,12 @@ export class LocalStore implements Store {
 		return next;
 	}
 
-	async save(role: "sent" | "drafts", raw: Uint8Array): Promise<void> {
-		await this.saveTo(FOLDER_NAMES[role], raw);
+	async save(role: "sent" | "drafts", raw: Uint8Array): Promise<string> {
+		return this.saveTo(FOLDER_NAMES[role], raw);
+	}
+
+	async discard(id: string): Promise<void> {
+		await rm(id, {force: true});
 	}
 
 	async close(): Promise<void> {}

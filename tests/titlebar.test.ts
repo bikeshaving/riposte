@@ -28,7 +28,8 @@ const store: Store = {
 	read: async () => new Uint8Array(),
 	setSeen: async (id) => id,
 	move: async () => null,
-	save: async () => undefined,
+	save: async () => null,
+	discard: async () => undefined,
 	close: async () => undefined,
 };
 

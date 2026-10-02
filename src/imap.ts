@@ -366,10 +366,10 @@ export class IMAPStore implements Store {
 		}
 	}
 
-	async save(role: "sent" | "drafts", raw: Uint8Array): Promise<void> {
+	async save(role: "sent" | "drafts", raw: Uint8Array): Promise<string | null> {
 		const client = await this.connect();
 		if (role === "sent" && savesSentItself(client.capabilities)) {
-			return;
+			return null;
 		}
 
 		const target = await this.folderFor(role);
@@ -378,7 +378,22 @@ export class IMAPStore implements Store {
 		}
 
 		const flags = role === "drafts" ? ["\\Seen", "\\Draft"] : ["\\Seen"];
-		await client.append(target.path, Buffer.from(raw), flags);
+		const result = await client.append(target.path, Buffer.from(raw), flags);
+		return result && result.uid ? encodeId(target.path, result.uid) : null;
+	}
+
+	async discard(id: string): Promise<void> {
+		const [path, uid] = decodeId(id);
+		const client = await this.connect();
+		const lock = await client.getMailboxLock(path);
+		try {
+			await client.messageDelete(String(uid), {uid: true});
+		} finally {
+			lock.release();
+		}
+
+		const cache = await this.cache();
+		await cache?.remove([id]);
 	}
 
 	watch(folder: Folder, onchange: () => unknown): () => void {

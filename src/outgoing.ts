@@ -10,10 +10,19 @@ export interface Draft {
 	body: string;
 	inReplyTo: string;
 	references: string;
+	saved: string;
 }
 
 export function emptyDraft(): Draft {
-	return {to: "", cc: "", subject: "", body: "", inReplyTo: "", references: ""};
+	return {
+		to: "",
+		cc: "",
+		subject: "",
+		body: "",
+		inReplyTo: "",
+		references: "",
+		saved: "",
+	};
 }
 
 export function replyDraft(message: Message): Draft {
@@ -35,6 +44,19 @@ export function replyDraft(message: Message): Draft {
 		references: [message.references, message.messageId]
 			.filter(Boolean)
 			.join(" "),
+		saved: "",
+	};
+}
+
+export function draftFrom(message: Message, saved: string): Draft {
+	return {
+		to: message.to,
+		cc: message.cc,
+		subject: message.subject,
+		body: message.text.replace(/\r\n/g, "\n").trimEnd(),
+		inReplyTo: message.inReplyTo ?? "",
+		references: message.references,
+		saved,
 	};
 }
 

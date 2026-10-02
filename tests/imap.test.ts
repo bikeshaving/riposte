@@ -159,17 +159,20 @@ test("archiving and deleting move the message on the server, and back", async ()
 	}
 });
 
-test("drafts are saved to the Drafts folder, and so is sent mail", async () => {
+test("drafts are saved to Drafts and can be discarded, and sent mail is filed", async () => {
 	const server = await serve();
 	const store = storeFor(server.port);
 	try {
 		const bytes = new TextEncoder().encode(
 			raw("Draft", "Wed, 30 Sep 2026 10:00:00 +0000"),
 		);
-		await store.save("drafts", bytes);
+		const draft = await store.save("drafts", bytes);
 		await store.save("sent", bytes);
 		expect(await count(server.port, "Drafts")).toBe(1);
 		expect(await count(server.port, "Sent")).toBe(1);
+		expect(draft).not.toBe(null);
+		await store.discard(draft!);
+		expect(await count(server.port, "Drafts")).toBe(0);
 	} finally {
 		await store.close();
 		await server.close();

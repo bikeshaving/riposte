@@ -159,6 +159,39 @@ test("Esc on an empty draft just closes it", async () => {
 	expect(notice()).not.toBe("Saved to Drafts.");
 });
 
+test("a draft reopens in the composer and saving it keeps one copy", async () => {
+	await press("gd");
+	await until(
+		() => document.querySelector(".folder.current").textContent === "Drafts",
+	);
+	await until(() => rows().length === 1);
+	await press("\r");
+	await until(() => document.querySelector(".compose"));
+	const inputs = [...document.querySelectorAll(".field input")];
+	expect(inputs[2].value).toBe("Re: Notes on the Analytical Engine");
+	expect(document.querySelector(".text").textContent).toContain(
+		"**Bold** idea",
+	);
+	await press("\x1b");
+	await until(() => !document.querySelector(".compose"));
+	await until(() => notice() === "Saved to Drafts.");
+	await until(() => rows().length === 1);
+});
+
+test("sending a reopened draft removes it from Drafts", async () => {
+	config.smtp = {host: "127.0.0.1", port, secure: false};
+	await press("\r");
+	await until(() => document.querySelector(".compose"));
+	await press("\x13");
+	await until(() => delivered.length === 1);
+	await until(() => notice().startsWith("Sent"));
+	await press("gd");
+	await until(() => rows().length === 0);
+	delivered.length = 0;
+	await press("gi");
+	await until(() => rows().length === 11);
+});
+
 test("Ctrl+S delivers over SMTP, and g t shows it in Sent", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};
 	await press("c");
@@ -177,7 +210,7 @@ test("Ctrl+S delivers over SMTP, and g t shows it in Sent", async () => {
 	await until(
 		() => document.querySelector(".folder.current").textContent === "Sent",
 	);
-	await until(() => rows().length === 1);
+	await until(() => rows().length === 2);
 	expect(selected()).toBe("Loops");
 	const names = [...document.querySelectorAll(".folder")].map(
 		(el: any) => el.textContent,

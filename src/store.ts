@@ -21,7 +21,8 @@ export interface Store {
 	read(id: string): Promise<Uint8Array>;
 	setSeen(id: string, seen: boolean): Promise<string>;
 	move(id: string, to: Role | Folder): Promise<string | null>;
-	save(role: "sent" | "drafts", raw: Uint8Array): Promise<void>;
+	save(role: "sent" | "drafts", raw: Uint8Array): Promise<string | null>;
+	discard(id: string): Promise<void>;
 	watch?(folder: Folder, onchange: () => unknown): () => void;
 	close(): Promise<void>;
 }

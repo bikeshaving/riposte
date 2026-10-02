@@ -11,6 +11,7 @@ export interface Message {
 	replyTo: string;
 	messageId: string;
 	references: string;
+	inReplyTo?: string;
 }
 
 export interface ReadOptions {
@@ -48,6 +49,7 @@ export async function readMessage(
 		replyTo: formatAddresses(email.replyTo ?? []),
 		messageId: email.messageId ?? "",
 		references: email.references ?? "",
+		inReplyTo: email.inReplyTo ?? "",
 	};
 }
 
