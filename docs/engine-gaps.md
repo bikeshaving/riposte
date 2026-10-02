@@ -50,6 +50,7 @@ riposte now uses.
 | 40. A `width: 100%` divider table in a newsletter's paywall comes out 196 of 602 px, centered (reduced repro only) | Fixed on `maintenance-8` (a regression from the anonymous-cell fix) |
 | 41. An inline-block button's shrink-to-fit width is a cell narrower than its contents, so labels break mid-word ("LIK / E") | Fixed on `maintenance-8` (line fitting now rounds like drawing) |
 | 42. A `white-space: nowrap` span stops its whole paragraph from wrapping (every Substack @mention) | Fixed on `maintenance-8` |
+| 43. A cell background inside a `display: inline-block` table is painted over by its parent cell's background (white button text on white) | Reported, reduced repro |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
