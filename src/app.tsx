@@ -37,11 +37,17 @@ export const APP_STYLE = `
 	.app { display: flex; flex-direction: column; height: 100%; }
 	.titlebar { display: flex; background-color: #005f87; color: #ffffff; padding: 0 1ch; }
 	.titlebar .name { font-weight: bold; margin-right: 2ch; }
-	.titlebar .folders { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+	.titlebar .where { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.titlebar .count { margin-left: 2ch; white-space: nowrap; }
-	.titlebar .folder { margin-right: 2ch; color: #afd7ff; }
-	.titlebar .folder.current { color: #ffffff; font-weight: bold; text-decoration: underline; }
-	.view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+	.main { display: flex; flex: 1; min-height: 0; }
+	.side { width: 22ch; flex: none; overflow: auto; border-right: 1px solid #444444; }
+	.side .item { display: flex; padding: 0 1ch; white-space: nowrap; color: #bcbcbc; }
+	.side .item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.side .item .unread { margin-left: 1ch; color: #ffaf00; }
+	.side .item.current { color: #ffffff; font-weight: bold; }
+	.side.focused .item.cursor { background-color: #303030; color: #ffffff; }
+	.side .heading { padding: 0 1ch; color: #6c6c6c; }
+	.view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 	.list { flex: 1; min-height: 0; overflow: auto; }
 	.row { display: flex; padding: 0 1ch; white-space: nowrap; }
 	.row.unread { font-weight: bold; }
@@ -97,8 +103,9 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	list: [
-		"j k  down, up          h l  previous, next folder",
-		"Enter o  open          c  compose",
+		"j k  down, up          h  folders   l Enter o  open",
+		"In folders: j k  choose a folder   l Enter Esc  back to the list",
+		"c  compose",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to",
 		"U  mark unread   I  mark read   z  undo",
@@ -106,11 +113,11 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"/  filter   :  command   q  quit   ?  close this",
 	],
 	message: [
-		"j k  scroll            h l  previous, next message",
+		"j k  scroll            n p  next, previous message",
 		"Space PageDown  page   Tab  next link",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
-		"u Esc q  back to the list   ?  close this",
+		"h u Esc q  back to the list   ?  close this",
 	],
 	compose: [
 		"Ctrl+Enter or Ctrl+S  send",
@@ -161,7 +168,10 @@ export function *App(
 	let opened = null as Opened | null;
 	let draft = null as Draft | null;
 	let loading = true;
-	let revealed = "";
+	let focus = "list" as "folders" | "list";
+	let cursor = 0;
+	const counts = new Map<string, number>();
+	let browseTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const visible = () => {
 		if (!filter) {
@@ -209,9 +219,21 @@ export function *App(
 
 	let unwatch = null as (() => void) | null;
 	const undos: Undo[] = [];
+	const updateCount = async (target: Folder | undefined) => {
+		if (!target || !store.unread) {
+			return;
+		}
+
+		const count = await store.unread(target).catch(() => null);
+		if (count !== null) {
+			refresh(() => counts.set(target.path, count));
+		}
+	};
+
 	const refreshList = async () => {
 		const current = visible()[selected];
 		const next = await store.list(folders[folder], {limit});
+		void updateCount(folders[folder]);
 		refresh(() => {
 			summaries = next;
 			more = next.length >= limit;
@@ -230,6 +252,7 @@ export function *App(
 
 	const loadFolder = async (index: number) => {
 		folder = (index + folders.length) % folders.length;
+		cursor = folder;
 		loading = true;
 		refresh();
 		unwatch?.();
@@ -241,6 +264,7 @@ export function *App(
 		limit = PAGE;
 		summaries = await store.list(folders[folder], {limit});
 		more = summaries.length >= limit;
+		void updateCount(folders[folder]);
 		refresh(() => {
 			loading = false;
 			selected = 0;
@@ -285,8 +309,10 @@ export function *App(
 		const message = await readMessage(await source(id));
 		if (!summary.seen) {
 			summary.seen = true;
+			const here = folders[folder];
 			void store.setSeen(id, true).then((next) => {
 				summary.id = next;
+				return updateCount(here);
 			}).catch(fail);
 		}
 
@@ -381,6 +407,11 @@ export function *App(
 			back();
 		}
 
+		void updateCount(from);
+		if (typeof target !== "string") {
+			void updateCount(target);
+		}
+
 		refresh(() => move(selected));
 		say(
 			action === "archive"
@@ -409,6 +440,7 @@ export function *App(
 					back();
 				}
 
+				void updateCount(folders[folder]);
 				say(seen ? "Marked read." : "Marked unread.");
 				return;
 			}
@@ -611,8 +643,63 @@ export function *App(
 		void Promise.resolve(command(arg, !!bang)).catch(fail);
 	};
 
+	const browse = (to: number) => {
+		cursor = Math.max(0, Math.min(folders.length - 1, to));
+		clearTimeout(browseTimer);
+		browseTimer = setTimeout(() => {
+			if (cursor !== folder) {
+				void loadFolder(cursor).catch(fail);
+			}
+		}, 250);
+	};
+
+	const focusList = () => {
+		clearTimeout(browseTimer);
+		focus = "list";
+		if (cursor !== folder) {
+			void loadFolder(cursor).catch(fail);
+		}
+	};
+
+	const runInFolders = (name: string, n: number): boolean => {
+		switch (name) {
+			case "down":
+				browse(cursor + n);
+				return true;
+			case "up":
+				browse(cursor - n);
+				return true;
+			case "page-down":
+			case "bottom":
+				browse(folders.length - 1);
+				return true;
+			case "page-up":
+			case "top":
+				browse(0);
+				return true;
+			case "open":
+			case "clear":
+				focusList();
+				return true;
+			case "focus-folders":
+				return true;
+		}
+
+		return false;
+	};
+
 	const run = (name: string, count: number | null) => {
 		const n = count ?? 1;
+		if (focus === "folders" && runInFolders(name, n)) {
+			return;
+		}
+
+		if (name === "focus-folders") {
+			focus = "folders";
+			cursor = folder;
+			return;
+		}
+
 		const half = Math.max(1, Math.floor(rows() / 2));
 		switch (name) {
 			case "down":
@@ -830,6 +917,7 @@ export function *App(
 	this.cleanup(() => {
 		clearTimeout(prefetchTimer);
 		clearTimeout(openTimer);
+		clearTimeout(browseTimer);
 		document.removeEventListener("keydown", onkeydown);
 		window.removeEventListener("resize", onresize);
 	});
@@ -838,6 +926,9 @@ export function *App(
 		folders = await store.folders();
 		if (folders.length) {
 			await loadFolder(0);
+			for (const each of folders) {
+				await updateCount(each);
+			}
 		} else {
 			refresh(() => {
 				loading = false;
@@ -846,26 +937,9 @@ export function *App(
 		}
 	})().catch(fail);
 
-	const revealFolder = () => {
-		const strip = document.querySelector<HTMLElement>(".titlebar .folders");
-		const current = strip && strip.querySelector(".current");
-		if (!strip || !current) {
-			return;
-		}
-
-		const outer = strip.getBoundingClientRect();
-		const key = `${folder} ${outer.width}`;
-		if (key === revealed) {
-			return;
-		}
-
-		revealed = key;
-		const inner = current.getBoundingClientRect();
-		if (inner.left < outer.left) {
-			strip.scrollLeft += inner.left - outer.left;
-		} else if (inner.right > outer.right) {
-			strip.scrollLeft += inner.right - outer.right;
-		}
+	const revealCursor = () => {
+		document.querySelector(".side .cursor")
+			?.scrollIntoView({block: "nearest"});
 	};
 
 	let drawn = new WeakMap<Summary, string>();
@@ -877,7 +951,7 @@ export function *App(
 
 		const list = visible();
 		const unread = summaries.filter((summary) => !summary.seen).length;
-		this.after(revealFolder);
+		this.after(revealCursor);
 		this.after(prefetch);
 		this.after(revealSelected);
 		if (prompt) {
@@ -890,76 +964,105 @@ export function *App(
 			<div class="app">
 				<div class="titlebar">
 					<span class="name">riposte</span>
-					<span class="folders">
-						{folders.map((f, i) => (
-							<span class={i === folder ? "folder current" : "folder"}>
-								{f.name}
-							</span>
-						))}
+					<span class="where">
+						{folders[folder] ? folders[folder].name : ""}
 					</span>
 					<span class="count">
-						{loading ? "loading…" : `${unread} unread · ${summaries.length}`}
+						{loading
+							? "loading…"
+							: `${
+								folders[folder] ? counts.get(folders[folder].path) ?? unread : unread
+							} unread`}
 					</span>
 				</div>
-				<div class="view">
+				<div class="main">
 					{view === "list" && (
-						<>
-							<div class="list">
-								{!loading && !list.length && (
-									<div class="empty">
-										{filter ? `Nothing matches “${filter}”.` : "No messages."}
-									</div>
-								)}
-								{list.map((summary, i) => {
-									const isSelected = i === selected;
-									const shape = `${isSelected} ${summary.seen}`;
-									const same = drawn.get(summary) === shape;
-									drawn.set(summary, shape);
-									return (
-										<Row
-											key={summary.id}
-											copy={same}
-											summary={summary}
-											selected={isSelected}
-										/>
-									);
-								})}
-							</div>
-							<div class="list-status">
-								<span class="notice">{notice}</span>
-								<span class="spacer" />
-								{filter && (<span class="pending">/{filter}</span>)}
-								{reader.buffer &&
+						<div class={focus === "folders" ? "side focused" : "side"}>
+							{folders.map((f, i) => {
+								const classes = ["item"];
+								if (i === folder) {
+									classes.push("current");
+								}
+
+								if (i === cursor) {
+									classes.push("cursor");
+								}
+
+								const count = counts.get(f.path) ?? 0;
+								return (
+									<>
+										{i > 0 && !f.role && folders[i - 1].role && (
+											<div class="heading">Labels</div>
+										)}
+										<div class={classes.join(" ")}>
+											<span class="name">{f.name}</span>
+											{count > 0 && <span class="unread">{count}</span>}
+										</div>
+									</>
+								);
+							})}
+						</div>
+					)}
+					<div class="view">
+						{view === "list" && (
+							<>
+								<div class="list">
+									{!loading && !list.length && (
+										<div class="empty">
+											{filter ? `Nothing matches “${filter}”.` : "No messages."}
+										</div>
+									)}
+									{list.map((summary, i) => {
+										const isSelected = i === selected;
+										const shape = `${isSelected} ${summary.seen}`;
+										const same = drawn.get(summary) === shape;
+										drawn.set(summary, shape);
+										return (
+											<Row
+												key={summary.id}
+												copy={same}
+												summary={summary}
+												selected={isSelected}
+											/>
+										);
+									})}
+								</div>
+								<div class="list-status">
+									<span class="notice">{notice}</span>
+									<span class="spacer" />
+									{filter && (<span class="pending">/{filter}</span>)}
+									{reader.buffer &&
 									(<span class="pending">{reader.buffer}</span>)}
-								<span>
-									{list.length ? `${selected + 1}/${list.length}` : ""}
-								</span>
-							</div>
-						</>
-					)}
-					{view === "message" && opened && (
-						<Pager
-							key={opened.id}
-							message={opened.message}
-							mail={opened.mail}
-							blocked={opened.blocked}
-							bindings={config.bindings.message}
-							keys={document}
-							onquit={back}
-							oncommand={onpagercommand}
-							onmailto={(fields: MailtoFields) =>
-								compose({...emptyDraft(), ...fields})}
-						/>
-					)}
-					{view === "compose" && draft && (
-						<Compose
-							draft={draft}
-							window={window}
-							keys={document}
-							onsend={() => send().catch(fail)}
-							onclose={() => draftIsEmpty() ? back() : save(true).catch(fail)}
-						/>
-					)}
+									<span>
+										{list.length ? `${selected + 1}/${list.length}` : ""}
+									</span>
+								</div>
+							</>
+						)}
+						{view === "message" && opened && (
+							<Pager
+								key={opened.id}
+								message={opened.message}
+								mail={opened.mail}
+								blocked={opened.blocked}
+								bindings={config.bindings.message}
+								keys={document}
+								onquit={back}
+								oncommand={onpagercommand}
+								onmailto={(fields: MailtoFields) =>
+									compose({...emptyDraft(), ...fields})}
+							/>
+						)}
+						{view === "compose" && draft && (
+							<Compose
+								draft={draft}
+								window={window}
+								keys={document}
+								onsend={() => send().catch(fail)}
+								onclose={() => draftIsEmpty() ? back() : save(true).catch(fail)}
+							/>
+						)}
+					</div>
 				</div>
 				{view !== "list" &&
 					notice &&

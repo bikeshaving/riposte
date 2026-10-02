@@ -66,9 +66,11 @@ test("the inbox lists the demo mail, newest first", async () => {
 	await until(() => rows().length === 11);
 	expect(selected()).toBe("Notes on the Analytical Engine");
 	expect(document.querySelectorAll(".row.unread").length).toBe(3);
-	expect(document.querySelector(".titlebar").textContent).toContain(
-		"3 unread · 11",
-	);
+	expect(document.querySelector(".titlebar").textContent).toContain("3 unread");
+	await until(() => document.querySelector(".side .item.current .unread"));
+	expect(
+		document.querySelector(".side .item.current .unread").textContent,
+	).toBe("3");
 });
 
 test("j, counts, End and Home move the selection", async () => {
@@ -92,8 +94,8 @@ test("Enter opens a message and marks it read; q goes back", async () => {
 	);
 	await press("q");
 	await until(() => rows().length === 11);
-	expect(document.querySelector(".titlebar").textContent).toContain(
-		"2 unread · 11",
+	await until(() =>
+		document.querySelector(".titlebar").textContent.includes("2 unread"),
 	);
 });
 
@@ -148,7 +150,7 @@ test("Ctrl+S without SMTP refuses, and Esc keeps the draft", async () => {
 	expect(document.querySelector(".compose")).not.toBe(null);
 	await press("\x1b");
 	await until(() => rows().length === 11 && notice() === "Saved to Drafts.");
-	expect(document.querySelector(".titlebar").textContent).toContain("Drafts");
+	expect(document.querySelector(".side").textContent).toContain("Drafts");
 });
 
 test("Esc on an empty draft just closes it", async () => {
@@ -162,7 +164,9 @@ test("Esc on an empty draft just closes it", async () => {
 test("a draft reopens in the composer and saving it keeps one copy", async () => {
 	await press("gd");
 	await until(
-		() => document.querySelector(".folder.current").textContent === "Drafts",
+		() =>
+			document.querySelector(".side .item.current .name").textContent ===
+				"Drafts",
 	);
 	await until(() => rows().length === 1);
 	await press("\r");
@@ -208,13 +212,15 @@ test("Ctrl+S delivers over SMTP, and g t shows it in Sent", async () => {
 	expect(delivered[0]).toContain("They *work*.");
 	await press("gt");
 	await until(
-		() => document.querySelector(".folder.current").textContent === "Sent",
+		() =>
+			document.querySelector(".side .item.current .name").textContent ===
+				"Sent",
 	);
 	await until(() => rows().length === 2);
 	expect(
 		rows().map((row: any) => row.querySelector(".subject").textContent),
 	).toContain("Loops");
-	const names = [...document.querySelectorAll(".folder")].map(
+	const names = [...document.querySelectorAll(".side .item .name")].map(
 		(el: any) => el.textContent,
 	);
 	expect(names).toEqual(["Inbox", "Drafts", "Sent"]);

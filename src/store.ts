@@ -1,4 +1,5 @@
-export type Role = "inbox" | "sent" | "drafts" | "archive" | "trash" | "junk";
+export type Role =
+	"inbox" | "flagged" | "sent" | "drafts" | "archive" | "trash" | "junk";
 
 export interface Folder {
 	name: string;
@@ -24,12 +25,14 @@ export interface Store {
 	move(id: string, to: Role | Folder): Promise<string | null>;
 	save(role: "sent" | "drafts", raw: Uint8Array): Promise<string | null>;
 	discard(id: string): Promise<void>;
+	unread?(folder: Folder): Promise<number>;
 	watch?(folder: Folder, onchange: () => unknown): () => void;
 	close(): Promise<void>;
 }
 
 export const ROLE_ORDER: Role[] = [
 	"inbox",
+	"flagged",
 	"drafts",
 	"sent",
 	"archive",

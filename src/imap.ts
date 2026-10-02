@@ -23,6 +23,7 @@ const SPECIAL_USE: Record<string, Role> = {
 	"\\Sent": "sent",
 	"\\Drafts": "drafts",
 	"\\Archive": "archive",
+	"\\Flagged": "flagged",
 	"\\All": "archive",
 	"\\Trash": "trash",
 	"\\Junk": "junk",
@@ -389,6 +390,12 @@ export class IMAPStore implements Store {
 		const flags = role === "drafts" ? ["\\Seen", "\\Draft"] : ["\\Seen"];
 		const result = await client.append(target.path, Buffer.from(raw), flags);
 		return result && result.uid ? encodeId(target.path, result.uid) : null;
+	}
+
+	async unread(folder: Folder): Promise<number> {
+		const client = await this.connect();
+		const status = await client.status(folder.path, {unseen: true});
+		return status && status.unseen ? status.unseen : 0;
 	}
 
 	async discard(id: string): Promise<void> {

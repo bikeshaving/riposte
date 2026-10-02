@@ -42,23 +42,23 @@ const config: Config = {
 	bindings: {mailbox: {}, message: {}},
 };
 
-test("the title bar scrolls to show the current folder", async () => {
-	const terminal = new FakeTerminal({cols: 50, rows: 10});
+test("h moves to the folders, j picks one, and l goes back to the list", async () => {
+	const terminal = new FakeTerminal({cols: 60, rows: 8});
 	const session = await openApp(store, config, {
 		transport: terminal.transport,
 		cellSize: CELL,
 	});
 	const document = session.term.document as any;
 	const press = (keys: string) => type(terminal, session.term, keys);
-	const shown = () => {
-		const strip = document.querySelector(".titlebar .folders");
-		const current = strip.querySelector(".current");
-		const outer = strip.getBoundingClientRect();
-		const inner = current.getBoundingClientRect();
-		return {
-			name: current.textContent,
-			visible: inner.left >= outer.left && inner.right <= outer.right,
-		};
+	const current = () =>
+		document.querySelector(".side .item.current .name").textContent;
+	const highlighted = () => document.querySelector(".side.focused .cursor");
+	const inView = () => {
+		const side = document.querySelector(".side").getBoundingClientRect();
+		const item = document
+			.querySelector(".side .cursor")
+			.getBoundingClientRect();
+		return item.top >= side.top && item.bottom <= side.bottom;
 	};
 	const until = async (check: () => unknown) => {
 		for (let i = 0; i < 200 && !check(); i++) {
@@ -68,15 +68,22 @@ test("the title bar scrolls to show the current folder", async () => {
 		expect(!!check()).toBe(true);
 	};
 	try {
-		await until(() => document.querySelector(".titlebar .current"));
-		expect(document.querySelector(".titlebar").getBoundingClientRect().height)
-			.toBe(CELL.height);
+		await until(() => document.querySelector(".side .item.current"));
+		expect(document.querySelectorAll(".side .item").length).toBe(12);
+		expect(current()).toBe("Inbox");
+		expect(highlighted()).toBe(null);
 		await press("h");
-		await until(() => shown().name === "Family");
-		await until(() => shown().visible);
+		expect(highlighted().textContent).toBe("Inbox");
+		await press("8j");
+		expect(highlighted().textContent).toBe("Starred");
+		await until(inView);
+		await until(() => current() === "Starred");
 		await press("l");
-		await until(() => shown().name === "Inbox");
-		await until(() => shown().visible);
+		expect(highlighted()).toBe(null);
+		await press("h");
+		await press("k");
+		await press("\r");
+		await until(() => current() === "Notes");
 	} finally {
 		terminal.send("q");
 		await session.closed;

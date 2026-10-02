@@ -16,15 +16,17 @@ riposte ~/Mail      # your own Maildir
 The keys follow Gmail's, with `h`/`j`/`k`/`l` for moving around. `?` shows
 them all.
 
-In the mailbox: `j`/`k` to move, `h`/`l` to change folders, `Enter` or `o`
-to open, `c` to write, `r`/`a`/`f` to reply, reply all and forward, `e` to
+Folders sit in a column on the left, with unread counts. In the mailbox:
+`j`/`k` to move, `h` to go to the folders (`j`/`k` there pick one, `l` comes
+back), `l`, `Enter` or `o` to open, `c` to write, `r`/`a`/`f` to reply, reply all and forward, `e` to
 archive, `#` to delete, `!` for spam, `v` to move to a folder, `U`/`I` to
 mark unread or read, `z` to undo, `g i`/`g d`/`g t`/`g a` for Inbox,
 Drafts, Sent and All Mail, `g l` to go to any folder, `/` to filter and `q`
 to quit. `:` opens a command line for the rest.
 
-In a message: `j`/`k` scroll, `Space` pages, `h`/`l` go to the previous or
-next message, `Tab` moves between links, and `u`, `Esc` or `q` go back.
+In a message: `j`/`k` scroll, `Space` pages, `n`/`p` go to the next or
+previous message, `Tab` moves between links, and `h`, `u`, `Esc` or `q` go
+back.
 
 Writing: `Tab` moves between the fields and the body, `Ctrl+Enter` or
 `Ctrl+S` sends, `Esc` closes and keeps the draft, `Ctrl+P` shows or hides the

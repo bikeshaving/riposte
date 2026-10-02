@@ -26,6 +26,7 @@ export type {Folder, Summary};
 
 const FOLDER_NAMES: Record<Role, string> = {
 	inbox: "Inbox",
+	flagged: "Starred",
 	sent: "Sent",
 	drafts: "Drafts",
 	archive: "Archive",
@@ -121,6 +122,10 @@ export class LocalStore implements Store {
 
 	async save(role: "sent" | "drafts", raw: Uint8Array): Promise<string> {
 		return this.saveTo(FOLDER_NAMES[role], raw);
+	}
+
+	async unread(folder: Folder): Promise<number> {
+		return (await this.list(folder)).filter((summary) => !summary.seen).length;
 	}
 
 	async discard(id: string): Promise<void> {
