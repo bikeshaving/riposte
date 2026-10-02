@@ -43,13 +43,13 @@ riposte now uses.
 | 33. Arrow keys move the caret out of a scroller's view without scrolling it | Fixed on `maintenance-7` |
 | 34. The terminal cursor stays visible when the caret is outside its scroller after keyboard moves | Gone with 33; not reproducible alone |
 | 35. Inline event handlers run in documents with no window (DOMParser results), so `<details open ontoggle>` executes while parsing | Fixed in 0.1.10 |
-| 36. Rows that held an emoji whose width terminals disagree on leave leftovers through tmux when rewritten | Fixed on `maintenance-8` (row erased first); verified in Apple Terminal under tmux |
-| 37. Translucent backgrounds paint opaque, so `<code>`'s UA tint `rgba(0,0,0,0.1)` turns solid black | Fixed on `maintenance-8` |
+| 36. Rows that held an emoji whose width terminals disagree on leave leftovers through tmux when rewritten | Fixed on `emoji-row-erase` (row erased first); verified in Apple Terminal under tmux |
+| 37. Translucent backgrounds paint opaque, so `<code>`'s UA tint `rgba(0,0,0,0.1)` turns solid black | Fixed on `translucent-backgrounds` |
 | 38. A `<td>` with `display: block` lays out 0 wide (no anonymous cell), so a whole article disappears | Fixed on `maintenance-8` |
 | 39. An outside list bullet has no space after it, and a small `padding-left` on the item rounds to zero, so text touches the bullet | Fixed on `maintenance-8` |
 | 40. A `width: 100%` divider table in a newsletter's paywall comes out 196 of 602 px, centered (reduced repro only) | Fixed on `maintenance-8` (a regression from the anonymous-cell fix) |
 | 41. An inline-block button's shrink-to-fit width is a cell narrower than its contents, so labels break mid-word ("LIK / E") | Fixed on `maintenance-8` (line fitting now rounds like drawing) |
-| 42. A `white-space: nowrap` span stops its whole paragraph from wrapping (every Substack @mention) | Reported |
+| 42. A `white-space: nowrap` span stops its whole paragraph from wrapping (every Substack @mention) | Fixed on `maintenance-8` |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
