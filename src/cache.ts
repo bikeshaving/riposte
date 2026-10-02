@@ -7,7 +7,7 @@ import BunDriver from "@b9g/zen/bun";
 
 import type {Summary} from "./store.ts";
 
-const VERSION = 1;
+const VERSION = 2;
 
 const Mailboxes = table("mailboxes", {
 	path: z.string().db.primary(),
@@ -22,7 +22,7 @@ const Messages = table(
 		id: z.string().db.primary(),
 		folder: z.string(),
 		uid: z.number().int(),
-		date: z.number().nullable(),
+		date: z.date().nullable(),
 		from: z.string(),
 		subject: z.string(),
 		seen: z.boolean(),
@@ -66,6 +66,8 @@ export class Cache {
 		db.addEventListener("upgradeneeded", (ev) => {
 			(ev as Event & {waitUntil(promise: Promise<unknown>): void}).waitUntil(
 				(async () => {
+					await db.exec`DROP TABLE IF EXISTS ${Messages}`;
+					await db.exec`DROP TABLE IF EXISTS ${Mailboxes}`;
 					await db.ensureTable(Mailboxes);
 					await db.ensureTable(Messages);
 				})(),
@@ -82,7 +84,7 @@ export class Cache {
 
 	async setMailbox(state: MailboxState): Promise<void> {
 		await this.db.exec`
-			INSERT INTO "mailboxes" ${Mailboxes.values([state])}
+			INSERT INTO ${Mailboxes} ${Mailboxes.values([state])}
 			ON CONFLICT(path) DO UPDATE SET
 				validity = excluded.validity,
 				next = excluded.next,
@@ -91,8 +93,8 @@ export class Cache {
 	}
 
 	async clear(path: string): Promise<void> {
-		await this.db.exec`DELETE FROM "messages" WHERE folder = ${path}`;
-		await this.db.exec`DELETE FROM "mailboxes" WHERE path = ${path}`;
+		await this.db.exec`DELETE FROM ${Messages} WHERE folder = ${path}`;
+		await this.db.exec`DELETE FROM ${Mailboxes} WHERE path = ${path}`;
 	}
 
 	async put(messages: CachedMessage[]): Promise<void> {
@@ -103,13 +105,13 @@ export class Cache {
 					id: message.id,
 					folder: message.folder,
 					uid: message.uid,
-					date: message.date ? message.date.getTime() : null,
+					date: message.date,
 					from: message.from,
 					subject: message.subject,
 					seen: message.seen,
 				}));
 			await this.db.exec`
-				INSERT INTO "messages" ${Messages.values(rows)}
+				INSERT INTO ${Messages} ${Messages.values(rows)}
 				ON CONFLICT(id) DO UPDATE SET
 					date = excluded.date,
 					"from" = excluded."from",
@@ -129,7 +131,7 @@ export class Cache {
 			id: row.id,
 			from: row.from,
 			subject: row.subject,
-			date: row.date === null ? null : new Date(row.date),
+			date: row.date,
 			seen: row.seen,
 		}));
 	}
@@ -137,26 +139,26 @@ export class Cache {
 	async count(path: string): Promise<number> {
 		return Number(
 			await this.db.val<number>`
-				SELECT COUNT(*) FROM "messages" WHERE folder = ${path}
+				SELECT COUNT(*) FROM ${Messages} WHERE folder = ${path}
 			`,
 		);
 	}
 
 	async flags(path: string): Promise<Map<number, boolean>> {
 		const rows = await this.db.query<{uid: number; seen: number | boolean}>`
-			SELECT uid, seen FROM "messages" WHERE folder = ${path}
+			SELECT uid, seen FROM ${Messages} WHERE folder = ${path}
 		`;
 		return new Map(rows.map((row) => [Number(row.uid), !!row.seen]));
 	}
 
 	async setSeen(id: string, seen: boolean): Promise<void> {
-		await this.db.exec`UPDATE "messages" SET seen = ${seen} WHERE id = ${id}`;
+		await this.db.exec`UPDATE ${Messages} SET seen = ${seen} WHERE id = ${id}`;
 	}
 
 	async remove(ids: string[]): Promise<void> {
 		for (let i = 0; i < ids.length; i += 200) {
 			await this.db.exec`
-				DELETE FROM "messages" WHERE ${Messages.in("id", ids.slice(i, i + 200))}
+				DELETE FROM ${Messages} WHERE ${Messages.in("id", ids.slice(i, i + 200))}
 			`;
 		}
 	}

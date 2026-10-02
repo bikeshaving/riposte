@@ -30,11 +30,12 @@
 		"@b9g/crankeditable": "^0.1.1",
 		"@b9g/revise": "^0.1.6",
 		"@b9g/termdom": "^0.1.10",
-		"@b9g/zen": "^0.1.6",
+		"@b9g/zen": "^0.1.7",
 		"imapflow": "^2.1.2",
 		"marked": "^18.0.14",
 		"nodemailer": "^10.0.12",
-		"postal-mime": "^4.0.0"
+		"postal-mime": "^4.0.0",
+		"zod": "^4.6.5"
 	},
 	"devDependencies": {
 		"@b9g/eslint-config": "^0.1.10",
