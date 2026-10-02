@@ -48,6 +48,7 @@ riposte now uses.
 | 38. A `<td>` with `display: block` lays out 0 wide (no anonymous cell), so a whole article disappears | Fixed on `maintenance-8` |
 | 39. An outside list bullet has no space after it, and a small `padding-left` on the item rounds to zero, so text touches the bullet | Fixed on `maintenance-8` |
 | 40. A `width: 100%` divider table in a newsletter's paywall comes out 196 of 602 px, centered (reduced repro only) | Fixed on `maintenance-8` (a regression from the anonymous-cell fix) |
+| 41. An inline-block button's shrink-to-fit width is a cell narrower than its contents, so labels break mid-word ("LIK / E") | Reported |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
