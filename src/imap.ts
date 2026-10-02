@@ -97,7 +97,7 @@ export class IMAPStore implements Store {
 	): Promise<Summary[]> {
 		const cache = await this.cache();
 		if (!cache) {
-			return this.fetchNewest(folder, limit);
+			return hideNotes(folder, await this.fetchNewest(folder, limit));
 		}
 
 		const cached = await cache.list(folder.path, limit);
@@ -108,11 +108,11 @@ export class IMAPStore implements Store {
 					this.notify(folder);
 				}
 			}, () => undefined);
-			return cached;
+			return hideNotes(folder, cached);
 		}
 
 		await this.sync(folder, limit);
-		return cache.list(folder.path, limit);
+		return hideNotes(folder, await cache.list(folder.path, limit));
 	}
 
 	async sync(folder: Folder, limit: number): Promise<boolean> {
@@ -245,7 +245,13 @@ export class IMAPStore implements Store {
 		const summaries: CachedMessage[] = [];
 		for await (const message of client.fetch(
 			range,
-			{uid: true, envelope: true, flags: true, internalDate: true},
+			{
+				uid: true,
+				envelope: true,
+				flags: true,
+				internalDate: true,
+				headers: ["x-uniform-type-identifier"],
+			},
 			{uid: byUid},
 		)) {
 			const envelope = message.envelope ?? {};
@@ -259,6 +265,7 @@ export class IMAPStore implements Store {
 				subject: envelope.subject ?? "",
 				date: date ? new Date(date) : null,
 				seen: message.flags ? message.flags.has("\\Seen") : false,
+				note: isNote(message.headers),
 			});
 		}
 
@@ -436,6 +443,16 @@ export class IMAPStore implements Store {
 		const folders = this.known.length ? this.known : await this.folders();
 		return folders.find((folder) => folder.role === role);
 	}
+}
+
+function hideNotes(folder: Folder, list: Summary[]): Summary[] {
+	return folder.name.toLowerCase() === "notes"
+		? list
+		: list.filter((summary) => !summary.note);
+}
+
+export function isNote(headers: Buffer | undefined): boolean {
+	return !!headers && /com\.apple\.mail-note/i.test(headers.toString("latin1"));
 }
 
 export function savesSentItself(capabilities: Map<string, unknown>): boolean {

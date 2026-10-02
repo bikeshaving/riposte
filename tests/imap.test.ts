@@ -1,3 +1,7 @@
+import {mkdtemp, rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
 import {expect, test} from "@b9g/libuild/test";
 import hoodiecrow from "hoodiecrow-imap";
 import {ImapFlow} from "imapflow";
@@ -273,4 +277,67 @@ test("a read that stalls gives up, drops the connection and says so", async () =
 		"stopped answering",
 	);
 	expect(dropped).toBe(true);
+});
+
+test("Apple Notes hide everywhere except the Notes folder", async () => {
+	const note = [
+		"From: you@example.com",
+		"Subject: Shopping list",
+		"Date: Mon, 02 Feb 2015 10:00:00 +0000",
+		"X-Uniform-Type-Identifier: com.apple.mail-note",
+		"X-Universally-Unique-Identifier: 0F4E9C55-6C5C-4F2B-9E4A-1A2B3C4D5E6F",
+		"Content-Type: text/html; charset=utf-8",
+		"",
+		"<div>Shopping list</div><div>Eggs</div>",
+		"",
+	].join("\r\n");
+	const server = hoodiecrow({
+		plugins: ["ID", "IDLE", "UIDPLUS", "MOVE", "SPECIAL-USE", "ENABLE"],
+		storage: {
+			INBOX: {messages: []},
+			"": {
+				folders: {
+					Sent: {
+						"special-use": "\\Sent",
+						messages: [
+							{raw: note, flags: ["\\Seen"]},
+							{raw: raw("Real mail", "Tue, 29 Sep 2026 10:00:00 +0000")},
+						],
+					},
+					Notes: {messages: [{raw: note, flags: ["\\Seen"]}]},
+				},
+			},
+		},
+	});
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	const port = (server.server ?? server).address().port;
+	const dir = await mkdtemp(join(tmpdir(), "riposte-notes-"));
+	for (const cache of [null, join(dir, "cache.db")]) {
+		const store = new IMAPStore(
+			{
+				host: "127.0.0.1",
+				port,
+				secure: false,
+				user: "testuser",
+				passwordCommand: "printf testpass",
+			},
+			{cache},
+		);
+		try {
+			const folders = await store.folders();
+			const sent = folders.find((folder) => folder.role === "sent")!;
+			const notes = folders.find((folder) => folder.name === "Notes")!;
+			expect((await store.list(sent)).map((s) => s.subject)).toEqual([
+				"Real mail",
+			]);
+			expect((await store.list(notes)).map((s) => s.subject)).toEqual([
+				"Shopping list",
+			]);
+		} finally {
+			await store.close();
+		}
+	}
+
+	await rm(dir, {recursive: true, force: true});
+	await new Promise<void>((resolve) => server.close(() => resolve()));
 });

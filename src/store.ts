@@ -12,6 +12,7 @@ export interface Summary {
 	subject: string;
 	date: Date | null;
 	seen: boolean;
+	note?: boolean;
 }
 
 export interface Store {
