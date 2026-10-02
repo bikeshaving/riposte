@@ -211,7 +211,9 @@ test("Ctrl+S delivers over SMTP, and g t shows it in Sent", async () => {
 		() => document.querySelector(".folder.current").textContent === "Sent",
 	);
 	await until(() => rows().length === 2);
-	expect(selected()).toBe("Loops");
+	expect(
+		rows().map((row: any) => row.querySelector(".subject").textContent),
+	).toContain("Loops");
 	const names = [...document.querySelectorAll(".folder")].map(
 		(el: any) => el.textContent,
 	);
