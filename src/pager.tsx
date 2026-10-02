@@ -191,6 +191,10 @@ export function *Pager(
 
 	const onscroll = () => this.refresh();
 	const onfocuschange = () => {
+		if (this.isUnmounted) {
+			return;
+		}
+
 		const host = scroller && scroller.querySelector("mail-view");
 		const active = host && host.shadowRoot && host.shadowRoot.activeElement;
 		const link = active && active.closest("a[href]");

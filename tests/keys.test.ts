@@ -1,6 +1,12 @@
 import {expect, test} from "@b9g/libuild/test";
 
-import {type Command, keyName, KeyReader, PAGER_BINDINGS} from "../src/keys.ts";
+import {
+	type Command,
+	keyName,
+	KeyReader,
+	MAILBOX_BINDINGS,
+	PAGER_BINDINGS,
+} from "../src/keys.ts";
 
 function feed(reader: KeyReader, keys: string[]): Array<Command | null> {
 	return keys.map((key) => reader.feed(key));
@@ -9,7 +15,8 @@ function feed(reader: KeyReader, keys: string[]): Array<Command | null> {
 test("single keys run their command", () => {
 	const reader = new KeyReader(PAGER_BINDINGS);
 	expect(reader.feed("j")).toEqual({name: "down", count: null});
-	expect(reader.feed("<C-d>")).toEqual({name: "half-down", count: null});
+	expect(reader.feed("l")).toEqual({name: "next-message", count: null});
+	expect(reader.feed("#")).toEqual({name: "delete", count: null});
 });
 
 test("counts prefix a command", () => {
@@ -23,15 +30,15 @@ test("counts prefix a command", () => {
 });
 
 test("a sequence waits for its next key", () => {
-	const reader = new KeyReader(PAGER_BINDINGS);
+	const reader = new KeyReader(MAILBOX_BINDINGS);
 	expect(reader.feed("g")).toBe(null);
 	expect(reader.buffer).toBe("g");
-	expect(reader.feed("g")).toEqual({name: "top", count: null});
-	expect(feed(reader, ["5", "g", "g"])[2]).toEqual({name: "top", count: 5});
+	expect(reader.feed("i")).toEqual({name: "go-inbox", count: null});
+	expect(feed(reader, ["2", "g", "t"])[2]).toEqual({name: "go-sent", count: 2});
 });
 
 test("an unbound sequence is dropped", () => {
-	const reader = new KeyReader(PAGER_BINDINGS);
+	const reader = new KeyReader(MAILBOX_BINDINGS);
 	expect(feed(reader, ["3", "g", "x"])).toEqual([null, null, null]);
 	expect(reader.buffer).toBe("");
 	expect(reader.feed("j")).toEqual({name: "down", count: null});

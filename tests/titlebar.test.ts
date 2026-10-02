@@ -70,10 +70,10 @@ test("the title bar scrolls to show the current folder", async () => {
 		await until(() => document.querySelector(".titlebar .current"));
 		expect(document.querySelector(".titlebar").getBoundingClientRect().height)
 			.toBe(CELL.height);
-		await press("gT");
+		await press("h");
 		await until(() => shown().name === "Family");
 		await until(() => shown().visible);
-		await press("gt");
+		await press("l");
 		await until(() => shown().name === "Inbox");
 		await until(() => shown().visible);
 	} finally {

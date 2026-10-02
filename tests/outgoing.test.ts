@@ -1,7 +1,13 @@
 import {expect, test} from "@b9g/libuild/test";
 
 import {readMessage} from "../src/message.ts";
-import {buildMessage, emptyDraft, replyDraft} from "../src/outgoing.ts";
+import {
+	buildMessage,
+	emptyDraft,
+	forwardDraft,
+	replyAllDraft,
+	replyDraft,
+} from "../src/outgoing.ts";
 
 const original = {
 	from: "Ada <ada@example.com>",
@@ -50,4 +56,46 @@ test("a draft becomes multipart/alternative with Markdown as the text", async ()
 	expect(message.html).toContain("<h1>Hello</h1>");
 	expect(message.html).toContain("<em>emphasis</em>");
 	expect(message.subject).toBe("Hi");
+});
+
+test("reply all keeps everyone except me, once each", () => {
+	const draft = replyAllDraft({
+		from: "Ada Lovelace <ada@example.com>",
+		to: "You <you@example.com>, Charles <charles@example.com>",
+		cc: "\"Babbage, C.\" <charles@example.com>, Mary <mary@example.com>",
+		subject: "Engines",
+		date: "Tue, 29 Sep 2026 10:00:00 +0000",
+		html: "",
+		text: "Hello",
+		replyTo: "",
+		messageId: "<m1@example.com>",
+		references: "",
+	}, "You <YOU@example.com>");
+	expect(draft.to).toBe("Ada Lovelace <ada@example.com>");
+	expect(draft.cc).toBe(
+		"Charles <charles@example.com>, Mary <mary@example.com>",
+	);
+	expect(draft.subject).toBe("Re: Engines");
+	expect(draft.inReplyTo).toBe("<m1@example.com>");
+});
+
+test("a forward carries the original's headers and text", () => {
+	const draft = forwardDraft({
+		from: "Ada Lovelace <ada@example.com>",
+		to: "You <you@example.com>",
+		cc: "",
+		subject: "Engines",
+		date: "Tue, 29 Sep 2026 10:00:00 +0000",
+		html: "",
+		text: "The engine weaves.",
+		replyTo: "",
+		messageId: "<m1@example.com>",
+		references: "",
+	});
+	expect(draft.to).toBe("");
+	expect(draft.subject).toBe("Fwd: Engines");
+	expect(draft.body).toContain("From: Ada Lovelace <ada@example.com>");
+	expect(draft.body).toContain("Subject: Engines");
+	expect(draft.body).toContain("The engine weaves.");
+	expect(draft.inReplyTo).toBe("");
 });

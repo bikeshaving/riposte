@@ -70,10 +70,10 @@ test("the list scrolls to keep the selection in view", async () => {
 		expect(selected()).toBe("Message 20");
 		await until(inView);
 		expect(list().scrollTop).toBeGreaterThan(0);
-		await press("G");
+		await press("\x1b[F");
 		expect(selected()).toBe("Message 59");
 		await until(inView);
-		await press("gg");
+		await press("\x1b[H");
 		expect(selected()).toBe("Message 0");
 		await until(() => list().scrollTop === 0);
 	} finally {

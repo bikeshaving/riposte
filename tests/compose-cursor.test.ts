@@ -27,8 +27,7 @@ test("the drawn cursor follows typing through Markdown syntax and spaces", async
 	try {
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		await press("c");
-		await press("\x1b");
-		await press("i");
+		await press("\t\t\t");
 		const columns: number[] = [];
 		for (const key of "Hello *world* x") {
 			const start = terminal.output.length;
@@ -65,8 +64,7 @@ test("a long unbroken word wraps inside the editor", async () => {
 	try {
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		await press("c");
-		await press("\x1b");
-		await press("i");
+		await press("\t\t\t");
 		await press("a".repeat(80));
 		const document = session.term.document as any;
 		const editor = document.querySelector(".editor").getBoundingClientRect();

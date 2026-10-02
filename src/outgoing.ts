@@ -38,6 +38,79 @@ export function replyDraft(message: Message): Draft {
 	};
 }
 
+export function replyAllDraft(message: Message, me: string): Draft {
+	const draft = replyDraft(message);
+	const mine = new Set([addressOf(me)]);
+	const seen = new Set<string>();
+	const keep = (list: string) => splitAddresses(list).filter((entry) => {
+		const address = addressOf(entry);
+		if (!address || mine.has(address) || seen.has(address)) {
+			return false;
+		}
+
+		seen.add(address);
+		return true;
+	});
+	const to = keep(draft.to);
+	const cc = keep([message.to, message.cc].filter(Boolean).join(", "));
+	return {...draft, to: to.join(", "), cc: cc.join(", ")};
+}
+
+export function forwardDraft(message: Message): Draft {
+	const header = [
+		"---------- Forwarded message ---------",
+		`From: ${message.from}`,
+		message.date && `Date: ${message.date}`,
+		`Subject: ${message.subject}`,
+		message.to && `To: ${message.to}`,
+		message.cc && `Cc: ${message.cc}`,
+	].filter(Boolean).join("\n");
+	return {
+		...emptyDraft(),
+		subject: /^fwd?:/i.test(message.subject)
+			? message.subject
+			: `Fwd: ${message.subject}`,
+		body: `\n\n${header}\n\n${message.text.trimEnd()}\n`,
+	};
+}
+
+export function splitAddresses(list: string): string[] {
+	const out: string[] = [];
+	let current = "";
+	let quoted = false;
+	let angle = false;
+	for (const char of list) {
+		if (char === '"') {
+			quoted = !quoted;
+		} else if (char === "<" && !quoted) {
+			angle = true;
+		} else if (char === ">" && !quoted) {
+			angle = false;
+		}
+
+		if (char === "," && !quoted && !angle) {
+			if (current.trim()) {
+				out.push(current.trim());
+			}
+
+			current = "";
+		} else {
+			current += char;
+		}
+	}
+
+	if (current.trim()) {
+		out.push(current.trim());
+	}
+
+	return out;
+}
+
+export function addressOf(entry: string): string {
+	const match = entry.match(/<([^>]+)>/);
+	return (match ? match[1] : entry).trim().toLowerCase();
+}
+
 export function messageHTML(markdown: string): string {
 	return (
 		"<!DOCTYPE html><html><body>" +

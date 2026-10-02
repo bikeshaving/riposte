@@ -217,7 +217,7 @@ test("new mail on the server is noticed", async () => {
 	}
 });
 
-test("the app reads the IMAP inbox and archives with a", async () => {
+test("the app reads the IMAP inbox and archives with e", async () => {
 	const server = await serve();
 	const terminal = new FakeTerminal({cols: 80, rows: 20});
 	const config: Config = {
@@ -247,7 +247,7 @@ test("the app reads the IMAP inbox and archives with a", async () => {
 	try {
 		await until(() => rows().length === 2);
 		expect(rows()).toEqual(["Newer", "Older"]);
-		await type(terminal, session.term, "a");
+		await type(terminal, session.term, "e");
 		await until(() => rows().length === 1);
 		expect(rows()).toEqual(["Older"]);
 		expect(await count(server.port, "Archive")).toBe(1);

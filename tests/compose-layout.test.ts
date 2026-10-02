@@ -55,8 +55,7 @@ test("a long draft scrolls inside the editor, not the whole screen", async () =>
 		const line = last.getBoundingClientRect();
 		expect(line.top >= box.top && line.bottom <= box.bottom).toBe(true);
 	} finally {
-		terminal.send("\x1b");
-		await type(terminal, session.term, ":q!\r");
+		await type(terminal, session.term, "\x1b");
 		terminal.send("q");
 		await session.closed;
 	}

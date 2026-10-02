@@ -5,18 +5,25 @@ import type {Config} from "./config.ts";
 import {isTyping, keyName, KeyReader, MAILBOX_BINDINGS} from "./keys.ts";
 import type {MailtoFields} from "./links.ts";
 import {type Message, readMessage} from "./message.ts";
-import {buildMessage, type Draft, emptyDraft, replyDraft} from "./outgoing.ts";
+import {
+	buildMessage,
+	type Draft,
+	emptyDraft,
+	forwardDraft,
+	replyAllDraft,
+	replyDraft,
+} from "./outgoing.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
 import {type ParserWindow, prepare} from "./render.ts";
 import {deliver} from "./smtp.ts";
-import type {Folder, Store, Summary} from "./store.ts";
+import type {Folder, Role, Store, Summary} from "./store.ts";
 import {lineHeight} from "./units.ts";
 
 type Undo =
 	{kind: "seen"; summary: Summary; seen: boolean} |
 	{
 		kind: "move";
-		action: "archive" | "delete";
+		action: "archive" | "delete" | "spam" | "move";
 		id: string | null;
 		from: Folder;
 		summary: Summary;
@@ -47,6 +54,18 @@ export const APP_STYLE = `
 	.list-status .spacer { flex: 1; }
 	.list-status .pending { color: #ffd700; margin-right: 2ch; }
 	.notice { color: #ffaf00; }
+	.help {
+		position: fixed;
+		left: 2ch;
+		right: 2ch;
+		bottom: 2lh;
+		padding: 0 1ch;
+		border: 1px solid #5f87af;
+		background-color: #1c1c1c;
+		color: #d0d0d0;
+		white-space: pre;
+	}
+	.help-title { color: #ffaf00; font-weight: bold; }
 	.prompt {
 		position: fixed;
 		left: 0;
@@ -64,9 +83,40 @@ export const APP_STYLE = `
 type View = "list" | "message" | "compose";
 
 interface Prompt {
-	kind: ":" | "/";
+	kind: ":" | "/" | "move" | "go";
 	value: string;
 }
+
+const PROMPT_LABELS: Record<Prompt["kind"], string> = {
+	":": ":",
+	"/": "/",
+	move: "Move to: ",
+	go: "Go to: ",
+};
+
+export const HELP: Record<"list" | "message" | "compose", string[]> = {
+	list: [
+		"j k  down, up          h l  previous, next folder",
+		"Enter o  open          c  compose",
+		"r  reply   a  reply all   f  forward",
+		"e  archive   #  delete   !  spam   v  move to",
+		"U  mark unread   I  mark read   z  undo",
+		"g i  inbox   g d  drafts   g t  sent   g a  all mail   g l  go to",
+		"/  filter   :  command   q  quit   ?  close this",
+	],
+	message: [
+		"j k  scroll            h l  previous, next message",
+		"Space PageDown  page   Tab  next link",
+		"r  reply   a  reply all   f  forward",
+		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
+		"u Esc q  back to the list   ?  close this",
+	],
+	compose: [
+		"Ctrl+Enter or Ctrl+S  send",
+		"Esc  close and keep the draft   Ctrl+P  show or hide the preview",
+		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
+	],
+};
 
 interface Opened {
 	id: string;
@@ -89,6 +139,11 @@ export function *App(
 	props: AppProps,
 ): Generator<Element> {
 	const {store, config, window, document} = props;
+	const refresh = (fn?: () => unknown) => {
+		if (!this.isUnmounted) {
+			this.refresh(fn);
+		}
+	};
 	const reader = new KeyReader({
 		...MAILBOX_BINDINGS,
 		...config.bindings.mailbox,
@@ -99,6 +154,7 @@ export function *App(
 	let selected = 0;
 	let filter = "";
 	let prompt = null as Prompt | null;
+	let help = false;
 	let notice = "";
 	let view = "list" as View;
 	let opened = null as Opened | null;
@@ -146,7 +202,7 @@ export function *App(
 			?.scrollIntoView({block: "nearest"});
 	};
 
-	const say = (text: string) => this.refresh(() => notice = text);
+	const say = (text: string) => refresh(() => notice = text);
 	const fail = (error: unknown) =>
 		say(error instanceof Error ? error.message : String(error));
 
@@ -155,7 +211,7 @@ export function *App(
 	const refreshList = async () => {
 		const current = visible()[selected];
 		const next = await store.list(folders[folder], {limit});
-		this.refresh(() => {
+		refresh(() => {
 			summaries = next;
 			more = next.length >= limit;
 			const index = current
@@ -174,7 +230,7 @@ export function *App(
 	const loadFolder = async (index: number) => {
 		folder = (index + folders.length) % folders.length;
 		loading = true;
-		this.refresh();
+		refresh();
 		unwatch?.();
 		unwatch = store.watch
 			? store.watch(folders[folder], () => {
@@ -184,7 +240,7 @@ export function *App(
 		limit = PAGE;
 		summaries = await store.list(folders[folder], {limit});
 		more = summaries.length >= limit;
-		this.refresh(() => {
+		refresh(() => {
 			loading = false;
 			selected = 0;
 			filter = "";
@@ -241,7 +297,7 @@ export function *App(
 	const open = async () => {
 		const next = await readSelected();
 		if (next) {
-			this.refresh(() => {
+			refresh(() => {
 				opened = next;
 				view = "message";
 				notice = "";
@@ -250,64 +306,135 @@ export function *App(
 	};
 
 	const compose = (next: Draft) => {
-		this.refresh(() => {
+		refresh(() => {
 			draft = next;
 			view = "compose";
 			notice = "";
 		});
 	};
 
-	const reply = async () => {
+	const reply = async (kind: "reply" | "reply-all" | "forward" = "reply") => {
 		const source = view === "message" ? opened : await readSelected();
-		if (source) {
-			compose(replyDraft(source.message));
+		if (!source) {
+			return;
 		}
+
+		compose(
+			kind === "forward"
+				? forwardDraft(source.message)
+				: kind === "reply-all"
+				? replyAllDraft(source.message, config.from)
+				: replyDraft(source.message),
+		);
 	};
 
 	const back = () => {
-		this.refresh(() => {
+		refresh(() => {
 			view = "list";
 			opened = null;
 			draft = null;
 		});
 	};
 
-	const act = async (action: "archive" | "delete" | "unread") => {
-		const summary = view === "message" && opened
-			? opened.summary
-			: visible()[selected];
-		if (!summary) {
-			return;
-		}
+	const current = () =>
+		view === "message" && opened ? opened.summary : visible()[selected];
 
-		if (action === "unread") {
-			undos.push({kind: "seen", summary, seen: summary.seen});
-			summary.seen = !summary.seen;
-			summary.id = await store.setSeen(summary.id, summary.seen);
-			if (view === "message") {
-				back();
-			}
+	const findFolder = (name: string) => {
+		const wanted = name.trim().toLowerCase();
+		return folders.find((f) => f.name.toLowerCase() === wanted) ??
+			folders.find((f) => f.role === wanted) ??
+			folders.find((f) => f.name.toLowerCase().startsWith(wanted));
+	};
 
-			say(summary.seen ? "Marked read." : "Marked unread.");
-			return;
-		}
-
-		const role = action === "archive" ? "archive" : "trash";
-		if (folders[folder].role === role) {
-			say(`Already in ${folders[folder].name}.`);
-			return;
-		}
-
+	const moveTo = async (
+		summary: Summary,
+		target: Folder | Role,
+		action: "archive" | "delete" | "spam" | "move",
+	) => {
 		const from = folders[folder];
-		const id = await store.move(summary.id, role);
+		const same = typeof target === "string"
+			? from.role === target
+			: target.path === from.path;
+		if (same) {
+			say(`Already in ${from.name}.`);
+			return;
+		}
+
+		const id = await store.move(summary.id, target);
 		undos.push({kind: "move", action, id, from, summary});
 		summaries = summaries.filter((candidate) => candidate !== summary);
 		if (view === "message") {
 			back();
 		}
 
-		this.refresh(() => move(selected));
-		say(action === "archive" ? "Archived." : "Moved to Trash.");
+		refresh(() => move(selected));
+		say(
+			action === "archive"
+				? "Archived."
+				: action === "delete"
+				? "Moved to Trash."
+				: action === "spam"
+				? "Marked as spam."
+				: `Moved to ${typeof target === "string" ? target : target.name}.`,
+		);
+	};
+
+	const act =
+		async (action: "archive" | "delete" | "unread" | "read" | "spam") => {
+			const summary = current();
+			if (!summary) {
+				return;
+			}
+
+			if (action === "unread" || action === "read") {
+				const seen = action === "read";
+				undos.push({kind: "seen", summary, seen: summary.seen});
+				summary.seen = seen;
+				summary.id = await store.setSeen(summary.id, seen);
+				if (view === "message") {
+					back();
+				}
+
+				say(seen ? "Marked read." : "Marked unread.");
+				return;
+			}
+
+			const role = action === "archive"
+				? "archive"
+				: action === "spam" ? "junk" : "trash";
+			await moveTo(
+				summary,
+				folders.find((f) => f.role === role) ?? role,
+				action,
+			);
+		};
+
+	const moveCurrent = async (name: string) => {
+		const summary = current();
+		const target = findFolder(name);
+		if (!summary) {
+			return;
+		}
+
+		if (!target) {
+			say(`No folder named ${name}.`);
+			return;
+		}
+
+		await moveTo(summary, target, "move");
+	};
+
+	const goTo = (name: string) => {
+		const target = findFolder(name);
+		if (!target) {
+			say(
+				`No folder named ${name}. Folders: ${folders.map((f) => f.name).join(", ")}`,
+			);
+			return;
+		}
+
+		back();
+		void loadFolder(folders.indexOf(target)).catch(fail);
 	};
 
 	const undo = async () => {
@@ -332,7 +459,13 @@ export function *App(
 		}
 
 		const id = await store.move(last.id, last.from);
-		say(last.action === "archive" ? "Unarchived." : "Restored from Trash.");
+		say(
+			last.action === "archive"
+				? "Unarchived."
+				: last.action === "delete"
+				? "Restored from Trash."
+				: `Moved back to ${last.from.name}.`,
+		);
 		if (folders[folder].path !== last.from.path) {
 			return;
 		}
@@ -343,7 +476,7 @@ export function *App(
 		}
 
 		const restored = {...last.summary, id};
-		this.refresh(() => {
+		refresh(() => {
 			summaries = [...summaries, restored].sort(
 				(a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0),
 			);
@@ -429,23 +562,8 @@ export function *App(
 		delete: () => act("delete"),
 		unread: () => act("unread"),
 		refresh: () => refreshList(),
-		folder: (name) => {
-			const index = folders.findIndex(
-				(f) => f.name.toLowerCase() === name.toLowerCase(),
-			);
-			if (index === -1) {
-				say(
-					`No folder named ${name}. Folders: ${folders.map((f) => f.name).join(", ")}`,
-				);
-			} else {
-				back();
-				void loadFolder(index);
-			}
-		},
-		help: () =>
-			say(
-				"j/k move · Enter open · c compose · r reply · a archive · u undo · gt/gT folders · / search · :q quit",
-			),
+		folder: (name) => goTo(name),
+		help: () => refresh(() => help = true),
 	};
 	commands.quit = commands.q;
 	commands.c = commands.compose;
@@ -503,7 +621,24 @@ export function *App(
 			case "archive":
 			case "delete":
 			case "unread":
+			case "read":
+			case "spam":
 				void act(name).catch(fail);
+				break;
+			case "move":
+				prompt = {kind: "move", value: ""};
+				break;
+			case "go-folder":
+				prompt = {kind: "go", value: ""};
+				break;
+			case "go-inbox":
+			case "go-drafts":
+			case "go-sent":
+			case "go-archive":
+				goTo(name.slice(3));
+				break;
+			case "help":
+				help = true;
 				break;
 			case "undo":
 				void undo().catch(fail);
@@ -512,7 +647,9 @@ export function *App(
 				compose(emptyDraft());
 				break;
 			case "reply":
-				void reply().catch(fail);
+			case "reply-all":
+			case "forward":
+				void reply(name).catch(fail);
 				break;
 			case "next-folder":
 				void loadFolder(folder + n).catch(fail);
@@ -543,6 +680,15 @@ export function *App(
 		}
 
 		const key = keyName(ev as KeyboardEvent);
+		if (help) {
+			ev.preventDefault();
+			if (key === "?" || key === "<Esc>" || key === "q") {
+				refresh(() => help = false);
+			}
+
+			return;
+		}
+
 		if (view !== "list") {
 			if (notice) {
 				say("");
@@ -550,7 +696,7 @@ export function *App(
 
 			if (key === ":" && !isTyping(ev)) {
 				ev.preventDefault();
-				this.refresh(() => prompt = {kind: ":", value: ""});
+				refresh(() => prompt = {kind: ":", value: ""});
 			}
 
 			return;
@@ -566,7 +712,7 @@ export function *App(
 		}
 
 		ev.preventDefault();
-		this.refresh(() => {
+		refresh(() => {
 			notice = command ? "" : notice;
 			if (command) {
 				run(command.name, command.count);
@@ -584,7 +730,7 @@ export function *App(
 		if (key === "<CR>") {
 			ev.preventDefault();
 			const {kind, value} = prompt;
-			this.refresh(() => {
+			refresh(() => {
 				prompt = null;
 				if (kind === "/") {
 					filter = value;
@@ -593,10 +739,14 @@ export function *App(
 			});
 			if (kind === ":") {
 				execute(value);
+			} else if (kind === "move") {
+				void moveCurrent(value).catch(fail);
+			} else if (kind === "go") {
+				goTo(value);
 			}
 		} else if (key === "<Esc>" || (key === "<BS>" && !input.value)) {
 			ev.preventDefault();
-			this.refresh(() => {
+			refresh(() => {
 				if (prompt?.kind === "/") {
 					filter = "";
 				}
@@ -608,7 +758,7 @@ export function *App(
 
 	const onpromptinput = (ev: Event) => {
 		const value = (ev.target as HTMLInputElement).value;
-		this.refresh(() => {
+		refresh(() => {
 			if (prompt) {
 				prompt.value = value;
 				if (prompt.kind === "/") {
@@ -620,14 +770,34 @@ export function *App(
 	};
 
 	const onpagercommand = (name: string) => {
-		if (name === "reply") {
-			void reply().catch(fail);
-		} else if (name === "archive" || name === "delete" || name === "unread") {
+		if (name === "reply" || name === "reply-all" || name === "forward") {
+			void reply(name).catch(fail);
+		} else if (
+			name === "archive" ||
+			name === "delete" ||
+			name === "unread" ||
+			name === "spam"
+		) {
 			void act(name).catch(fail);
+		} else if (name === "move") {
+			refresh(() => prompt = {kind: "move", value: ""});
+		} else if (name === "help") {
+			refresh(() => help = true);
+		} else if (name === "next-message" || name === "previous-message") {
+			const step = name === "next-message" ? 1 : -1;
+			const index = opened ? visible().indexOf(opened.summary) : selected;
+			const next = index + step;
+			if (next < 0 || next >= visible().length) {
+				say(step > 0 ? "No older messages." : "No newer messages.");
+				return;
+			}
+
+			move(next);
+			void open().catch(fail);
 		}
 	};
 
-	const onresize = () => this.refresh(() => {
+	const onresize = () => refresh(() => {
 		line = 0;
 		move(selected);
 	});
@@ -644,7 +814,7 @@ export function *App(
 		if (folders.length) {
 			await loadFolder(0);
 		} else {
-			this.refresh(() => {
+			refresh(() => {
 				loading = false;
 				notice = `No mail in ${store.name}. Press c to write some.`;
 			});
@@ -756,16 +926,28 @@ export function *App(
 								compose({...emptyDraft(), ...fields})}
 						/>
 					)}
-					{view === "compose" &&
-						draft &&
-						(<Compose draft={draft} window={window} keys={document} />)}
+					{view === "compose" && draft && (
+						<Compose
+							draft={draft}
+							window={window}
+							keys={document}
+							onsend={() => send().catch(fail)}
+							onclose={() => draftIsEmpty() ? back() : save(true).catch(fail)}
+						/>
+					)}
 				</div>
 				{view !== "list" &&
 					notice &&
 					(<div class="prompt notice">{notice}</div>)}
+				{help && (
+					<div class="help">
+						<div class="help-title">Keys</div>
+						{HELP[view].map((line) => <div>{line}</div>)}
+					</div>
+				)}
 				{prompt && (
 					<div class="prompt">
-						<span>{prompt.kind}</span>
+						<span>{PROMPT_LABELS[prompt.kind]}</span>
 						<input
 							value={prompt.value}
 							onkeydown={onpromptkeydown}

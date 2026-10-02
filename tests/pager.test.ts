@@ -73,17 +73,17 @@ test("the pager shows headers and the message in a shadow root", async () => {
 	);
 });
 
-test("j, counts, G and gg move through the message", async () => {
+test("j, counts, End and Home move through the message", async () => {
 	await withPager(LONG, async ({scroller, type}) => {
 		await type("j");
 		expect(scroller.scrollTop).toBe(CELL.height);
 		await type("5j");
 		expect(scroller.scrollTop).toBe(6 * CELL.height);
-		await type("G");
+		await type("\x1b[F");
 		expect(scroller.scrollTop).toBe(
 			scroller.scrollHeight - scroller.clientHeight,
 		);
-		await type("gg");
+		await type("\x1b[H");
 		expect(scroller.scrollTop).toBe(0);
 		await type("\x1b[B");
 		expect(scroller.scrollTop).toBe(CELL.height);
@@ -93,7 +93,7 @@ test("j, counts, G and gg move through the message", async () => {
 test("the status line shows the position", async () => {
 	await withPager(LONG, async ({document, type}) => {
 		expect(document.querySelector(".position").textContent).toBe("Top");
-		await type("G");
+		await type("\x1b[F");
 		expect(document.querySelector(".position").textContent).toBe("Bot");
 	});
 });

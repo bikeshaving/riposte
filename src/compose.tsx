@@ -2,7 +2,7 @@ import type {Context, Element} from "@b9g/crank";
 import type * as CrankEditable from "@b9g/crankeditable";
 import type {Keyer} from "@b9g/revise/keyer.js";
 
-import {isTyping, keyName} from "./keys.ts";
+import {keyName} from "./keys.ts";
 import {
 	type Line,
 	MARKDOWN_LINES_STYLE,
@@ -25,11 +25,8 @@ export const COMPOSE_STYLE = `
 	${MARKDOWN_LINES_STYLE}
 	.preview { flex: 1; overflow: auto; border-left: 1px solid #444444; padding: 0 1ch; }
 	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
-	.compose .mode { color: #87d787; font-weight: bold; margin-right: 2ch; }
 	.compose .spacer { flex: 1; }
 `;
-
-export type Mode = "insert" | "normal";
 
 const PREVIEW_DELAY = 150;
 
@@ -43,6 +40,8 @@ export interface ComposeProps {
 	draft: Draft;
 	window: ParserWindow;
 	keys: EventTarget;
+	onsend(): unknown;
+	onclose(): unknown;
 }
 
 export function *Compose(
@@ -56,7 +55,6 @@ export function *Compose(
 	const {EditableState} = editable;
 	const {draft} = props;
 	const state = new EditableState({value: withNewline(draft.body)});
-	let mode: Mode = "insert";
 	let showPreview = true;
 	let root: HTMLElement | null = null;
 	const listeners = new Set<() => unknown>();
@@ -75,55 +73,25 @@ export function *Compose(
 			return;
 		}
 
-		const key = keyName(ev as KeyboardEvent);
-		if (key === "<Esc>") {
-			ev.preventDefault();
-			const active = root && root.ownerDocument.activeElement as HTMLElement;
-			active?.blur();
-			this.refresh(() => mode = "normal");
-			return;
-		}
-
-		if (mode !== "normal" || isTyping(ev)) {
-			return;
-		}
-
-		switch (key) {
-			case "i":
-			case "a":
+		switch (keyName(ev as KeyboardEvent)) {
+			case "<Esc>":
 				ev.preventDefault();
-				focusBody();
+				props.onclose();
 				break;
-			case "p":
+			case "<C-CR>":
+			case "<C-s>":
+				ev.preventDefault();
+				props.onsend();
+				break;
+			case "<C-p>":
 				ev.preventDefault();
 				this.refresh(() => showPreview = !showPreview);
 				break;
-			case "u":
-				ev.preventDefault();
-				if (state.undo()) {
-					this.refresh();
-				}
-
-				break;
-			case "<C-r>":
-				ev.preventDefault();
-				if (state.redo()) {
-					this.refresh();
-				}
-
-				break;
-		}
-	};
-
-	const onfocusin = () => {
-		if (mode !== "insert") {
-			this.refresh(() => mode = "insert");
 		}
 	};
 
 	const attachRoot = (el: HTMLElement) => {
 		root = el;
-		el.addEventListener("focusin", () => onfocusin());
 	};
 
 	const onchange = () => {
@@ -190,15 +158,9 @@ export function *Compose(
 					)}
 				</div>
 				<div class="status">
-					<span class="mode">
-						{mode === "insert" ? "-- INSERT --" : "-- NORMAL --"}
-					</span>
+					<span>Ctrl+Enter send · Esc close (keeps the draft)</span>
 					<span class="spacer" />
-					<span>
-						{mode === "insert"
-							? "Esc normal mode"
-							: "i edit · p preview · u undo · :send · :w draft · :q"}
-					</span>
+					<span>Ctrl+P preview · Ctrl+Z undo</span>
 				</div>
 			</div>
 		);

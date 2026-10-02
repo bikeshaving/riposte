@@ -71,14 +71,14 @@ test("the inbox lists the demo mail, newest first", async () => {
 	);
 });
 
-test("j, counts and G move the selection", async () => {
+test("j, counts, End and Home move the selection", async () => {
 	await press("j");
 	expect(selected()).toBe("Your receipt from Product Name");
 	await press("3j");
 	expect(selected()).toBe("Invoice Invoice Id");
-	await press("G");
+	await press("\x1b[F");
 	expect(selected()).toBe("[Shapelib] need some help");
-	await press("gg");
+	await press("\x1b[H");
 	expect(selected()).toBe("Notes on the Analytical Engine");
 });
 
@@ -128,47 +128,38 @@ test("r replies in Markdown with a live preview", async () => {
 	expect(preview.querySelector("blockquote")).not.toBe(null);
 });
 
-test("Esc leaves insert mode; u undoes", async () => {
-	await press("\x1b");
-	expect(document.querySelector(".compose .mode").textContent).toContain(
-		"NORMAL",
-	);
-	await press("u");
+test("Ctrl+Z undoes and Ctrl+Y redoes in the editor", async () => {
+	await press("\x1a");
 	expect(
 		document.querySelector(".text").firstElementChild.textContent,
 	).not.toContain("idea");
-	await press("\x12");
+	await press("\x19");
 	expect(document.querySelector(".text").firstElementChild.textContent).toBe(
 		"**Bold** idea",
 	);
 });
 
-test(":send without SMTP refuses, and :w saves a draft", async () => {
-	await press(":send\r");
+test("Ctrl+S without SMTP refuses, and Esc keeps the draft", async () => {
+	await press("\x13");
 	await until(() => document.querySelector(".prompt.notice"));
 	expect(document.querySelector(".prompt.notice").textContent).toContain(
 		"No SMTP server",
 	);
 	expect(document.querySelector(".compose")).not.toBe(null);
-	await press(":wq\r");
+	await press("\x1b");
 	await until(() => rows().length === 11 && notice() === "Saved to Drafts.");
 	expect(document.querySelector(".titlebar").textContent).toContain("Drafts");
 });
 
-test(":q in a changed draft asks for !", async () => {
+test("Esc on an empty draft just closes it", async () => {
 	await press("c");
 	await until(() => document.querySelector(".compose"));
-	expect(document.activeElement.tagName).toBe("INPUT");
-	await press("someone@example.com");
 	await press("\x1b");
-	await press(":q\r");
-	await until(() => document.querySelector(".prompt.notice"));
-	expect(document.querySelector(".prompt.notice").textContent).toContain("E37");
-	await press(":q!\r");
 	await until(() => rows().length === 11);
+	expect(notice()).not.toBe("Saved to Drafts.");
 });
 
-test(":send delivers over SMTP and files the message in Sent", async () => {
+test("Ctrl+S delivers over SMTP, and g t shows it in Sent", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};
 	await press("c");
 	await until(() => document.querySelector(".compose"));
@@ -176,14 +167,13 @@ test(":send delivers over SMTP and files the message in Sent", async () => {
 	await press("\t");
 	await press("Loops\t");
 	await press("They *work*.");
-	await press("\x1b");
-	await press(":send\r");
+	await press("\x13");
 	await until(() => delivered.length === 1);
 	await until(() => rows().length === 11 && notice().startsWith("Sent"));
 	expect(notice()).toBe("Sent to ada@example.com.");
 	expect(delivered[0]).toContain("Subject: Loops");
 	expect(delivered[0]).toContain("They *work*.");
-	await press("2gt");
+	await press("gt");
 	await until(
 		() => document.querySelector(".folder.current").textContent === "Sent",
 	);
@@ -195,28 +185,45 @@ test(":send delivers over SMTP and files the message in Sent", async () => {
 	expect(names).toEqual(["Inbox", "Drafts", "Sent"]);
 });
 
-test("u undoes archive, delete and unread in the list", async () => {
-	await press(":cd inbox\r");
+test("? shows the keys and Esc hides them", async () => {
+	await press("gi");
 	await until(() => rows().length === 11);
+	await press("?");
+	expect(document.querySelector(".help").textContent).toContain("archive");
+	await press("j");
+	expect(selected()).toBe("Notes on the Analytical Engine");
+	await press("\x1b");
+	expect(document.querySelector(".help")).toBe(null);
+});
+
+test("z undoes archive, delete, move and unread in the list", async () => {
 	await press("j");
 	expect(selected()).toBe("Your receipt from Product Name");
-	await press("a");
+	await press("e");
 	await until(() => rows().length === 10 && notice() === "Archived.");
-	await press("u");
+	await press("z");
 	await until(() => rows().length === 11 && notice() === "Unarchived.");
 	expect(selected()).toBe("Your receipt from Product Name");
-	await press("dd");
+	await press("#");
 	await until(() => rows().length === 10);
-	await press("u");
+	await press("z");
 	await until(() => rows().length === 11);
 	expect(notice()).toBe("Restored from Trash.");
+	await press("v");
+	await until(() => document.querySelector(".prompt input"));
+	await press("drafts\r");
+	await until(() => rows().length === 10 && notice() === "Moved to Drafts.");
+	await press("z");
+	await until(
+		() => rows().length === 11 && notice() === "Moved back to Inbox.",
+	);
 	const unread = () => document.querySelectorAll(".row.unread").length;
 	const before = unread();
-	await press("U");
+	await press("I");
 	await until(() => unread() !== before);
-	await press("u");
+	await press("z");
 	await until(() => unread() === before);
-	await press("u");
+	await press("z");
 	await until(() => notice() === "Nothing to undo.");
 	expect(rows().length).toBe(11);
 });

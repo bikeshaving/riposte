@@ -13,12 +13,22 @@ riposte --demo      # a sample mailbox in a temporary folder
 riposte ~/Mail      # your own Maildir
 ```
 
-In the mailbox: `j`/`k`, counts, `gg`/`G`, `Enter` to open, `c` to write,
-`r` to reply, `gt`/`gT` to change folders, `/` to filter, `:q` to quit.
+The keys follow Gmail's, with `h`/`j`/`k`/`l` for moving around. `?` shows
+them all.
 
-Writing: you start in insert mode. `Esc` goes to normal mode, where `i`
-edits again, `p` toggles the preview, `u` and `Ctrl-r` undo and redo,
-`:send` sends, `:w` saves a draft and `:q!` discards. The body is Markdown;
+In the mailbox: `j`/`k` to move, `h`/`l` to change folders, `Enter` or `o`
+to open, `c` to write, `r`/`a`/`f` to reply, reply all and forward, `e` to
+archive, `#` to delete, `!` for spam, `v` to move to a folder, `U`/`I` to
+mark unread or read, `z` to undo, `g i`/`g d`/`g t`/`g a` for Inbox,
+Drafts, Sent and All Mail, `g l` to go to any folder, `/` to filter and `q`
+to quit. `:` opens a command line for the rest.
+
+In a message: `j`/`k` scroll, `Space` pages, `h`/`l` go to the previous or
+next message, `Tab` moves between links, and `u`, `Esc` or `q` go back.
+
+Writing: `Tab` moves between the fields and the body, `Ctrl+Enter` or
+`Ctrl+S` sends, `Esc` closes and keeps the draft, `Ctrl+P` shows or hides the
+preview, and `Ctrl+Z`/`Ctrl+Y` undo and redo. The body is Markdown;
 it goes out as `multipart/alternative`, with the Markdown as the plain-text
 part and its rendering as the HTML part.
 
@@ -50,7 +60,7 @@ and opens your inbox. `riposte setup` runs it again.
     "user": "ada@example.com",
     "passwordCommand": "security find-generic-password -s riposte -w"
   },
-  "bindings": {"mailbox": {"<C-j>": "down"}, "message": {}}
+  "bindings": {"mailbox": {"<C-n>": "down"}, "message": {}}
 }
 ```
 
@@ -71,8 +81,7 @@ on), not your normal one. Hosts: Gmail `imap.gmail.com` / `smtp.gmail.com`,
 iCloud `imap.mail.me.com` / `smtp.mail.me.com` (port 587), Fastmail
 `imap.fastmail.com` / `smtp.fastmail.com`.
 
-In the mailbox and in a message: `a` archives, `dd` moves to Trash, `U`
-toggles unread. New mail shows up on its own.
+New mail shows up on its own.
 
 ## Reading one message
 
@@ -81,8 +90,8 @@ riposte message.eml     # a saved message
 riposte part.html       # or an HTML file
 ```
 
-Keys: `j`/`k`, counts (`5j`), `gg`/`G`, `Ctrl-d`/`Ctrl-u`, `Space`/`b`,
-arrows, `q`.
+Keys: `j`/`k` to scroll, `Space`/`PageUp`/`PageDown`, `Home`/`End`, arrows,
+`q` to quit.
 
 Mail comes from strangers, so Riposte never runs a message's scripts and
 loads nothing remote unless you pass `--remote`. The status line counts
