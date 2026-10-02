@@ -231,9 +231,15 @@ export function *App(
 		}
 	};
 
+	let loads = 0;
 	const refreshList = async () => {
 		const current = visible()[selected];
+		const load = loads;
 		const next = await store.list(folders[folder], {limit});
+		if (load !== loads) {
+			return;
+		}
+
 		void updateCount(folders[folder]);
 		refresh(() => {
 			summaries = next;
@@ -252,25 +258,40 @@ export function *App(
 	};
 
 	const loadFolder = async (index: number) => {
+		const load = ++loads;
 		folder = (index + folders.length) % folders.length;
 		cursor = folder;
 		loading = true;
+		summaries = [];
+		selected = 0;
+		filter = "";
+		limit = PAGE;
+		more = false;
 		refresh();
 		unwatch?.();
+		const target = folders[folder];
 		unwatch = store.watch
-			? store.watch(folders[folder], () => {
+			? store.watch(target, () => {
 				void refreshList().catch(fail);
 			})
 			: null;
-		limit = PAGE;
-		summaries = await store.list(folders[folder], {limit});
-		more = summaries.length >= limit;
-		void updateCount(folders[folder]);
-		refresh(() => {
-			loading = false;
-			selected = 0;
-			filter = "";
-		});
+		try {
+			const next = await store.list(target, {limit});
+			if (load !== loads) {
+				return;
+			}
+
+			void updateCount(target);
+			refresh(() => {
+				summaries = next;
+				more = next.length >= limit;
+				move(0);
+			});
+		} finally {
+			if (load === loads) {
+				refresh(() => loading = false);
+			}
+		}
 	};
 
 	const sources = new Map<string, Promise<Uint8Array>>();
@@ -1008,6 +1029,9 @@ export function *App(
 						{view === "list" && (
 							<>
 								<div class="list">
+									{loading && !list.length && (
+										<div class="empty">Loading…</div>
+									)}
 									{!loading && !list.length && (
 										<div class="empty">
 											{filter ? `Nothing matches “${filter}”.` : "No messages."}

@@ -89,3 +89,69 @@ test("h moves to the folders, j picks one, and l goes back to the list", async (
 		await session.closed;
 	}
 });
+
+test("a slow folder that finishes late does not replace the folder you moved to", async () => {
+	let finishSlow = () => {};
+	const summary = (folder: string) => ({
+		id: folder,
+		from: "Ada",
+		subject: `In ${folder}`,
+		date: new Date(0),
+		seen: true,
+	});
+	const racy: Store = {
+		...store,
+		folders: async () =>
+			["Inbox", "Slow", "Fast"].map((name) => ({name, path: name})),
+		list: (folder) => {
+			if (folder.path !== "Slow") {
+				return Promise.resolve([summary(folder.path)]);
+			}
+
+			return new Promise((resolve) => {
+				finishSlow = () => resolve([summary("Slow")]);
+			});
+		},
+	};
+	const terminal = new FakeTerminal({cols: 60, rows: 8});
+	const session = await openApp(racy, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const subjects = () =>
+		[...document.querySelectorAll(".list .row")].map((row: any) =>
+			row.textContent);
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 200 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	try {
+		await until(() => subjects().some((row) => row.includes("In Inbox")));
+		await press("h");
+		await press("j");
+		await press("\r");
+		await until(() => document.querySelector(".list .empty"));
+		expect(document.querySelector(".list .empty").textContent).toBe("Loading…");
+		expect(subjects()).toEqual([]);
+		await press("h");
+		await press("j");
+		await press("\r");
+		await until(() => subjects().some((row) => row.includes("In Fast")));
+		finishSlow();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		await press("");
+		expect(subjects().length).toBe(1);
+		expect(subjects()[0]).toContain("In Fast");
+		expect(document.querySelector(".titlebar .count").textContent).toBe(
+			"0 unread",
+		);
+	} finally {
+		terminal.send("q");
+		await session.closed;
+	}
+});

@@ -414,6 +414,7 @@ export class IMAPStore implements Store {
 
 	watch(folder: Folder, onchange: () => unknown): () => void {
 		let client: ImapFlow | null = null;
+		let stopped = false;
 		const listener = {path: folder.path, onchange};
 		this.listeners.add(listener);
 		const onexists = (event: {path: string}) => {
@@ -423,13 +424,19 @@ export class IMAPStore implements Store {
 		};
 
 		void this.connect().then(async (connected) => {
+			if (stopped) {
+				return;
+			}
+
 			client = connected;
 			client.on("exists", onexists);
 			if (!client.mailbox || client.mailbox.path !== folder.path) {
-				await client.mailboxOpen(folder.path);
+				const lock = await client.getMailboxLock(folder.path);
+				lock.release();
 			}
 		}).catch(() => undefined);
 		return () => {
+			stopped = true;
 			this.listeners.delete(listener);
 			client?.off("exists", onexists);
 		};
