@@ -129,7 +129,7 @@ test("handlers in mail never run, while parsing or after mounting", async () => 
 	const {document: mail} = prepare(window, html);
 	await new Promise((resolve) => setTimeout(resolve, 50));
 	document.body.innerHTML = "<div id=host></div>";
-	const root = mountMessage(document.getElementById("host"), mail);
+	const root = mountMessage(document.getElementById("host"), mail) as any;
 	root.querySelector("p").click();
 	root.getElementById("d").removeAttribute("open");
 	await new Promise((resolve) => setTimeout(resolve, 50));
