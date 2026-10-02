@@ -115,3 +115,26 @@ test("a white page has black text by default, and the mail can still change it",
 	expect(color("red")).toBe("rgb(255, 0, 0)");
 	await term.dispose();
 });
+
+test("handlers in mail never run, while parsing or after mounting", async () => {
+	const term = new TermDOM();
+	const {document, window} = term as any;
+	const ran: string[] = [];
+	window.__ran = ran;
+	(globalThis as any).__ran = ran;
+	const html = `
+		<details id=d open ontoggle="__ran.push('toggle')"><summary>s</summary>x</details>
+		<img src="x" onerror="__ran.push('error')" onload="__ran.push('load')">
+		<body onload="__ran.push('body')"><p onclick="__ran.push('click')">p</p></body>`;
+	const {document: mail} = prepare(window, html);
+	await new Promise((resolve) => setTimeout(resolve, 50));
+	document.body.innerHTML = "<div id=host></div>";
+	const root = mountMessage(document.getElementById("host"), mail);
+	root.querySelector("p").click();
+	root.getElementById("d").removeAttribute("open");
+	await new Promise((resolve) => setTimeout(resolve, 50));
+	expect(ran).toEqual([]);
+	expect(root.querySelector("[ontoggle], [onerror], [onclick]")).toBe(null);
+	delete (globalThis as any).__ran;
+	await term.dispose();
+});
