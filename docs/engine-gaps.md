@@ -44,7 +44,7 @@ riposte now uses.
 | 34. The terminal cursor stays visible when the caret is outside its scroller after keyboard moves | Gone with 33; not reproducible alone |
 | 35. Inline event handlers run in documents with no window (DOMParser results), so `<details open ontoggle>` executes while parsing | Fixed in 0.1.10 |
 | 36. Rows that held an emoji whose width terminals disagree on leave leftovers through tmux when rewritten | Fixed on `maintenance-8` (row erased first); verified in Apple Terminal under tmux |
-| 37. Translucent backgrounds paint opaque, so `<code>`'s UA tint `rgba(0,0,0,0.1)` turns solid black | Reported |
+| 37. Translucent backgrounds paint opaque, so `<code>`'s UA tint `rgba(0,0,0,0.1)` turns solid black | Fixed on `maintenance-8` |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
