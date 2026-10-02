@@ -561,6 +561,10 @@ export function *App(
 		}
 
 		const command = reader.feed(key);
+		if (!command && !reader.buffer) {
+			return;
+		}
+
 		ev.preventDefault();
 		this.refresh(() => {
 			notice = command ? "" : notice;
