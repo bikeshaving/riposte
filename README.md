@@ -25,6 +25,10 @@ type; Enter then searches the server. On Gmail that is a Gmail search of All
 Mail, so `from:`, `has:attachment` and the rest work. `Esc` goes back to the
 folder.
 
+The mouse works too: click an email to select it, double-click to open it,
+click a folder to open it, and click the folder name in the title bar to show
+or hide the folders (in a message, it goes back to the list).
+
 The folders, with unread counts, stay hidden until you press `h` or `g`.
 There, `j`/`k` pick a folder, `l`, `Enter`, `g` or `Esc` go back to the list,
 and `i`/`s`/`d`/`t`/`a`/`!` jump to Inbox, Starred, Drafts, Sent, All Mail and

@@ -785,6 +785,57 @@ export function *App(
 		}
 	};
 
+	const rowAt = (ev: Event) => {
+		const row = (ev.target as HTMLElement).closest(".row");
+		return row
+			? Array.from(row.parentElement!.querySelectorAll(":scope > .row"))
+				.indexOf(row)
+			: -1;
+	};
+
+	const onlistclick = (ev: Event) => {
+		const index = rowAt(ev);
+		if (index >= 0) {
+			refresh(() => {
+				focus = "list";
+				move(index);
+			});
+		}
+	};
+
+	const onlistdblclick = (ev: Event) => {
+		const index = rowAt(ev);
+		if (index >= 0) {
+			refresh(() => move(index));
+			void open().catch(fail);
+		}
+	};
+
+	const onfolderclick = (ev: Event) => {
+		const item = (ev.target as HTMLElement).closest<HTMLElement>(".item");
+		if (item && item.dataset.index) {
+			refresh(() => {
+				cursor = Number(item.dataset.index);
+				focusList();
+			});
+		}
+	};
+
+	const ontitleclick = () => {
+		if (view === "message") {
+			back();
+		} else if (view === "list") {
+			refresh(() => {
+				if (focus === "folders") {
+					focusList();
+				} else {
+					focus = "folders";
+					cursor = folder;
+				}
+			});
+		}
+	};
+
 	const runInFolders = (name: string, n: number): boolean => {
 		switch (name) {
 			case "down":
@@ -1108,7 +1159,7 @@ export function *App(
 			<div class="app">
 				<div class="titlebar">
 					<span class="name">riposte</span>
-					<span class="where">
+					<span class="where" onclick={ontitleclick}>
 						{folders[folder] ? folders[folder].name : ""}
 					</span>
 					{search && (
@@ -1129,7 +1180,7 @@ export function *App(
 				</div>
 				<div class="main">
 					{view === "list" && focus === "folders" && (
-						<div class="side">
+						<div class="side" onclick={onfolderclick}>
 							{folders.map((f, i) => {
 								const classes = ["item"];
 								if (i === folder) {
@@ -1146,7 +1197,7 @@ export function *App(
 										{i > 0 && !f.role && folders[i - 1].role && (
 											<div class="heading">Labels</div>
 										)}
-										<div class={classes.join(" ")}>
+										<div class={classes.join(" ")} data-index={i}>
 											<kbd>{f.role ? folderKeys.get(f.role) ?? "" : ""}</kbd>
 											<span class="name">{f.name}</span>
 											{count > 0 && <span class="unread">{count}</span>}
@@ -1159,7 +1210,11 @@ export function *App(
 					<div class="view">
 						{view === "list" && (
 							<>
-								<div class="list">
+								<div
+									class="list"
+									onclick={onlistclick}
+									ondblclick={onlistdblclick}
+								>
 									{loading && !list.length && (
 										<div class="empty">Loading…</div>
 									)}

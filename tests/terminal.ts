@@ -72,3 +72,21 @@ export async function type(
 }
 
 export const CELL = {width: 8, height: 16};
+
+export async function click(
+	terminal: FakeTerminal,
+	term: TermDOM,
+	element: {getBoundingClientRect(): DOMRect},
+	times = 1,
+): Promise<void> {
+	const rect = element.getBoundingClientRect();
+	const col = Math.floor((rect.left + 1) / CELL.width) + 1;
+	const row = Math.floor((rect.top + 1) / CELL.height) + 1;
+	for (let i = 0; i < times; i++) {
+		terminal.send(`\x1b[<0;${col};${row}M\x1b[<0;${col};${row}m`);
+		await new Promise((resolve) => setTimeout(resolve, 10));
+	}
+
+	await frame(term);
+	await new Promise((resolve) => setTimeout(resolve, 0));
+}

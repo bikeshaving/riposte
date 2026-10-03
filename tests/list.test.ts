@@ -3,7 +3,7 @@ import {expect, test} from "@b9g/libuild/test";
 import type {Config} from "../src/config.ts";
 import {openApp} from "../src/start.tsx";
 import type {Folder, Store, Summary} from "../src/store.ts";
-import {CELL, FakeTerminal, type} from "./terminal.ts";
+import {CELL, click, FakeTerminal, type} from "./terminal.ts";
 
 const summaries: Summary[] = Array.from(
 	{length: 60},
@@ -92,6 +92,53 @@ test("the list scrolls to keep the selection in view", async () => {
 		expect(selected()).toBe("Message 8");
 		await press("\x15");
 		expect(selected()).toBe("Message 4");
+	} finally {
+		terminal.send("q");
+		await session.closed;
+	}
+});
+
+test("clicking a row selects it and a double click opens it", async () => {
+	const terminal = new FakeTerminal({cols: 60, rows: 10});
+	const session = await openApp(store, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const selected = () =>
+		document.querySelector(".row.selected .subject").textContent;
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 200 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	try {
+		await until(() => document.querySelectorAll(".row").length === 60);
+		const row = () => document.querySelectorAll(".row")[3];
+		await click(terminal, session.term, row());
+		expect(selected()).toBe("Message 3");
+		await click(
+			terminal,
+			session.term,
+			document.querySelector(".titlebar .where"),
+		);
+		expect(document.querySelector(".side")).not.toBe(null);
+		await click(
+			terminal,
+			session.term,
+			document.querySelector(".titlebar .where"),
+		);
+		expect(document.querySelector(".side")).toBe(null);
+		await click(terminal, session.term, row(), 2);
+		await until(() => document.querySelector(".pager"));
+		await click(
+			terminal,
+			session.term,
+			document.querySelector(".titlebar .where"),
+		);
+		await until(() => document.querySelector(".list"));
 	} finally {
 		terminal.send("q");
 		await session.closed;

@@ -3,7 +3,7 @@ import {expect, test} from "@b9g/libuild/test";
 import type {Config} from "../src/config.ts";
 import {openApp} from "../src/start.tsx";
 import type {Folder, Store} from "../src/store.ts";
-import {CELL, FakeTerminal, type} from "./terminal.ts";
+import {CELL, click, FakeTerminal, type} from "./terminal.ts";
 
 const NAMES = [
 	"Inbox",
@@ -82,6 +82,15 @@ test("h moves to the folders, j picks one, and l goes back to the list", async (
 		await press("k");
 		await press("\r");
 		await until(() => current() === "Notes");
+		expect(highlighted()).toBe(null);
+		await press("h");
+		const travel = [...document.querySelectorAll(".side .item")].find(
+			(item: any) => item.textContent.includes("Travel"),
+		);
+		travel.scrollIntoView({block: "nearest"});
+		await press("");
+		await click(terminal, session.term, travel);
+		await until(() => current() === "Travel");
 		expect(highlighted()).toBe(null);
 		await press("gs");
 		await until(() => current() === "Starred");
