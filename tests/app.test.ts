@@ -1,4 +1,4 @@
-import {mkdtemp} from "node:fs/promises";
+import {mkdtemp, readFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
@@ -40,6 +40,7 @@ const config: Config = {
 	smtp: null,
 	imap: null,
 	bindings: {mailbox: {}, message: {}},
+	statePath: join(root, "state", "state.json"),
 };
 const terminal = new FakeTerminal({cols: 100, rows: 30});
 const session = await openApp(store, config, {
@@ -49,11 +50,11 @@ const session = await openApp(store, config, {
 const document = session.term.document as any;
 
 async function until(check: () => unknown): Promise<void> {
-	for (let i = 0; i < 300 && !check(); i++) {
+	for (let i = 0; i < 300 && !(await check()); i++) {
 		await new Promise((resolve) => setTimeout(resolve, 10));
 	}
 
-	expect(!!check()).toBe(true);
+	expect(!!(await check())).toBe(true);
 }
 
 const press = (keys: string) => type(terminal, session.term, keys);
@@ -105,6 +106,42 @@ test("Enter opens a message and marks it read; q goes back", async () => {
 	await until(() =>
 		document.querySelector(".titlebar").textContent.includes("2 unread"),
 	);
+});
+
+test("t in the list switches every email to plain text and remembers it", async () => {
+	const shown = () =>
+		document.querySelector(".version:not(.hidden) mail-view").shadowRoot
+			.textContent;
+	await press("t");
+	expect(document.querySelector(".titlebar .mode").textContent).toBe(
+		"plain text",
+	);
+	await until(async () =>
+		JSON.parse(await readFile(config.statePath!, "utf8").catch(() => "{}"))
+			.plain === true,
+	);
+	await press("\r");
+	await until(() => document.querySelector("mail-view"));
+	expect(shown()).toContain("> Jacquard loom");
+	await press("t");
+	expect(shown()).not.toContain("> Jacquard loom");
+	expect(shown()).toContain("Jacquard loom");
+	expect(document.querySelector(".titlebar .mode")).toBe(null);
+	await press("h");
+	await until(() => rows().length === 11);
+	expect(JSON.parse(await readFile(config.statePath!, "utf8")).plain).toBe(
+		false,
+	);
+});
+
+test("the folders show the key that jumps to each one", async () => {
+	await press("g");
+	await until(() => document.querySelector(".side"));
+	expect(document.querySelector(".side .item.current kbd").textContent).toBe(
+		"i",
+	);
+	await press("\x1b");
+	expect(document.querySelector(".side")).toBe(null);
 });
 
 test("/ filters the list and Esc clears it", async () => {

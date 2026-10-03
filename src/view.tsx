@@ -8,7 +8,7 @@ import {
 import type {Bindings} from "./keys.ts";
 import type {Message} from "./message.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
-import {type ParserWindow, prepare} from "./render.ts";
+import {type ParserWindow, prepare, preparePlain} from "./render.ts";
 
 export interface PagerOptions {
 	transport?: TerminalTransport;
@@ -37,6 +37,7 @@ export async function openPager(
 		message.html,
 		{remote: options.remote},
 	);
+	const plainMail = preparePlain(window as unknown as ParserWindow, message);
 
 	const style = document.createElement("style");
 	style.textContent = `html, body, .app { height: 100%; }\n.app { display: flex; flex-direction: column; }${PAGER_STYLE}`;
@@ -63,6 +64,7 @@ export async function openPager(
 			<Pager
 				message={message}
 				mail={mail}
+				plainMail={plainMail}
 				blocked={blocked.length}
 				bindings={options.bindings}
 				keys={document}

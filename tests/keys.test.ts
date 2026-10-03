@@ -16,7 +16,8 @@ function feed(reader: KeyReader, keys: string[]): Array<Command | null> {
 test("single keys run their command", () => {
 	const reader = new KeyReader(PAGER_BINDINGS);
 	expect(reader.feed("j")).toEqual({name: "down", count: null});
-	expect(reader.feed("n")).toEqual({name: "next-message", count: null});
+	expect(reader.feed("l")).toEqual({name: "next-message", count: null});
+	expect(reader.feed("n")).toBe(null);
 	expect(reader.feed("h")).toEqual({name: "quit", count: null});
 	expect(reader.feed("#")).toEqual({name: "delete", count: null});
 });

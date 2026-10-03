@@ -1,7 +1,7 @@
 import type {Context, Element} from "@b9g/crank";
 
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
-import type {Config} from "./config.ts";
+import {type Config, saveState} from "./config.ts";
 import {
 	FOLDER_BINDINGS,
 	isTyping,
@@ -21,7 +21,7 @@ import {
 	replyDraft,
 } from "./outgoing.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
-import {type ParserWindow, prepare} from "./render.ts";
+import {type ParserWindow, prepare, preparePlain} from "./render.ts";
 import {deliver} from "./smtp.ts";
 import type {Folder, Role, Store, Summary} from "./store.ts";
 import {lineHeight} from "./units.ts";
@@ -45,11 +45,14 @@ export const APP_STYLE = `
 	.titlebar .name { font-weight: bold; margin-right: 2ch; }
 	.titlebar .where { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.titlebar .search { flex: 0 1 auto; min-width: 0; margin-left: 2ch; color: #ffd75f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.titlebar .mode { margin-left: auto; padding-left: 2ch; color: #ffd75f; white-space: nowrap; }
+	.titlebar .mode + .count { margin-left: 0; }
 	.titlebar .count { margin-left: auto; padding-left: 2ch; white-space: nowrap; }
 	.main { display: flex; flex: 1; min-height: 0; }
 	.side { width: 22ch; flex: none; overflow: auto; border-right: 1px solid #444444; }
 	.side .item { display: flex; padding: 0 1ch; white-space: nowrap; color: #bcbcbc; }
 	.side .item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.side .item kbd { width: 2ch; flex: none; color: #5fafd7; }
 	.side .item .unread { margin-left: 1ch; color: #ffaf00; }
 	.side .item.current { color: #ffffff; font-weight: bold; }
 	.side .item.cursor { background-color: #303030; color: #ffffff; }
@@ -124,11 +127,11 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		":  command   q  quit   ?  close this",
 	],
 	message: [
-		"j k  scroll            n p  next, previous message",
+		"j k  scroll            l p  next, previous message",
 		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
 		"Tab  next link",
 		"/  find   n N  next, previous match   Esc  stop finding",
-		"t  switch between HTML and plain text",
+		"t  switch between HTML and plain text (remembered)",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
 		"h u Esc q  back to the list   ?  close this",
@@ -145,6 +148,7 @@ interface Opened {
 	summary: Summary;
 	message: Message;
 	mail: Document;
+	plainMail: Document | null;
 	blocked: number;
 }
 
@@ -175,6 +179,15 @@ export function *App(
 		...config.bindings.folders,
 	});
 	let reader = listReader;
+	const folderKeys = new Map<string, string>();
+	for (const [key, name] of Object.entries({
+		...FOLDER_BINDINGS,
+		...config.bindings.folders,
+	})) {
+		if (key.length === 1 && name.startsWith("go-") && name !== "go-folder") {
+			folderKeys.set(name.slice(3), key);
+		}
+	}
 	let folders: Folder[] = [];
 	let folder = 0;
 	let summaries: Summary[] = [];
@@ -250,6 +263,14 @@ export function *App(
 	const say = (text: string) => refresh(() => notice = text);
 	const fail = (error: unknown) =>
 		say(error instanceof Error ? error.message : String(error));
+
+	let plain = config.plain ?? false;
+	const togglePlain = () => {
+		refresh(() => plain = !plain);
+		if (config.statePath) {
+			void saveState(config.statePath, {plain}).catch(fail);
+		}
+	};
 
 	let unwatch = null as (() => void) | null;
 	const undos: Undo[] = [];
@@ -418,7 +439,8 @@ export function *App(
 		const {document: mail, blocked} = prepare(window, message.html, {
 			remote: config.remote,
 		});
-		return {id, summary, message, mail, blocked: blocked.length};
+		const plainMail = preparePlain(window, message);
+		return {id, summary, message, mail, plainMail, blocked: blocked.length};
 	};
 
 	const compose = (next: Draft) => {
@@ -860,6 +882,10 @@ export function *App(
 			case "undo":
 				void undo().catch(fail);
 				break;
+			case "toggle-plain":
+				togglePlain();
+				notice = plain ? "Emails open as plain text." : "Emails open as HTML.";
+				break;
 			case "compose":
 				compose(emptyDraft());
 				break;
@@ -1088,6 +1114,7 @@ export function *App(
 							{`“${search.query}” in ${search.folder.name}`}
 						</span>
 					)}
+					{plain && <span class="mode">plain text</span>}
 					<span class="count">
 						{loading
 							? search ? "searching…" : "loading…"
@@ -1118,6 +1145,7 @@ export function *App(
 											<div class="heading">Labels</div>
 										)}
 										<div class={classes.join(" ")}>
+											<kbd>{f.role ? folderKeys.get(f.role) ?? "" : ""}</kbd>
 											<span class="name">{f.name}</span>
 											{count > 0 && <span class="unread">{count}</span>}
 										</div>
@@ -1174,6 +1202,9 @@ export function *App(
 								key={opened.id}
 								message={opened.message}
 								mail={opened.mail}
+								plainMail={opened.plainMail}
+								plain={plain}
+								ontoggleplain={togglePlain}
 								blocked={opened.blocked}
 								bindings={config.bindings.message}
 								keys={document}

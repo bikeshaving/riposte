@@ -13,6 +13,37 @@ export interface Config {
 	smtp: SMTPConfig | null;
 	imap: IMAPConfig | null;
 	bindings: {mailbox: Bindings; message: Bindings; folders?: Bindings};
+	plain?: boolean;
+	statePath?: string | null;
+}
+
+export interface State {
+	plain?: boolean;
+}
+
+export function statePath(env: Record<string, string | undefined>): string {
+	const base = env.XDG_STATE_HOME || join(homedir(), ".local", "state");
+	return join(base, "riposte", "state.json");
+}
+
+export async function readState(path: string): Promise<State> {
+	try {
+		return JSON.parse(await readFile(path, "utf8")) as State;
+	} catch (error) {
+		if (
+			error instanceof SyntaxError ||
+			(error as NodeJS.ErrnoException).code === "ENOENT"
+		) {
+			return {};
+		}
+
+		throw error;
+	}
+}
+
+export async function saveState(path: string, state: State): Promise<void> {
+	await mkdir(dirname(path), {recursive: true});
+	await writeFile(path, JSON.stringify(state, null, "\t") + "\n");
 }
 
 export function configPath(env: Record<string, string | undefined>): string {
@@ -43,6 +74,8 @@ export async function loadConfig(
 			message: file.bindings?.message ?? {},
 			folders: file.bindings?.folders ?? {},
 		},
+		plain: (await readState(statePath(env))).plain ?? false,
+		statePath: statePath(env),
 	};
 }
 

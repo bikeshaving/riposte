@@ -15,8 +15,7 @@ import {
 	parseMailto,
 } from "./links.ts";
 import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
-import {type Message, textToHTML} from "./message.ts";
-import {prepare} from "./render.ts";
+import type {Message} from "./message.ts";
 import {lineHeight} from "./units.ts";
 
 export const PAGER_STYLE = `
@@ -47,6 +46,9 @@ export const PAGER_STYLE = `
 export interface PagerProps {
 	message: Message;
 	mail: Document;
+	plainMail?: Document | null;
+	plain?: boolean;
+	ontoggleplain?(): unknown;
 	blocked: number;
 	bindings?: Bindings;
 	keys: EventTarget;
@@ -69,7 +71,7 @@ export function *Pager(
 	let focusedLink = "";
 	let pending = null as URL | null;
 	let notice = "";
-	let plain = null as Document | null;
+	let localPlain = false;
 	let showPlain = false;
 	let finding = false;
 	let needle = "";
@@ -266,21 +268,18 @@ export function *Pager(
 			case "top":
 				scroller.scrollTo(0, count === null ? 0 : (count - 1) * line);
 				break;
-			case "toggle-plain": {
-				const {message} = props;
-				if (!message.text.trim() || message.html === textToHTML(message.text)) {
+			case "toggle-plain":
+				if (!props.plainMail) {
 					notice = "This message has no other version.";
-					break;
+				} else if (props.ontoggleplain) {
+					notice = props.plain ? "HTML" : "Plain text";
+					props.ontoggleplain();
+				} else {
+					localPlain = !localPlain;
+					notice = localPlain ? "Plain text" : "HTML";
 				}
 
-				const window = scroller.ownerDocument.defaultView!;
-				plain ??= prepare(window, textToHTML(message.text)).document;
-				showPlain = !showPlain;
-				stopFinding();
-				scroller.scrollTo(0, 0);
-				notice = showPlain ? "Plain text" : "HTML";
 				break;
-			}
 			case "find":
 				finding = true;
 				needle = "";
@@ -385,7 +384,14 @@ export function *Pager(
 	});
 
 	for (props of this) {
-		const {message, blocked} = props;
+		const {message, blocked, plainMail} = props;
+		const wanted = props.ontoggleplain ? !!props.plain : localPlain;
+		if (!!plainMail && wanted !== showPlain) {
+			showPlain = wanted;
+			stopFinding();
+			this.after(() => scroller?.scrollTo(0, 0));
+		}
+
 		updatePosition();
 		if (finding) {
 			this.after(() => {
@@ -435,9 +441,9 @@ export function *Pager(
 					<div class={showPlain ? "version hidden" : "version"}>
 						<MessageView mail={props.mail} onmount={onmount} />
 					</div>
-					{plain && (
+					{plainMail && (
 						<div class={showPlain ? "version" : "version hidden"}>
-							<MessageView mail={plain} onmount={onmount} />
+							<MessageView mail={plainMail} onmount={onmount} />
 						</div>
 					)}
 				</div>

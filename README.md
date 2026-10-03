@@ -31,10 +31,13 @@ and `i`/`s`/`d`/`t`/`a` jump to Inbox, Starred, Drafts, Sent and All Mail, so
 `g i` works as in Gmail. `/` there goes to any folder by name. `:` opens a command line for the rest.
 
 In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
-`Ctrl+D`/`Ctrl+U` move half a page, `n`/`p` go to the next or
+`Ctrl+D`/`Ctrl+U` move half a page, `l`/`p` go to the next or
 previous message, `Tab` moves between links, and `h`, `u`, `Esc` or `q` go
 back.
-`t` switches between the HTML and the plain text version. `/` finds text in the message; while a search is showing, `n`/`N` go to the
+
+`t` switches between HTML and plain text, here or in the list. riposte
+remembers the choice for every email, including next time; the title bar says
+"plain text" while it's on. `/` finds text in the message; while a search is showing, `n`/`N` go to the
 next or previous match and `Esc` ends the search.
 
 Writing: `Tab` moves between the fields and the body, `Ctrl+S` sends

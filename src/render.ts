@@ -1,3 +1,4 @@
+import {type Message, textToHTML} from "./message.ts";
 import {sanitize, type SanitizeOptions} from "./sanitize.ts";
 
 export const MESSAGE_BASE_STYLE = `
@@ -84,6 +85,17 @@ export function prepare(
 	const document = new window.DOMParser().parseFromString(html, "text/html");
 	const {blocked} = sanitize(document, options);
 	return {document, blocked};
+}
+
+export function preparePlain(
+	window: ParserWindow,
+	message: Message,
+): Document | null {
+	if (!message.text.trim() || message.html === textToHTML(message.text)) {
+		return null;
+	}
+
+	return prepare(window, textToHTML(message.text)).document;
 }
 
 export function mountMessage(host: Element, mail: Document): ShadowRoot {
