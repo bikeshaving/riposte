@@ -43,8 +43,9 @@ export const APP_STYLE = `
 	.app { display: flex; flex-direction: column; height: 100%; }
 	.titlebar { display: flex; background-color: #005f87; color: #ffffff; padding: 0 1ch; }
 	.titlebar .name { font-weight: bold; margin-right: 2ch; }
-	.titlebar .where { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-	.titlebar .count { margin-left: 2ch; white-space: nowrap; }
+	.titlebar .where { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.titlebar .search { flex: 0 1 auto; min-width: 0; margin-left: 2ch; color: #ffd75f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.titlebar .count { margin-left: auto; padding-left: 2ch; white-space: nowrap; }
 	.main { display: flex; flex: 1; min-height: 0; }
 	.side { width: 22ch; flex: none; overflow: auto; border-right: 1px solid #444444; }
 	.side .item { display: flex; padding: 0 1ch; white-space: nowrap; color: #bcbcbc; }
@@ -116,7 +117,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to",
 		"U  mark unread   I  mark read   z  undo",
-		"/  filter   :  command   q  quit   ?  close this",
+		"/  filter, then Enter to search the server   Esc  back to the folder",
+		":  command   q  quit   ?  close this",
 	],
 	message: [
 		"j k  scroll            n p  next, previous message",
@@ -184,6 +186,8 @@ export function *App(
 	let cursor = 0;
 	const counts = new Map<string, number>();
 	let browseTimer: ReturnType<typeof setTimeout> | undefined;
+	let search = null as {query: string; folder: Folder} | null;
+	const here = () => search ? search.folder : folders[folder];
 
 	const visible = () => {
 		if (!filter) {
@@ -244,6 +248,10 @@ export function *App(
 
 	let loads = 0;
 	const refreshList = async () => {
+		if (search) {
+			return;
+		}
+
 		const current = visible()[selected];
 		const load = loads;
 		const next = await store.list(folders[folder], {limit});
@@ -270,6 +278,7 @@ export function *App(
 
 	const loadFolder = async (index: number) => {
 		const load = ++loads;
+		search = null;
 		folder = (index + folders.length) % folders.length;
 		cursor = folder;
 		loading = true;
@@ -302,6 +311,45 @@ export function *App(
 			if (load === loads) {
 				refresh(() => loading = false);
 			}
+		}
+	};
+
+	const runSearch = async (query: string) => {
+		if (!store.search) {
+			return;
+		}
+
+		const load = ++loads;
+		const where = folders[folder];
+		refresh(() => {
+			search = {query, folder: where};
+			filter = "";
+			summaries = [];
+			selected = 0;
+			more = false;
+			loading = true;
+		});
+		try {
+			const found = await store.search(query, where);
+			if (load !== loads) {
+				return;
+			}
+
+			refresh(() => {
+				search = {query, folder: found.folder};
+				summaries = found.results;
+				move(0);
+			});
+		} finally {
+			if (load === loads) {
+				refresh(() => loading = false);
+			}
+		}
+	};
+
+	const endSearch = () => {
+		if (search) {
+			void loadFolder(folder).catch(fail);
 		}
 	};
 
@@ -342,10 +390,10 @@ export function *App(
 		const message = await readMessage(await source(id));
 		if (!summary.seen) {
 			summary.seen = true;
-			const here = folders[folder];
+			const where = here();
 			void store.setSeen(id, true).then((next) => {
 				summary.id = next;
-				return updateCount(here);
+				return updateCount(where);
 			}).catch(fail);
 		}
 
@@ -364,7 +412,7 @@ export function *App(
 	};
 
 	const open = async () => {
-		if (folders[folder].role === "drafts") {
+		if (here().role === "drafts") {
 			const summary = visible()[selected];
 			if (summary) {
 				const message = await readMessage(await source(summary.id));
@@ -424,7 +472,7 @@ export function *App(
 		target: Folder | Role,
 		action: "archive" | "delete" | "spam" | "move",
 	) => {
-		const from = folders[folder];
+		const from = here();
 		const same = typeof target === "string"
 			? from.role === target
 			: target.path === from.path;
@@ -473,7 +521,7 @@ export function *App(
 					back();
 				}
 
-				void updateCount(folders[folder]);
+				void updateCount(here());
 				say(seen ? "Marked read." : "Marked unread.");
 				return;
 			}
@@ -547,7 +595,7 @@ export function *App(
 				? "Restored from Trash."
 				: `Moved back to ${last.from.name}.`,
 		);
-		if (folders[folder].path !== last.from.path) {
+		if (here().path !== last.from.path) {
 			return;
 		}
 
@@ -805,12 +853,16 @@ export function *App(
 				void loadFolder(folder - n).catch(fail);
 				break;
 			case "search":
-				prompt = {kind: "/", value: filter};
+				prompt = {kind: "/", value: search && !filter ? search.query : filter};
 				break;
 			case "command":
 				prompt = {kind: ":", value: ""};
 				break;
 			case "clear":
+				if (!filter) {
+					endSearch();
+				}
+
 				filter = "";
 				notice = "";
 				move(0);
@@ -885,6 +937,11 @@ export function *App(
 					move(0);
 				}
 			});
+			if (kind === "/" && store.search && value.trim()) {
+				void runSearch(value.trim()).catch(fail);
+			} else if (kind === "/" && !value.trim()) {
+				endSearch();
+			}
 			if (kind === ":") {
 				execute(value);
 			} else if (kind === "move") {
@@ -1004,9 +1061,16 @@ export function *App(
 					<span class="where">
 						{folders[folder] ? folders[folder].name : ""}
 					</span>
+					{search && (
+						<span class="search">
+							{`“${search.query}” in ${search.folder.name}`}
+						</span>
+					)}
 					<span class="count">
 						{loading
-							? "loading…"
+							? search ? "searching…" : "loading…"
+							: search
+							? `${summaries.length}${summaries.length >= PAGE ? "+" : ""} found`
 							: `${
 								folders[folder] ? counts.get(folders[folder].path) ?? unread : unread
 							} unread`}
@@ -1049,7 +1113,11 @@ export function *App(
 									)}
 									{!loading && !list.length && (
 										<div class="empty">
-											{filter ? `Nothing matches “${filter}”.` : "No messages."}
+											{filter
+												? `Nothing matches “${filter}”.`
+												: search
+												? `Nothing found for “${search.query}”.`
+												: "No messages."}
 										</div>
 									)}
 									{list.map((summary, i) => {

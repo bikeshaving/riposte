@@ -19,7 +19,10 @@ them all.
 In the mailbox: `j`/`k` to move, `l`, `Enter` or `o` to open, `c` to write,
 `r`/`a`/`f` to reply, reply all and forward, `e` to archive, `#` to delete,
 `!` for spam, `v` to move to a folder, `U`/`I` to mark unread or read, `z` to
-undo, `/` to filter and `q` to quit.
+undo, `/` to filter and `q` to quit. `/` filters the loaded messages as you
+type; Enter then searches the server. On Gmail that is a Gmail search of All
+Mail, so `from:`, `has:attachment` and the rest work. `Esc` goes back to the
+folder.
 
 The folders, with unread counts, stay hidden until you press `h` or `g`.
 There, `j`/`k` pick a folder, `l`, `Enter`, `g` or `Esc` go back to the list,

@@ -152,3 +152,29 @@ test("a sync picks up new, read and deleted mail", async () => {
 		await server.close();
 	}
 });
+
+test("search finds mail by sender, subject or text, newest first", async () => {
+	const server = await serve(12);
+	try {
+		await withCache(async (path) => {
+			const store = storeFor(server.port, path);
+			try {
+				const [inbox] = await store.folders();
+				const found = await store.search("Body 1", inbox);
+				expect(found.folder.path).toBe("INBOX");
+				expect(subjects(found.results)).toEqual([
+					"Message 12",
+					"Message 11",
+					"Message 10",
+					"Message 1",
+				]);
+				expect((await store.search("nothing like this", inbox)).results)
+					.toEqual([]);
+			} finally {
+				await store.close();
+			}
+		});
+	} finally {
+		await server.close();
+	}
+});

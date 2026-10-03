@@ -16,6 +16,11 @@ export interface Summary {
 	note?: boolean;
 }
 
+export interface SearchResult {
+	folder: Folder;
+	results: Summary[];
+}
+
 export interface Store {
 	readonly name: string;
 	folders(): Promise<Folder[]>;
@@ -26,6 +31,7 @@ export interface Store {
 	save(role: "sent" | "drafts", raw: Uint8Array): Promise<string | null>;
 	discard(id: string): Promise<void>;
 	unread?(folder: Folder): Promise<number>;
+	search?(query: string, folder: Folder): Promise<SearchResult>;
 	watch?(folder: Folder, onchange: () => unknown): () => void;
 	close(): Promise<void>;
 }

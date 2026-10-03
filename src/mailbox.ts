@@ -17,6 +17,7 @@ import PostalMime from "postal-mime";
 import {
 	type Folder,
 	type Role,
+	type SearchResult,
 	sortFolders,
 	type Store,
 	type Summary,
@@ -89,6 +90,25 @@ export class LocalStore implements Store {
 
 	read(id: string): Promise<Uint8Array> {
 		return readFile(id);
+	}
+
+	async search(query: string, folder: Folder): Promise<SearchResult> {
+		const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+		const found: Summary[] = [];
+		for (const summary of await this.list(folder)) {
+			const email = await PostalMime.parse(await readFile(summary.id));
+			const text = [
+				summary.from,
+				email.from?.address ?? "",
+				summary.subject,
+				email.text ?? email.html ?? "",
+			].join(" ").toLowerCase();
+			if (words.every((word) => text.includes(word))) {
+				found.push(summary);
+			}
+		}
+
+		return {folder, results: found};
 	}
 
 	async setSeen(id: string, seen: boolean): Promise<string> {

@@ -5,6 +5,7 @@ import {password} from "./smtp.ts";
 import {
 	type Folder,
 	type Role,
+	type SearchResult,
 	sortFolders,
 	type Store,
 	type Summary,
@@ -452,6 +453,35 @@ export class IMAPStore implements Store {
 		this.connecting = null;
 		if (client) {
 			await client.logout().catch(() => client.close());
+		}
+	}
+
+	async search(
+		query: string,
+		folder: Folder,
+		limit = PAGE,
+	): Promise<SearchResult> {
+		const client = await this.connect();
+		const gmail = client.capabilities.has("X-GM-EXT-1");
+		const target = gmail ? await this.folderFor("archive") ?? folder : folder;
+		const lock = await client.getMailboxLock(target.path);
+		try {
+			const uids =
+				await client.search(
+					gmail
+						? {gmraw: query}
+						: {or: [{from: query}, {subject: query}, {body: query}]},
+					{uid: true},
+				) || [];
+			const newest = uids.sort((a, b) => a - b).slice(-limit);
+			const results = newest.length
+				? await this.fetchSummaries(client, target, newest.join(","), true)
+				: [];
+			results.sort((a, b) =>
+				(b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0) || b.uid - a.uid);
+			return {folder: target, results: hideNotes(target, results)};
+		} finally {
+			lock.release();
 		}
 	}
 

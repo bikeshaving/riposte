@@ -112,11 +112,33 @@ test("/ filters the list and Esc clears it", async () => {
 	await until(() => document.querySelector(".prompt input"));
 	await press("postmark");
 	expect(rows().length).toBe(3);
-	await press("\r");
+	await press("\x1b");
 	expect(document.querySelector(".prompt")).toBe(null);
-	expect(rows().length).toBe(3);
+	await until(() => rows().length === 11);
+});
+
+test("Enter after / searches message text, and Esc goes back", async () => {
+	await press("/");
+	await until(() => document.querySelector(".prompt input"));
+	await press("jacquard loom");
+	expect(rows().length).toBe(0);
+	await press("\r");
+	await until(() => document.querySelector(".titlebar .search"));
+	await until(() => rows().length > 0);
+	expect(document.querySelector(".titlebar .search").textContent).toBe(
+		"“jacquard loom” in Inbox",
+	);
+	expect(selected()).toBe("Notes on the Analytical Engine");
+	expect(document.querySelector(".titlebar .count").textContent).toBe(
+		`${rows().length} found`,
+	);
+	await press("/");
+	await until(() => document.querySelector(".prompt input"));
+	expect(document.querySelector(".prompt input").value).toBe("jacquard loom");
+	await press("\x1b");
 	await press("\x1b");
 	await until(() => rows().length === 11);
+	expect(document.querySelector(".titlebar .search")).toBe(null);
 });
 
 test("r replies in Markdown with a live preview", async () => {
