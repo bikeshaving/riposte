@@ -51,6 +51,7 @@ test("g opens the folders, where one key picks a folder", () => {
 		{name: "toggle-folders", count: null},
 		{name: "go-folder", count: null},
 	]);
+	expect(folders.feed("!")).toEqual({name: "go-junk", count: null});
 });
 
 test("an unbound sequence is dropped", () => {

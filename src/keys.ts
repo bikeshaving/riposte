@@ -161,6 +161,7 @@ export const FOLDER_BINDINGS: Bindings = {
 	d: "go-drafts",
 	t: "go-sent",
 	a: "go-archive",
+	"!": "go-junk",
 	"/": "go-folder",
 	c: "compose",
 	":": "command",

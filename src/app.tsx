@@ -118,7 +118,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"j k  down, up   Ctrl+E Ctrl+Y  scroll   Ctrl+D Ctrl+U  half page",
 		"h g  folders   l Enter o  open",
 		"In folders: j k  choose   l Enter g Esc  back to the list",
-		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   /  go to",
+		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   !  spam",
+		"  /  go to a folder by name",
 		"c  compose",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to",
@@ -871,6 +872,7 @@ export function *App(
 				goTo(folders.some((f) => f.role === "flagged") ? "flagged" : "starred");
 				break;
 			case "go-inbox":
+			case "go-junk":
 			case "go-drafts":
 			case "go-sent":
 			case "go-archive":

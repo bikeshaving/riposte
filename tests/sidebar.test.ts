@@ -160,3 +160,42 @@ test("a slow folder that finishes late does not replace the folder you moved to"
 		await session.closed;
 	}
 });
+
+test("g ! goes to Spam, and the folders show ! beside it", async () => {
+	const withSpam: Store = {
+		...store,
+		folders: async () => [
+			{name: "Inbox", path: "INBOX", role: "inbox"},
+			{name: "Spam", path: "[Gmail]/Spam", role: "junk"},
+		],
+	};
+	const terminal = new FakeTerminal({cols: 60, rows: 8});
+	const session = await openApp(withSpam, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const current = () => document.querySelector(".titlebar .where").textContent;
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 200 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	try {
+		await until(() => current() === "Inbox");
+		await press("g");
+		const keys = [...document.querySelectorAll(".side .item kbd")].map(
+			(kbd: any) => kbd.textContent,
+		);
+		expect(keys).toEqual(["i", "!"]);
+		await press("!");
+		await until(() => current() === "Spam");
+		expect(document.querySelector(".side")).toBe(null);
+	} finally {
+		terminal.send("q");
+		await session.closed;
+	}
+});

@@ -27,7 +27,8 @@ folder.
 
 The folders, with unread counts, stay hidden until you press `h` or `g`.
 There, `j`/`k` pick a folder, `l`, `Enter`, `g` or `Esc` go back to the list,
-and `i`/`s`/`d`/`t`/`a` jump to Inbox, Starred, Drafts, Sent and All Mail, so
+and `i`/`s`/`d`/`t`/`a`/`!` jump to Inbox, Starred, Drafts, Sent, All Mail and
+Spam, so
 `g i` works as in Gmail. `/` there goes to any folder by name. `:` opens a command line for the rest.
 
 In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
