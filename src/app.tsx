@@ -58,9 +58,11 @@ export const APP_STYLE = `
 	.list { flex: 1; min-height: 0; overflow: auto; }
 	.row { display: flex; padding: 0 1ch; white-space: nowrap; }
 	.row.unread { font-weight: bold; }
-	.row.selected { background-color: #303030; color: #ffffff; }
+	.row.selected { background-color: #d0d0d0; color: #000000; }
 	.row .flag { width: 2ch; color: #ffaf00; }
 	.row .date { width: 10ch; color: #8a8a8a; }
+	.row.selected .flag { color: #af5f00; }
+	.row.selected .date { color: #444444; }
 	.row .from { width: 22ch; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
 	.row .subject { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 	.empty { padding: 1lh 2ch; color: #808080; }
