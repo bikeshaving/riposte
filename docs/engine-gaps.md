@@ -55,6 +55,7 @@ riposte now uses.
 | 45. A `width: 100%` cell beside other cells takes the table's full width on top of them, so the row overflows (Substack's "7d") | Fixed on `maintenance-8` |
 | 46. A table cell doesn't grow to fit a taller inline-block, so a button's background paints over the cell's bottom border | Fixed on `maintenance-8` (line heights are whole rows) |
 | 47. `&zwnj;` (U+200C) is written to the terminal; Apple Terminal gives it a cell, so "M&zwnj;a&zwnj;r&zwnj;k" shows as "M a r k" | Fixed on `maintenance-8` (invisible characters are stripped from a cluster) |
+| 48. Enhanced key reports (kitty CSI u, xterm modifyOtherKeys) are parsed but never requested, so Ctrl+Enter arrives as Enter even in terminals that could tell them apart | Reported |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
