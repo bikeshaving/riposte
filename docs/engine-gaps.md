@@ -59,7 +59,8 @@ riposte now uses.
 | 49. A newsletter with 24 tables nested 8 deep takes about 2.5 s to lay out, twice a typical newsletter (`scratch/fixtures/slow-nested-newsletter.html`) | Fixed on `maintenance-8` (a box keeps its last four size answers) |
 | 50. A one-line button with under a row of vertical padding gets its spare row above the text, so the label sits low (Substack's Like/Comment/Restack: 9px padding makes a 4-row box, and the top padding rounds to a row while the bottom rounds to none) | Fixed on `maintenance-8` (equal opposite paddings each round to whole cells) |
 | 51. A removed element with a shadow root is never freed, so every email read stays in memory and scrolling slows until restart (`scratch/leak3.ts`) | Fixed on `maintenance-8` (the cascade and the document's observer let go of removed roots) |
-| 52. A removed `<a href>` is never freed, in or out of a shadow root, so emails with many links still leak about 3 MB each (`scratch/leak4.ts`) | Reported |
+| 52. A removed `<a href>` is never freed, in or out of a shadow root, so emails with many links still leak about 3 MB each (`scratch/leak4.ts`) | Fixed on `maintenance-8` (the cascade lets go of elements it gave pseudo-elements) |
+| 53. Mounting and removing real emails still grows memory about 26 MB per pass over the fixtures, with no plateau in 12 passes (`scratch/leak2.ts scratch/fixtures`) | Reported |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
