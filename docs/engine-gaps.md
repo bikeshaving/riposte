@@ -57,6 +57,7 @@ riposte now uses.
 | 47. `&zwnj;` (U+200C) is written to the terminal; Apple Terminal gives it a cell, so "M&zwnj;a&zwnj;r&zwnj;k" shows as "M a r k" | Fixed on `maintenance-8` (invisible characters are stripped from a cluster) |
 | 48. Enhanced key reports (kitty CSI u, xterm modifyOtherKeys) are parsed but never requested, so Ctrl+Enter arrives as Enter even in terminals that could tell them apart | Reported |
 | 49. A newsletter with 24 tables nested 8 deep takes about 2.5 s to lay out, twice a typical newsletter (`scratch/fixtures/slow-nested-newsletter.html`) | Fixed on `maintenance-8` (a box keeps its last four size answers) |
+| 50. An 18px middle-aligned icon beside one line of text rounds up to two rows, so the text drops to the lower row (Substack's Like/Comment/Restack buttons) | Reported |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
