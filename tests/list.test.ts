@@ -77,6 +77,21 @@ test("the list scrolls to keep the selection in view", async () => {
 		await press("\x1b[H");
 		expect(selected()).toBe("Message 0");
 		await until(() => list().scrollTop === 0);
+		await press("\x05");
+		expect(list().scrollTop).toBe(CELL.height);
+		expect(selected()).toBe("Message 1");
+		await press("2\x05");
+		expect(list().scrollTop).toBe(3 * CELL.height);
+		expect(selected()).toBe("Message 3");
+		await press("j");
+		expect(selected()).toBe("Message 4");
+		await press("\x19");
+		expect(list().scrollTop).toBe(2 * CELL.height);
+		expect(selected()).toBe("Message 4");
+		await press("\x04");
+		expect(selected()).toBe("Message 8");
+		await press("\x15");
+		expect(selected()).toBe("Message 4");
 	} finally {
 		terminal.send("q");
 		await session.closed;

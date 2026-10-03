@@ -90,6 +90,19 @@ test("j, counts, End and Home move through the message", async () => {
 	});
 });
 
+test("Ctrl+D and Ctrl+U scroll half a page", async () => {
+	await withPager(LONG, async ({scroller, type}) => {
+		await type("\x04");
+		const half = scroller.scrollTop;
+		expect(half).toBeGreaterThan(CELL.height);
+		expect(half).toBeLessThan(scroller.clientHeight);
+		await type("\x04");
+		expect(scroller.scrollTop).toBe(2 * half);
+		await type("\x15");
+		expect(scroller.scrollTop).toBe(half);
+	});
+});
+
 test("the status line shows the position", async () => {
 	await withPager(LONG, async ({document, type}) => {
 		expect(document.querySelector(".position").textContent).toBe("Top");

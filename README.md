@@ -16,7 +16,8 @@ riposte ~/Mail      # your own Maildir
 The keys follow Gmail's, with `h`/`j`/`k`/`l` for moving around. `?` shows
 them all.
 
-In the mailbox: `j`/`k` to move, `l`, `Enter` or `o` to open, `c` to write,
+In the mailbox: `j`/`k` to move, `Ctrl+D`/`Ctrl+U` for half a page,
+`Ctrl+E`/`Ctrl+Y` to scroll a line, `l`, `Enter` or `o` to open, `c` to write,
 `r`/`a`/`f` to reply, reply all and forward, `e` to archive, `#` to delete,
 `!` for spam, `v` to move to a folder, `U`/`I` to mark unread or read, `z` to
 undo, `/` to filter and `q` to quit. `/` filters the loaded messages as you
@@ -29,7 +30,8 @@ There, `j`/`k` pick a folder, `l`, `Enter`, `g` or `Esc` go back to the list,
 and `i`/`s`/`d`/`t`/`a` jump to Inbox, Starred, Drafts, Sent and All Mail, so
 `g i` works as in Gmail. `/` there goes to any folder by name. `:` opens a command line for the rest.
 
-In a message: `j`/`k` scroll, `Space` pages, `n`/`p` go to the next or
+In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
+`Ctrl+D`/`Ctrl+U` move half a page, `n`/`p` go to the next or
 previous message, `Tab` moves between links, and `h`, `u`, `Esc` or `q` go
 back.
 `/` finds text in the message; while a search is showing, `n`/`N` go to the

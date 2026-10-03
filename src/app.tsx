@@ -110,7 +110,8 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	list: [
-		"j k  down, up          h g  folders   l Enter o  open",
+		"j k  down, up   Ctrl+E Ctrl+Y  scroll   Ctrl+D Ctrl+U  half page",
+		"h g  folders   l Enter o  open",
 		"In folders: j k  choose   l Enter g Esc  back to the list",
 		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   /  go to",
 		"c  compose",
@@ -122,7 +123,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	],
 	message: [
 		"j k  scroll            n p  next, previous message",
-		"Space PageDown  page   Tab  next link",
+		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
+		"Tab  next link",
 		"/  find   n N  next, previous match   Esc  stop finding",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
@@ -215,6 +217,19 @@ export function *App(
 		if (more && !fetching && !filter && selected >= count - 20) {
 			loadMore();
 		}
+	};
+
+	const scrollList = (by: number) => {
+		const list = document.querySelector<HTMLElement>(".list");
+		if (!list) {
+			return;
+		}
+
+		line ||= lineHeight(document.body);
+		list.scrollBy(0, by * line);
+		const first = Math.ceil(list.scrollTop / line);
+		const last = Math.floor((list.scrollTop + list.clientHeight) / line) - 1;
+		move(Math.max(first, Math.min(last, selected)));
 	};
 
 	let shown = "";
@@ -794,6 +809,10 @@ export function *App(
 				break;
 			case "half-up":
 				move(selected - n * half);
+				break;
+			case "scroll-down":
+			case "scroll-up":
+				scrollList(name === "scroll-down" ? n : -n);
 				break;
 			case "page-down":
 				move(selected + n * rows());
