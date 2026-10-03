@@ -268,6 +268,32 @@ export function *Pager(
 			case "top":
 				scroller.scrollTo(0, count === null ? 0 : (count - 1) * line);
 				break;
+			case "open-link": {
+				const root = view();
+				const active = root && root.activeElement;
+				const link = active && active.closest<HTMLElement>("a[href]");
+				if (link) {
+					link.click();
+					break;
+				}
+
+				const box = scroller.getBoundingClientRect();
+				const first =
+					root && Array.from(root.querySelectorAll<HTMLElement>("a[href]"))
+						.find((candidate) => {
+							const rect = candidate.getBoundingClientRect();
+							return rect.height > 0 &&
+								rect.bottom > box.top &&
+								rect.top < box.bottom;
+						});
+				if (first) {
+					first.focus();
+				} else {
+					notice = "No links on this screen.";
+				}
+
+				break;
+			}
 			case "toggle-plain":
 				if (!props.plainMail) {
 					notice = "This message has no other version.";
@@ -346,13 +372,15 @@ export function *Pager(
 		}
 	};
 
+	const onfocusout = () => setTimeout(onfocuschange);
+
 	const attachScroller = (el: HTMLElement) => {
 		scroller = el;
 		host = el.ownerDocument.defaultView;
 		host?.addEventListener("resize", onresize);
 		el.addEventListener("click", onclick);
 		el.addEventListener("focusin", onfocuschange);
-		el.addEventListener("focusout", () => setTimeout(onfocuschange));
+		el.addEventListener("focusout", onfocusout);
 	};
 
 	const updatePosition = () => {
@@ -372,7 +400,17 @@ export function *Pager(
 		}
 	};
 
+	const watched = new WeakSet<ShadowRoot>();
 	const onmount = () => {
+		for (const host of scroller ? scroller.querySelectorAll("mail-view") : []) {
+			const root = host.shadowRoot;
+			if (root && !watched.has(root)) {
+				watched.add(root);
+				root.addEventListener("focusin", onfocuschange);
+				root.addEventListener("focusout", onfocusout);
+			}
+		}
+
 		void Promise.resolve().then(() => this.refresh(updatePosition));
 	};
 

@@ -36,9 +36,10 @@ Spam, so
 `g i` works as in Gmail. `/` there goes to any folder by name. `:` opens a command line for the rest.
 
 In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
-`Ctrl+D`/`Ctrl+U` move half a page, `l`/`p` go to the next or
-previous message, `Tab` moves between links, and `h`, `u`, `Esc` or `q` go
-back.
+`Ctrl+D`/`Ctrl+U` move half a page, `n`/`p` go to the next or
+previous message, `Tab` moves between links, `l` or `Enter` opens the focused
+link (`l` focuses the first link on screen if none is), and `h`, `u`, `Esc` or
+`q` go back.
 
 `t` switches between HTML and plain text, here or in the list. riposte
 remembers the choice for every email, including next time; the title bar says

@@ -128,9 +128,9 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		":  command   q  quit   ?  close this",
 	],
 	message: [
-		"j k  scroll            l p  next, previous message",
+		"j k  scroll            n p  next, previous message",
 		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
-		"Tab  next link",
+		"Tab  next link   l Enter  open the link (l picks the first link if none)",
 		"/  find   n N  next, previous match   Esc  stop finding",
 		"t  switch between HTML and plain text (remembered)",
 		"r  reply   a  reply all   f  forward",
