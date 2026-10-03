@@ -803,6 +803,12 @@ export function *App(
 		}
 	};
 
+	const onlistmousedown = (ev: Event) => {
+		if ((ev as MouseEvent).detail > 1 && rowAt(ev) >= 0) {
+			ev.preventDefault();
+		}
+	};
+
 	const onlistdblclick = (ev: Event) => {
 		const index = rowAt(ev);
 		if (index >= 0) {
@@ -1212,6 +1218,7 @@ export function *App(
 							<>
 								<div
 									class="list"
+									onmousedown={onlistmousedown}
 									onclick={onlistclick}
 									ondblclick={onlistdblclick}
 								>

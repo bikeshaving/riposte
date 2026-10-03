@@ -131,7 +131,14 @@ test("clicking a row selects it and a double click opens it", async () => {
 			document.querySelector(".titlebar .where"),
 		);
 		expect(document.querySelector(".side")).toBe(null);
-		await click(terminal, session.term, row(), 2);
+		const rect = row().getBoundingClientRect();
+		const at = `${Math.floor((rect.left + 1) / CELL.width) + 1 + 30};${
+			Math.floor((rect.top + 1) / CELL.height) + 1
+		}`;
+		terminal.send(`\x1b[<0;${at}M\x1b[<0;${at}m\x1b[<0;${at}M`);
+		await type(terminal, session.term, "");
+		expect(session.term.window.getSelection()?.toString() ?? "").toBe("");
+		terminal.send(`\x1b[<0;${at}m`);
 		await until(() => document.querySelector(".pager"));
 		await click(
 			terminal,
