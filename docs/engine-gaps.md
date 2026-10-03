@@ -58,6 +58,7 @@ riposte now uses.
 | 48. Enhanced key reports (kitty CSI u, xterm modifyOtherKeys) are parsed but never requested, so Ctrl+Enter arrives as Enter even in terminals that could tell them apart | Reported |
 | 49. A newsletter with 24 tables nested 8 deep takes about 2.5 s to lay out, twice a typical newsletter (`scratch/fixtures/slow-nested-newsletter.html`) | Fixed on `maintenance-8` (a box keeps its last four size answers) |
 | 50. A one-line button with under a row of vertical padding gets its spare row above the text, so the label sits low (Substack's Like/Comment/Restack: 9px padding makes a 4-row box, and the top padding rounds to a row while the bottom rounds to none) | Fixed on `maintenance-8` (equal opposite paddings each round to whole cells) |
+| 51. A removed element with a shadow root is never freed, so every email read stays in memory and scrolling slows until restart (`scratch/leak3.ts`) | Reported |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
