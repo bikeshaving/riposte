@@ -41,6 +41,7 @@ export class IMAPStore implements Store {
 	opening: Promise<Cache | null> | null;
 	listeners: Set<{path: string; onchange(): unknown}>;
 	readTimeout: number;
+	closed: boolean;
 
 	constructor(
 		config: IMAPConfig,
@@ -54,6 +55,7 @@ export class IMAPStore implements Store {
 		this.opening = null;
 		this.listeners = new Set();
 		this.readTimeout = 15_000;
+		this.closed = false;
 	}
 
 	get name(): string {
@@ -61,6 +63,10 @@ export class IMAPStore implements Store {
 	}
 
 	connect(): Promise<ImapFlow> {
+		if (this.closed) {
+			return Promise.reject(new Error("The mail connection is closed."));
+		}
+
 		this.connecting ??= (async () => {
 			const {host, port, secure = true, user, passwordCommand} = this.config;
 			const client = new ImapFlow({
@@ -76,6 +82,11 @@ export class IMAPStore implements Store {
 			});
 			client.on("error", () => undefined);
 			await client.connect();
+			if (this.closed) {
+				await client.logout().catch(() => client.close());
+				throw new Error("The mail connection is closed.");
+			}
+
 			this.client = client;
 			return client;
 		})();
@@ -275,6 +286,10 @@ export class IMAPStore implements Store {
 	}
 
 	cache(): Promise<Cache | null> {
+		if (this.closed) {
+			return Promise.resolve(null);
+		}
+
 		this.opening ??= this.cachePath
 			? Cache.open(this.cachePath)
 			: Promise.resolve(null);
@@ -444,15 +459,19 @@ export class IMAPStore implements Store {
 	}
 
 	async close(): Promise<void> {
+		this.closed = true;
 		const opening = this.opening;
 		this.opening = null;
 		const cache = opening ? await opening.catch(() => null) : null;
 		await cache?.close();
+		const connecting = this.connecting;
 		const client = this.client;
 		this.client = null;
 		this.connecting = null;
 		if (client) {
 			await client.logout().catch(() => client.close());
+		} else if (connecting) {
+			await connecting.catch(() => undefined);
 		}
 	}
 

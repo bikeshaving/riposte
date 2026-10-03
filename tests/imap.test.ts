@@ -265,6 +265,20 @@ test("the app reads the IMAP inbox and archives with e", async () => {
 	}
 });
 
+test("closing while connecting leaves no connection open", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	const folders = store.folders();
+	await store.close();
+	await expect(folders).rejects.toThrow("closed");
+	await expect(store.folders()).rejects.toThrow("closed");
+	const closed = await Promise.race([
+		server.close().then(() => true),
+		new Promise((resolve) => setTimeout(() => resolve(false), 2000)),
+	]);
+	expect(closed).toBe(true);
+});
+
 test("a read that stalls gives up, drops the connection and says so", async () => {
 	const store = storeFor(1);
 	store.readTimeout = 50;
