@@ -12,7 +12,7 @@ export interface Config {
 	remote: boolean;
 	smtp: SMTPConfig | null;
 	imap: IMAPConfig | null;
-	bindings: {mailbox: Bindings; message: Bindings};
+	bindings: {mailbox: Bindings; message: Bindings; folders?: Bindings};
 }
 
 export function configPath(env: Record<string, string | undefined>): string {
@@ -41,6 +41,7 @@ export async function loadConfig(
 		bindings: {
 			mailbox: file.bindings?.mailbox ?? {},
 			message: file.bindings?.message ?? {},
+			folders: file.bindings?.folders ?? {},
 		},
 	};
 }

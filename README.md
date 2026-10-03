@@ -16,13 +16,15 @@ riposte ~/Mail      # your own Maildir
 The keys follow Gmail's, with `h`/`j`/`k`/`l` for moving around. `?` shows
 them all.
 
-Folders sit in a column on the left, with unread counts. In the mailbox:
-`j`/`k` to move, `h` to go to the folders (`j`/`k` there pick one, `l` comes
-back), `l`, `Enter` or `o` to open, `c` to write, `r`/`a`/`f` to reply, reply all and forward, `e` to
-archive, `#` to delete, `!` for spam, `v` to move to a folder, `U`/`I` to
-mark unread or read, `z` to undo, `g i`/`g d`/`g t`/`g a` for Inbox,
-Drafts, Sent and All Mail, `g l` to go to any folder, `/` to filter and `q`
-to quit. `:` opens a command line for the rest.
+In the mailbox: `j`/`k` to move, `l`, `Enter` or `o` to open, `c` to write,
+`r`/`a`/`f` to reply, reply all and forward, `e` to archive, `#` to delete,
+`!` for spam, `v` to move to a folder, `U`/`I` to mark unread or read, `z` to
+undo, `/` to filter and `q` to quit.
+
+The folders, with unread counts, stay hidden until you press `h` or `g`.
+There, `j`/`k` pick a folder, `l`, `Enter`, `g` or `Esc` go back to the list,
+and `i`/`s`/`d`/`t`/`a` jump to Inbox, Starred, Drafts, Sent and All Mail, so
+`g i` works as in Gmail. `/` there goes to any folder by name. `:` opens a command line for the rest.
 
 In a message: `j`/`k` scroll, `Space` pages, `n`/`p` go to the next or
 previous message, `Tab` moves between links, and `h`, `u`, `Esc` or `q` go

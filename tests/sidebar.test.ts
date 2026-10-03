@@ -50,9 +50,8 @@ test("h moves to the folders, j picks one, and l goes back to the list", async (
 	});
 	const document = session.term.document as any;
 	const press = (keys: string) => type(terminal, session.term, keys);
-	const current = () =>
-		document.querySelector(".side .item.current .name").textContent;
-	const highlighted = () => document.querySelector(".side.focused .cursor");
+	const current = () => document.querySelector(".titlebar .where").textContent;
+	const highlighted = () => document.querySelector(".side .cursor");
 	const inView = () => {
 		const side = document.querySelector(".side").getBoundingClientRect();
 		const item = document
@@ -68,11 +67,10 @@ test("h moves to the folders, j picks one, and l goes back to the list", async (
 		expect(!!check()).toBe(true);
 	};
 	try {
-		await until(() => document.querySelector(".side .item.current"));
-		expect(document.querySelectorAll(".side .item").length).toBe(12);
-		expect(current()).toBe("Inbox");
+		await until(() => current() === "Inbox");
 		expect(highlighted()).toBe(null);
 		await press("h");
+		expect(document.querySelectorAll(".side .item").length).toBe(12);
 		expect(highlighted().textContent).toBe("Inbox");
 		await press("8j");
 		expect(highlighted().textContent).toBe("Starred");
@@ -84,6 +82,13 @@ test("h moves to the folders, j picks one, and l goes back to the list", async (
 		await press("k");
 		await press("\r");
 		await until(() => current() === "Notes");
+		expect(highlighted()).toBe(null);
+		await press("gs");
+		await until(() => current() === "Starred");
+		expect(highlighted()).toBe(null);
+		await press("g/Trav\r");
+		await until(() => current() === "Travel");
+		expect(highlighted()).toBe(null);
 	} finally {
 		terminal.send("q");
 		await session.closed;

@@ -2,7 +2,13 @@ import type {Context, Element} from "@b9g/crank";
 
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import type {Config} from "./config.ts";
-import {isTyping, keyName, KeyReader, MAILBOX_BINDINGS} from "./keys.ts";
+import {
+	FOLDER_BINDINGS,
+	isTyping,
+	keyName,
+	KeyReader,
+	MAILBOX_BINDINGS,
+} from "./keys.ts";
 import type {MailtoFields} from "./links.ts";
 import {type Message, readMessage} from "./message.ts";
 import {
@@ -45,7 +51,7 @@ export const APP_STYLE = `
 	.side .item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.side .item .unread { margin-left: 1ch; color: #ffaf00; }
 	.side .item.current { color: #ffffff; font-weight: bold; }
-	.side.focused .item.cursor { background-color: #303030; color: #ffffff; }
+	.side .item.cursor { background-color: #303030; color: #ffffff; }
 	.side .heading { padding: 0 1ch; color: #6c6c6c; }
 	.view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 	.list { flex: 1; min-height: 0; overflow: auto; }
@@ -103,13 +109,13 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	list: [
-		"j k  down, up          h  folders   l Enter o  open",
-		"In folders: j k  choose a folder   l Enter Esc  back to the list",
+		"j k  down, up          h g  folders   l Enter o  open",
+		"In folders: j k  choose   l Enter g Esc  back to the list",
+		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   /  go to",
 		"c  compose",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to",
 		"U  mark unread   I  mark read   z  undo",
-		"g i  inbox   g d  drafts   g t  sent   g a  all mail   g l  go to",
 		"/  filter   :  command   q  quit   ?  close this",
 	],
 	message: [
@@ -153,10 +159,15 @@ export function *App(
 			this.refresh(fn);
 		}
 	};
-	const reader = new KeyReader({
+	const listReader = new KeyReader({
 		...MAILBOX_BINDINGS,
 		...config.bindings.mailbox,
 	});
+	const folderReader = new KeyReader({
+		...FOLDER_BINDINGS,
+		...config.bindings.folders,
+	});
+	let reader = listReader;
 	let folders: Folder[] = [];
 	let folder = 0;
 	let summaries: Summary[] = [];
@@ -502,6 +513,8 @@ export function *App(
 		}
 
 		back();
+		clearTimeout(browseTimer);
+		focus = "list";
 		void loadFolder(folders.indexOf(target)).catch(fail);
 	};
 
@@ -700,10 +713,8 @@ export function *App(
 				browse(0);
 				return true;
 			case "open":
-			case "clear":
+			case "toggle-folders":
 				focusList();
-				return true;
-			case "focus-folders":
 				return true;
 		}
 
@@ -716,7 +727,7 @@ export function *App(
 			return;
 		}
 
-		if (name === "focus-folders") {
+		if (name === "focus-folders" || name === "toggle-folders") {
 			focus = "folders";
 			cursor = folder;
 			return;
@@ -763,6 +774,9 @@ export function *App(
 				break;
 			case "go-folder":
 				prompt = {kind: "go", value: ""};
+				break;
+			case "go-flagged":
+				goTo(folders.some((f) => f.role === "flagged") ? "flagged" : "starred");
 				break;
 			case "go-inbox":
 			case "go-drafts":
@@ -839,6 +853,7 @@ export function *App(
 			return;
 		}
 
+		reader = focus === "folders" ? folderReader : listReader;
 		const command = reader.feed(key);
 		if (!command && !reader.buffer) {
 			return;
@@ -998,8 +1013,8 @@ export function *App(
 					</span>
 				</div>
 				<div class="main">
-					{view === "list" && (
-						<div class={focus === "folders" ? "side focused" : "side"}>
+					{view === "list" && focus === "folders" && (
+						<div class="side">
 							{folders.map((f, i) => {
 								const classes = ["item"];
 								if (i === folder) {
