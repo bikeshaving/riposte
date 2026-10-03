@@ -93,6 +93,13 @@ test("a refused connection is an error", async () => {
 	).rejects.toThrow();
 });
 
+test("a failing password command says why", async () => {
+	await expect(password("echo 'no such item' >&2; exit 44")).rejects.toThrow(
+		"no such item",
+	);
+	await expect(password("exit 3")).rejects.toThrow("exit 3");
+});
+
 test("a password command that never finishes fails instead of hanging", async () => {
 	const started = Date.now();
 	await expect(password("sleep 120", 200)).rejects.toThrow();
