@@ -4,7 +4,7 @@ import type {Message} from "../src/message.ts";
 import {openPager, type PagerOptions, type PagerSession} from "../src/view.tsx";
 import {CELL, FakeTerminal, frame, type} from "./terminal.ts";
 
-function message(html: string): Message {
+function message(html: string, text = ""): Message {
 	return {
 		from: "Ada <ada@example.com>",
 		to: "bob@example.com",
@@ -12,7 +12,7 @@ function message(html: string): Message {
 		subject: "Weekly digest",
 		date: "",
 		html,
-		text: "",
+		text,
 		replyTo: "",
 		messageId: "",
 		references: "",
@@ -34,9 +34,10 @@ async function withPager(
 	html: string,
 	body: (fixture: Fixture) => Promise<void>,
 	options: Partial<PagerOptions> = {},
+	text = "",
 ): Promise<void> {
 	const terminal = new FakeTerminal({cols: 40, rows: 12});
-	const session = await openPager(message(html), {
+	const session = await openPager(message(html, text), {
 		transport: terminal.transport,
 		cellSize: CELL,
 		...options,
@@ -188,6 +189,36 @@ test("a search with no matches says so", async () => {
 			expect(document.querySelector(".found")).toBe(null);
 		},
 	);
+});
+
+test("t switches between the HTML and the plain text", async () => {
+	await withPager(
+		"<p><b>Rich</b> version</p>",
+		async ({document, type}) => {
+			const shown = () =>
+				document.querySelector(".version:not(.hidden) mail-view").shadowRoot
+					.textContent;
+			expect(shown()).toContain("Rich version");
+			await type("t");
+			expect(shown()).toContain("Plain version");
+			expect(shown()).not.toContain("Rich");
+			expect(document.querySelector(".notice").textContent).toBe("Plain text");
+			await type("t");
+			expect(shown()).toContain("Rich version");
+			expect(document.querySelector(".notice").textContent).toBe("HTML");
+		},
+		{},
+		"Plain version\n",
+	);
+});
+
+test("t on a message with one version says so", async () => {
+	await withPager("<p>hi</p>", async ({document, type}) => {
+		await type("t");
+		expect(document.querySelector(".notice").textContent).toBe(
+			"This message has no other version.",
+		);
+	});
 });
 
 test("q closes the pager", async () => {

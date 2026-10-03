@@ -136,6 +136,7 @@ export const PAGER_BINDINGS: Bindings = {
 	"!": "spam",
 	v: "move",
 	"/": "find",
+	t: "toggle-plain",
 	"?": "help",
 };
 

@@ -34,7 +34,7 @@ In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
 `Ctrl+D`/`Ctrl+U` move half a page, `n`/`p` go to the next or
 previous message, `Tab` moves between links, and `h`, `u`, `Esc` or `q` go
 back.
-`/` finds text in the message; while a search is showing, `n`/`N` go to the
+`t` switches between the HTML and the plain text version. `/` finds text in the message; while a search is showing, `n`/`N` go to the
 next or previous match and `Esc` ends the search.
 
 Writing: `Tab` moves between the fields and the body, `Ctrl+S` sends

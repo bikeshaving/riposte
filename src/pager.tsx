@@ -15,7 +15,8 @@ import {
 	parseMailto,
 } from "./links.ts";
 import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
-import type {Message} from "./message.ts";
+import {type Message, textToHTML} from "./message.ts";
+import {prepare} from "./render.ts";
 import {lineHeight} from "./units.ts";
 
 export const PAGER_STYLE = `
@@ -26,6 +27,7 @@ export const PAGER_STYLE = `
 	.headers dd { display: inline; margin: 0; }
 	.headers .subject { font-weight: bold; }
 	.scroller { flex: 1; overflow: auto; }
+	.version.hidden { display: none; }
 	.status {
 		display: flex;
 		background-color: #262626;
@@ -67,13 +69,16 @@ export function *Pager(
 	let focusedLink = "";
 	let pending = null as URL | null;
 	let notice = "";
+	let plain = null as Document | null;
+	let showPlain = false;
 	let finding = false;
 	let needle = "";
 	let matches: Range[] = [];
 	let current = -1;
 
 	const view = () => {
-		const mail = scroller && scroller.querySelector("mail-view");
+		const mail =
+			scroller && scroller.querySelector(".version:not(.hidden) mail-view");
 		return mail && mail.shadowRoot;
 	};
 
@@ -261,6 +266,21 @@ export function *Pager(
 			case "top":
 				scroller.scrollTo(0, count === null ? 0 : (count - 1) * line);
 				break;
+			case "toggle-plain": {
+				const {message} = props;
+				if (!message.text.trim() || message.html === textToHTML(message.text)) {
+					notice = "This message has no other version.";
+					break;
+				}
+
+				const window = scroller.ownerDocument.defaultView!;
+				plain ??= prepare(window, textToHTML(message.text)).document;
+				showPlain = !showPlain;
+				stopFinding();
+				scroller.scrollTo(0, 0);
+				notice = showPlain ? "Plain text" : "HTML";
+				break;
+			}
 			case "find":
 				finding = true;
 				needle = "";
@@ -317,7 +337,8 @@ export function *Pager(
 			return;
 		}
 
-		const host = scroller && scroller.querySelector("mail-view");
+		const host =
+			scroller && scroller.querySelector(".version:not(.hidden) mail-view");
 		const active = host && host.shadowRoot && host.shadowRoot.activeElement;
 		const link = active && active.closest("a[href]");
 		const next = link ? link.getAttribute("href") ?? "" : "";
@@ -411,7 +432,14 @@ export function *Pager(
 					)}
 				</dl>
 				<div class="scroller" ref={attachScroller} onscroll={onscroll}>
-					<MessageView mail={props.mail} onmount={onmount} />
+					<div class={showPlain ? "version hidden" : "version"}>
+						<MessageView mail={props.mail} onmount={onmount} />
+					</div>
+					{plain && (
+						<div class={showPlain ? "version" : "version hidden"}>
+							<MessageView mail={plain} onmount={onmount} />
+						</div>
+					)}
 				</div>
 				<div class="status">
 					{finding && (
@@ -443,6 +471,7 @@ export function *Pager(
 						!pending &&
 						!notice &&
 						!focusedLink &&
+						!showPlain &&
 						blocked > 0 &&
 						(
 							<span class="notice">

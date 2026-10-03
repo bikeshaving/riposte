@@ -128,6 +128,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
 		"Tab  next link",
 		"/  find   n N  next, previous match   Esc  stop finding",
+		"t  switch between HTML and plain text",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
 		"h u Esc q  back to the list   ?  close this",
