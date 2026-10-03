@@ -54,7 +54,15 @@ async function until(check: () => unknown): Promise<void> {
 		await new Promise((resolve) => setTimeout(resolve, 10));
 	}
 
-	expect(!!(await check())).toBe(true);
+	if (!(await check())) {
+		throw new Error(
+			`Gave up waiting for ${check.toString()}; rows ${
+				document.querySelectorAll(".row").length
+			}, notice ${
+				JSON.stringify(document.querySelector(".notice")?.textContent)
+			}`,
+		);
+	}
 }
 
 const press = (keys: string) => type(terminal, session.term, keys);
@@ -333,6 +341,13 @@ test("z undoes archive, delete, move and unread in the list", async () => {
 	await press("z");
 	await until(() => notice() === "Nothing to undo.");
 	expect(rows().length).toBe(11);
+});
+
+test("z right after # still undoes the delete", async () => {
+	const before = rows().length;
+	await press("#z");
+	await until(() => notice() === "Restored from Trash.");
+	await until(() => rows().length === before);
 });
 
 test("pressing e twice quickly archives two emails, not one twice", async () => {

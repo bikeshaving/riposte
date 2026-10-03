@@ -31,7 +31,7 @@ type Undo =
 	{
 		kind: "move";
 		action: "archive" | "delete" | "spam" | "move";
-		id: string | null;
+		moved: Promise<string | null>;
 		from: Folder;
 		summary: Summary;
 	};
@@ -530,10 +530,13 @@ export function *App(
 			back();
 		}
 
-		let id: string | null;
+		const moved = store.move(summary.id, target);
+		const entry: Undo = {kind: "move", action, moved, from, summary};
+		undos.push(entry);
 		try {
-			id = await store.move(summary.id, target);
+			await moved;
 		} catch (error) {
+			undos.splice(undos.indexOf(entry), 1);
 			if (here() === from) {
 				refresh(() => {
 					summaries = [...summaries, summary].sort(
@@ -545,7 +548,6 @@ export function *App(
 			throw error;
 		}
 
-		undos.push({kind: "move", action, id, from, summary});
 		void updateCount(from);
 		if (typeof target !== "string") {
 			void updateCount(target);
@@ -638,14 +640,20 @@ export function *App(
 			return;
 		}
 
-		if (!last.id) {
+		const movedTo = await last.moved.catch(() => undefined);
+		if (movedTo === undefined) {
+			say("That move failed, so there's nothing to undo.");
+			return;
+		}
+
+		if (!movedTo) {
 			say(
 				"This server can't say where the message went, so it can't be undone.",
 			);
 			return;
 		}
 
-		const id = await store.move(last.id, last.from);
+		const id = await store.move(movedTo, last.from);
 		say(
 			last.action === "archive"
 				? "Unarchived."

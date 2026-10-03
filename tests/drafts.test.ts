@@ -110,7 +110,7 @@ test("Esc closes the composer at once and pressing it again saves only once", as
 
 test("a draft that fails to save comes back in the composer", async () => {
 	const {store, finish} = slowStore(true);
-	const {terminal, session, document, until, escape} = await open(store);
+	const {session, document, until, escape} = await open(store);
 	try {
 		await escape();
 		expect(document.querySelector(".compose")).toBe(null);
@@ -124,8 +124,6 @@ test("a draft that fails to save comes back in the composer", async () => {
 			"The server said no.",
 		);
 	} finally {
-		terminal.send("\x03");
-		await new Promise((resolve) => setTimeout(resolve, 50));
 		await session.term.dispose();
 	}
 });
