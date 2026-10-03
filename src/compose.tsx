@@ -158,7 +158,7 @@ export function *Compose(
 					)}
 				</div>
 				<div class="status">
-					<span>Ctrl+Enter send · Esc close (keeps the draft)</span>
+					<span>Ctrl+S send · Esc close (keeps the draft)</span>
 					<span class="spacer" />
 					<span>Ctrl+P preview · Ctrl+Z undo</span>
 				</div>

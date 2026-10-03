@@ -133,7 +133,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"h u Esc q  back to the list   ?  close this",
 	],
 	compose: [
-		"Ctrl+Enter or Ctrl+S  send",
+		"Ctrl+S  send (Ctrl+Enter too, where the terminal reports it)",
 		"Esc  close and keep the draft   Ctrl+P  show or hide the preview",
 		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
 	],

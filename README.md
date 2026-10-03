@@ -37,8 +37,8 @@ back.
 `/` finds text in the message; while a search is showing, `n`/`N` go to the
 next or previous match and `Esc` ends the search.
 
-Writing: `Tab` moves between the fields and the body, `Ctrl+Enter` or
-`Ctrl+S` sends, `Esc` closes and keeps the draft, `Ctrl+P` shows or hides the
+Writing: `Tab` moves between the fields and the body, `Ctrl+S` sends
+(`Ctrl+Enter` too, in terminals that report it; Terminal.app doesn't), `Esc` closes and keeps the draft, `Ctrl+P` shows or hides the
 preview, and `Ctrl+Z`/`Ctrl+Y` undo and redo. The body is Markdown;
 it goes out as `multipart/alternative`, with the Markdown as the plain-text
 part and its rendering as the HTML part.
