@@ -91,3 +91,26 @@ test("local mail can be marked unread, archived and trashed", async () => {
 		"Drafts",
 	);
 });
+
+test("saving a draft again with the same Message-ID keeps one copy", async () => {
+	const root = await temporary();
+	const store = new LocalStore(root);
+	const draft = (body: string) =>
+		new TextEncoder().encode(
+			`From: you@example.com\r\nMessage-ID: <d1@example.com>\r\nSubject: Hi\r\n\r\n${body}\r\n`,
+		);
+	await store.save("drafts", draft("one"), "<d1@example.com>");
+	await store.save("drafts", draft("two"), "<d1@example.com>");
+	const kept = await store.save("drafts", draft("three"), "<d1@example.com>");
+	await store.save(
+		"drafts",
+		new TextEncoder().encode(
+			"From: you@example.com\r\nMessage-ID: <other@example.com>\r\nSubject: Other\r\n\r\nx\r\n",
+		),
+		"<other@example.com>",
+	);
+	const [drafts] = (await store.folders()).filter((f) => f.role === "drafts");
+	const list = await store.list(drafts);
+	expect(list.length).toBe(2);
+	expect(list.map((summary) => summary.id)).toContain(kept);
+});

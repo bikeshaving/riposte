@@ -335,6 +335,23 @@ test("z undoes archive, delete, move and unread in the list", async () => {
 	expect(rows().length).toBe(11);
 });
 
+test("pressing e twice quickly archives two emails, not one twice", async () => {
+	const subjects = () =>
+		rows().map((row: any) => row.querySelector(".subject").textContent);
+	const before = subjects();
+	await press("ee");
+	await until(() => rows().length === 9 && notice() === "Archived.");
+	const gone = before.filter(
+		(subject: string) => !subjects().includes(subject),
+	);
+	expect(gone.length).toBe(2);
+	await press("z");
+	await until(() => rows().length === 10);
+	await press("z");
+	await until(() => rows().length === 11);
+	expect(subjects().sort()).toEqual([...before].sort());
+});
+
 test("q quits", async () => {
 	terminal.send("q");
 	await session.closed;

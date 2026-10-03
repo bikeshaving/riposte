@@ -28,7 +28,11 @@ export interface Store {
 	read(id: string): Promise<Uint8Array>;
 	setSeen(id: string, seen: boolean): Promise<string>;
 	move(id: string, to: Role | Folder): Promise<string | null>;
-	save(role: "sent" | "drafts", raw: Uint8Array): Promise<string | null>;
+	save(
+		role: "sent" | "drafts",
+		raw: Uint8Array,
+		messageId?: string,
+	): Promise<string | null>;
 	discard(id: string): Promise<void>;
 	unread?(folder: Folder): Promise<number>;
 	search?(query: string, folder: Folder): Promise<SearchResult>;

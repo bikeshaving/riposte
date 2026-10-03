@@ -229,6 +229,7 @@ export class IMAPStore implements Store {
 		const client = await this.connect();
 		const lock = await client.getMailboxLock(folder.path);
 		try {
+			await client.noop();
 			const exists = client.mailbox ? client.mailbox.exists : 0;
 			if (!exists) {
 				return [];
@@ -392,7 +393,11 @@ export class IMAPStore implements Store {
 		}
 	}
 
-	async save(role: "sent" | "drafts", raw: Uint8Array): Promise<string | null> {
+	async save(
+		role: "sent" | "drafts",
+		raw: Uint8Array,
+		messageId?: string,
+	): Promise<string | null> {
 		const client = await this.connect();
 		if (role === "sent" && savesSentItself(client.capabilities)) {
 			return null;
@@ -405,7 +410,38 @@ export class IMAPStore implements Store {
 
 		const flags = role === "drafts" ? ["\\Seen", "\\Draft"] : ["\\Seen"];
 		const result = await client.append(target.path, Buffer.from(raw), flags);
-		return result && result.uid ? encodeId(target.path, result.uid) : null;
+		const uid = result && result.uid ? result.uid : null;
+		if (messageId) {
+			await this.removeCopies(target, messageId, uid);
+		}
+
+		return uid ? encodeId(target.path, uid) : null;
+	}
+
+	async removeCopies(
+		folder: Folder,
+		messageId: string,
+		keep: number | null,
+	): Promise<void> {
+		const client = await this.connect();
+		const lock = await client.getMailboxLock(folder.path);
+		let copies: number[];
+		try {
+			const found =
+				await client.search({header: {"message-id": messageId}}, {uid: true}) ||
+				[];
+			copies = keep === null
+				? found.slice(0, -1)
+				: found.filter((uid) => uid !== keep);
+			if (copies.length) {
+				await client.messageDelete(copies.join(","), {uid: true});
+			}
+		} finally {
+			lock.release();
+		}
+
+		const cache = await this.cache();
+		await cache?.remove(copies.map((uid) => encodeId(folder.path, uid)));
 	}
 
 	async unread(folder: Folder): Promise<number> {

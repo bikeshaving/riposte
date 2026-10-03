@@ -99,3 +99,13 @@ test("a forward carries the original's headers and text", () => {
 	expect(draft.body).toContain("The engine weaves.");
 	expect(draft.inReplyTo).toBe("");
 });
+
+test("a draft keeps one Message-ID however often it is built", async () => {
+	const draft = {...emptyDraft(), to: "ada@example.com", subject: "Hi"};
+	const first = await buildMessage(draft, "You <you@example.com>");
+	const second = await buildMessage(draft, "You <you@example.com>");
+	expect(first.messageId).toMatch(/^<[0-9a-f-]+@example\.com>$/);
+	expect(second.messageId).toBe(first.messageId);
+	const parsed = await readMessage(second.raw);
+	expect(parsed.messageId).toBe(first.messageId);
+});

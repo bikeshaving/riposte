@@ -183,6 +183,33 @@ test("drafts are saved to Drafts and can be discarded, and sent mail is filed", 
 	}
 });
 
+test("saving a draft again with the same Message-ID keeps one copy", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const bytes = (body: string) =>
+			new TextEncoder().encode(
+				raw(body, "Wed, 30 Sep 2026 10:00:00 +0000").replace(
+					/Message-ID: <[^>]*>/,
+					"Message-ID: <d1@example.com>",
+				),
+			);
+		await store.save("drafts", bytes("One"), "<d1@example.com>");
+		await store.save("drafts", bytes("Two"), "<d1@example.com>");
+		const kept = await store.save("drafts", bytes("Three"), "<d1@example.com>");
+		expect(await count(server.port, "Drafts")).toBe(1);
+		const fresh = storeFor(server.port);
+		const [drafts] = (await fresh.folders()).filter((f) => f.role === "drafts");
+		expect((await fresh.list(drafts)).map((summary) => summary.id)).toEqual([
+			kept,
+		]);
+		await fresh.close();
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
 test("Gmail keeps its own copy of sent mail", () => {
 	expect(savesSentItself(new Map([["X-GM-EXT-1", true]]))).toBe(true);
 	expect(savesSentItself(new Map([["IDLE", true]]))).toBe(false);

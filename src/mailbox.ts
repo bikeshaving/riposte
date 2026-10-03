@@ -140,8 +140,23 @@ export class LocalStore implements Store {
 		return next;
 	}
 
-	async save(role: "sent" | "drafts", raw: Uint8Array): Promise<string> {
-		return this.saveTo(FOLDER_NAMES[role], raw);
+	async save(
+		role: "sent" | "drafts",
+		raw: Uint8Array,
+		messageId?: string,
+	): Promise<string> {
+		const saved = await this.saveTo(FOLDER_NAMES[role], raw);
+		if (messageId) {
+			for (const file of await messageFiles(
+				join(this.root, FOLDER_NAMES[role]),
+			)) {
+				if (file !== saved && messageIdOf(await readFile(file)) === messageId) {
+					await rm(file, {force: true});
+				}
+			}
+		}
+
+		return saved;
 	}
 
 	async unread(folder: Folder): Promise<number> {
@@ -226,4 +241,15 @@ function isSeen(file: string): boolean {
 
 	const info = basename(file).split(":")[1] ?? "";
 	return info.startsWith("2,") && info.includes("S");
+}
+
+function messageIdOf(raw: Uint8Array): string {
+	const text = Buffer.from(raw).toString("latin1");
+	const end = text.search(/\r?\n\r?\n/);
+	const head = (end < 0 ? text : text.slice(0, end)).replace(
+		/\r?\n[ \t]+/g,
+		" ",
+	);
+	const match = /^message-id:\s*(\S+)/im.exec(head);
+	return match ? match[1] : "";
 }

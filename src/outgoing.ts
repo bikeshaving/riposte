@@ -1,3 +1,5 @@
+import {randomUUID} from "node:crypto";
+
 import {marked} from "marked";
 import MailComposer from "nodemailer/lib/mail-composer";
 
@@ -11,6 +13,7 @@ export interface Draft {
 	inReplyTo: string;
 	references: string;
 	saved: string;
+	messageId: string;
 }
 
 export function emptyDraft(): Draft {
@@ -22,6 +25,7 @@ export function emptyDraft(): Draft {
 		inReplyTo: "",
 		references: "",
 		saved: "",
+		messageId: "",
 	};
 }
 
@@ -45,6 +49,7 @@ export function replyDraft(message: Message): Draft {
 			.filter(Boolean)
 			.join(" "),
 		saved: "",
+		messageId: "",
 	};
 }
 
@@ -57,6 +62,7 @@ export function draftFrom(message: Message, saved: string): Draft {
 		inReplyTo: message.inReplyTo ?? "",
 		references: message.references,
 		saved,
+		messageId: message.messageId,
 	};
 }
 
@@ -150,6 +156,7 @@ export interface Outgoing {
 	raw: Uint8Array;
 	from: string;
 	recipients: string[];
+	messageId: string;
 }
 
 export async function buildMessage(
@@ -157,6 +164,7 @@ export async function buildMessage(
 	from: string,
 ): Promise<Outgoing> {
 	const html = messageHTML(draft.body);
+	draft.messageId ||= `<${randomUUID()}@${domainOf(from)}>`;
 	const node = new MailComposer({
 		from,
 		to: draft.to,
@@ -166,11 +174,18 @@ export async function buildMessage(
 		html,
 		inReplyTo: draft.inReplyTo || undefined,
 		references: draft.references || undefined,
+		messageId: draft.messageId,
 	}).compile();
 	const envelope = node.getEnvelope();
 	return {
 		raw: await node.build(),
 		from: envelope.from || "",
 		recipients: envelope.to,
+		messageId: draft.messageId,
 	};
+}
+
+function domainOf(from: string): string {
+	const match = /@([^\s>]+)>?\s*$/.exec(from);
+	return match ? match[1] : "riposte.invalid";
 }

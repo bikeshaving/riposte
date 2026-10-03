@@ -522,13 +522,30 @@ export function *App(
 			return;
 		}
 
-		const id = await store.move(summary.id, target);
-		undos.push({kind: "move", action, id, from, summary});
-		summaries = summaries.filter((candidate) => candidate !== summary);
+		refresh(() => {
+			summaries = summaries.filter((candidate) => candidate !== summary);
+			move(selected);
+		});
 		if (view === "message") {
 			back();
 		}
 
+		let id: string | null;
+		try {
+			id = await store.move(summary.id, target);
+		} catch (error) {
+			if (here() === from) {
+				refresh(() => {
+					summaries = [...summaries, summary].sort(
+						(a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0),
+					);
+				});
+			}
+
+			throw error;
+		}
+
+		undos.push({kind: "move", action, id, from, summary});
 		void updateCount(from);
 		if (typeof target !== "string") {
 			void updateCount(target);
@@ -661,6 +678,7 @@ export function *App(
 		}
 	};
 
+	let saving = Promise.resolve();
 	let sending = false;
 	const send = async () => {
 		if (!draft || sending) {
@@ -678,44 +696,72 @@ export function *App(
 		}
 
 		sending = true;
+		const sent = draft;
+		let outgoing: Awaited<ReturnType<typeof buildMessage>>;
 		try {
-			const outgoing = await buildMessage(draft, config.from);
+			outgoing = await buildMessage(sent, config.from);
 			say(`Sending to ${outgoing.recipients.join(", ")}…`);
 			await deliver(config.smtp, outgoing);
-			await store.save("sent", outgoing.raw);
-			if (draft.saved) {
-				await store.discard(draft.saved).catch(() => undefined);
-				summaries = summaries.filter((summary) => summary.id !== draft!.saved);
+		} catch (error) {
+			sending = false;
+			say(`Not sent: ${error instanceof Error ? error.message : error}`);
+			return;
+		}
+
+		back();
+		const to = outgoing.recipients.join(", ");
+		try {
+			await saving;
+			await store.save("sent", outgoing.raw, outgoing.messageId);
+			if (sent.saved) {
+				await store.discard(sent.saved).catch(() => undefined);
+				summaries = summaries.filter((summary) => summary.id !== sent.saved);
 			}
 
-			back();
 			await refreshFolders("Sent");
-			say(`Sent to ${outgoing.recipients.join(", ")}.`);
+			say(`Sent to ${to}.`);
 		} catch (error) {
-			say(`Not sent: ${error instanceof Error ? error.message : error}`);
+			say(
+				`Sent to ${to}, but filing it failed: ${
+					error instanceof Error ? error.message : error
+				}`,
+			);
 		} finally {
 			sending = false;
 		}
 	};
 
-	const save = async (close: boolean) => {
-		if (!draft) {
-			return;
-		}
-
-		const outgoing = await buildMessage(draft, config.from);
-		const previous = draft.saved;
-		draft.saved = await store.save("drafts", outgoing.raw) ?? "";
-		if (previous) {
-			await store.discard(previous).catch(() => undefined);
+	const save = (close: boolean): Promise<void> => {
+		const saved = draft;
+		if (!saved) {
+			return Promise.resolve();
 		}
 
 		if (close) {
 			back();
+			say("Saving the draft…");
 		}
 
-		await refreshFolders("Drafts");
-		say("Saved to Drafts.");
+		const run = saving.then(async () => {
+			const outgoing = await buildMessage(saved, config.from);
+			const previous = saved.saved;
+			saved.saved =
+				await store.save("drafts", outgoing.raw, outgoing.messageId) ?? "";
+			if (previous) {
+				await store.discard(previous).catch(() => undefined);
+			}
+
+			await refreshFolders("Drafts");
+			say("Saved to Drafts.");
+		});
+		saving = run.catch(() => undefined);
+		return run.catch((error: unknown) => {
+			if (close && view === "list") {
+				compose(saved);
+			}
+
+			fail(error);
+		});
 	};
 
 	const draftIsEmpty = () =>
