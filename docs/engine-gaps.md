@@ -62,7 +62,7 @@ riposte now uses.
 | 52. A removed `<a href>` is never freed, in or out of a shadow root, so emails with many links still leak about 3 MB each (`scratch/leak4.ts`) | Fixed on `maintenance-8` (the cascade lets go of elements it gave pseudo-elements) |
 | 53. Mounting and removing real emails still grows memory about 26 MB per pass over the fixtures, with no plateau in 12 passes (`scratch/leak2.ts scratch/fixtures`) | Fixed on `maintenance-8` (a shadow tree's shared style tables live on the tree). The smaller growth left after that came from the test's FakeTerminal keeping every write; cleared between emails, memory is flat |
 | 54. A `display: table-cell` directly inside a `display: table` (no row) is 0×0 with everything in it, so Klaviyo emails (Bookshop.org) render blank | Fixed on `maintenance-11` (stray cells get an anonymous row); in riposte's preview by cherry-pick |
-| 55. A scroll container that has been scrolled (by scrollBy, or by focus scrolling a link into view) is never freed after removal, so every long email scrolled through stays in memory (`scratch/leak8.ts`) | Reported |
+| 55. A scroll container that has been scrolled (by scrollBy, or by focus scrolling a link into view) is never freed after removal, so every long email scrolled through stays in memory (`scratch/leak8.ts`) | Fixed on `maintenance-11` (removed boxes leave the scrolled set and the scrollend wait) |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager

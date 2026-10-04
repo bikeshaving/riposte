@@ -66,7 +66,8 @@ export async function type(
 	data: string,
 ): Promise<void> {
 	terminal.send(data);
-	await new Promise((resolve) => setTimeout(resolve, 0));
+	await new Promise((resolve) =>
+		setTimeout(resolve, data.endsWith("\x1b") ? 80 : 0));
 	await frame(term);
 	await new Promise((resolve) => setTimeout(resolve, 0));
 }
