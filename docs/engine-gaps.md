@@ -60,8 +60,8 @@ riposte now uses.
 | 50. A one-line button with under a row of vertical padding gets its spare row above the text, so the label sits low (Substack's Like/Comment/Restack: 9px padding makes a 4-row box, and the top padding rounds to a row while the bottom rounds to none) | Fixed on `maintenance-8` (equal opposite paddings each round to whole cells) |
 | 51. A removed element with a shadow root is never freed, so every email read stays in memory and scrolling slows until restart (`scratch/leak3.ts`) | Fixed on `maintenance-8` (the cascade and the document's observer let go of removed roots) |
 | 52. A removed `<a href>` is never freed, in or out of a shadow root, so emails with many links still leak about 3 MB each (`scratch/leak4.ts`) | Fixed on `maintenance-8` (the cascade lets go of elements it gave pseudo-elements) |
-| 54. A `display: table-cell` directly inside a `display: table` (no row) is 0×0 with everything in it, so Klaviyo emails (Bookshop.org) render blank | Reported |
 | 53. Mounting and removing real emails still grows memory about 26 MB per pass over the fixtures, with no plateau in 12 passes (`scratch/leak2.ts scratch/fixtures`) | Fixed on `maintenance-8` (a shadow tree's shared style tables live on the tree). The smaller growth left after that came from the test's FakeTerminal keeping every write; cleared between emails, memory is flat |
+| 54. A `display: table-cell` directly inside a `display: table` (no row) is 0×0 with everything in it, so Klaviyo emails (Bookshop.org) render blank | Reported |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
