@@ -32,6 +32,7 @@ function raw(
 interface Server {
 	port: number;
 	close(): Promise<void>;
+	drop(): void;
 }
 
 async function serve(plugins: string[] = []): Promise<Server> {
@@ -68,10 +69,24 @@ async function serve(plugins: string[] = []): Promise<Server> {
 		},
 	});
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-	const port = (server.server ?? server).address().port;
+	const net = server.server ?? server;
+	const sockets = new Set<{destroy(): void}>();
+	net.on(
+		"connection",
+		(socket: {destroy(): void; on(e: string, f: () => void): void}) => {
+			sockets.add(socket);
+			socket.on("close", () => sockets.delete(socket));
+		},
+	);
+	const port = net.address().port;
 	return {
 		port,
 		close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+		drop: () => {
+			for (const socket of sockets) {
+				socket.destroy();
+			}
+		},
 	};
 }
 
@@ -304,6 +319,49 @@ test("closing while connecting leaves no connection open", async () => {
 		new Promise((resolve) => setTimeout(() => resolve(false), 2000)),
 	]);
 	expect(closed).toBe(true);
+});
+
+test("a dropped connection reconnects and keeps watching for new mail", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const [inbox] = await store.folders();
+		const [newest] = await store.list(inbox);
+		let changes = 0;
+		const stop = store.watch(inbox, () => changes++);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		server.drop();
+		for (let i = 0; i < 100 && store.client; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		expect(store.client).toBe(null);
+		const source = new TextDecoder().decode(await store.read(newest.id));
+		expect(source).toContain("Subject: Newer");
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		const other = new ImapFlow({
+			host: "127.0.0.1",
+			port: server.port,
+			secure: false,
+			auth: {user: "testuser", pass: "testpass"},
+			logger: false,
+		});
+		await other.connect();
+		await other.append(
+			"INBOX",
+			raw("After the drop", "Wed, 30 Sep 2026 12:00:00 +0000"),
+		);
+		await other.logout();
+		for (let i = 0; i < 300 && !changes; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		expect(changes).toBeGreaterThan(0);
+		stop();
+	} finally {
+		await store.close();
+		await server.close();
+	}
 });
 
 test("a read that stalls gives up, drops the connection and says so", async () => {

@@ -67,6 +67,10 @@ export class IMAPStore implements Store {
 			return Promise.reject(new Error("The mail connection is closed."));
 		}
 
+		if (this.client && !this.client.usable) {
+			this.forget(this.client);
+		}
+
 		this.connecting ??= (async () => {
 			const {host, port, secure = true, user, passwordCommand} = this.config;
 			const client = new ImapFlow({
@@ -81,6 +85,14 @@ export class IMAPStore implements Store {
 				autoIdleDelay: 2000,
 			});
 			client.on("error", () => undefined);
+			client.on("close", () => this.forget(client));
+			client.on("exists", (event: {path: string}) => {
+				for (const listener of this.listeners) {
+					if (listener.path === event.path) {
+						listener.onchange();
+					}
+				}
+			});
 			await client.connect();
 			if (this.closed) {
 				await client.logout().catch(() => client.close());
@@ -88,9 +100,28 @@ export class IMAPStore implements Store {
 			}
 
 			this.client = client;
+			const watched = [...this.listeners].at(-1);
+			if (watched) {
+				void client.getMailboxLock(watched.path)
+					.then((lock) => lock.release(), () => undefined);
+			}
+
 			return client;
 		})();
-		return this.connecting;
+		const connecting = this.connecting;
+		connecting.catch(() => {
+			if (this.connecting === connecting) {
+				this.connecting = null;
+			}
+		});
+		return connecting;
+	}
+
+	forget(client: ImapFlow): void {
+		if (this.client === client) {
+			this.client = null;
+			this.connecting = null;
+		}
 	}
 
 	async folders(): Promise<Folder[]> {
@@ -465,24 +496,13 @@ export class IMAPStore implements Store {
 	}
 
 	watch(folder: Folder, onchange: () => unknown): () => void {
-		let client: ImapFlow | null = null;
 		let stopped = false;
 		const listener = {path: folder.path, onchange};
 		this.listeners.add(listener);
-		const onexists = (event: {path: string}) => {
-			if (event.path === folder.path) {
-				onchange();
-			}
-		};
-
-		void this.connect().then(async (connected) => {
-			if (stopped) {
-				return;
-			}
-
-			client = connected;
-			client.on("exists", onexists);
-			if (!client.mailbox || client.mailbox.path !== folder.path) {
+		void this.connect().then(async (client) => {
+			if (
+				!stopped && (!client.mailbox || client.mailbox.path !== folder.path)
+			) {
 				const lock = await client.getMailboxLock(folder.path);
 				lock.release();
 			}
@@ -490,7 +510,6 @@ export class IMAPStore implements Store {
 		return () => {
 			stopped = true;
 			this.listeners.delete(listener);
-			client?.off("exists", onexists);
 		};
 	}
 
