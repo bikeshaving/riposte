@@ -367,6 +367,27 @@ test("pressing e twice quickly archives two emails, not one twice", async () => 
 	expect(subjects().sort()).toEqual([...before].sort());
 });
 
+test("R checks for new mail and says how much arrived", async () => {
+	await press("R");
+	await until(() => notice() === "No new mail.");
+	const saved = await store.saveTo(
+		".",
+		new TextEncoder().encode(
+			"From: Ada <ada@example.com>\r\nTo: you@example.com\r\nSubject: Fresh off the press\r\nDate: Wed, 30 Sep 2026 13:00:00 +0000\r\n\r\nNew.\r\n",
+		),
+		{seen: false},
+	);
+	await press("R");
+	await until(() => notice() === "1 new email.");
+	expect(rows().length).toBe(12);
+	expect(
+		rows().map((row: any) => row.querySelector(".subject").textContent),
+	).toContain("Fresh off the press");
+	await store.discard(saved);
+	await press("R");
+	await until(() => rows().length === 11);
+});
+
 test("q quits", async () => {
 	terminal.send("q");
 	await session.closed;

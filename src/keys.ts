@@ -201,6 +201,7 @@ export const MAILBOX_BINDINGS: Bindings = {
 	v: "move",
 	z: "undo",
 	t: "toggle-plain",
+	R: "refresh",
 	g: "toggle-folders",
 	"/": "search",
 	":": "command",

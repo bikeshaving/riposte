@@ -123,7 +123,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"c  compose",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to",
-		"U  mark unread   I  mark read   z  undo",
+		"U  mark unread   I  mark read   z  undo   R  check for new mail",
 		"/  filter, then Enter to search the server   Esc  back to the folder",
 		":  command   q  quit   ?  close this",
 	],
@@ -308,6 +308,30 @@ export function *App(
 				: -1;
 			move(index >= 0 ? index : selected);
 		});
+	};
+
+	let checking = false;
+	const checkMail = async () => {
+		const where = folders[folder];
+		if (!where || search || checking) {
+			return;
+		}
+
+		checking = true;
+		say("Checking for new mail…");
+		try {
+			const before = new Set(summaries.map((summary) => summary.id));
+			await store.sync?.(where, limit);
+			await refreshList();
+			const fresh = summaries.filter((summary) => !before.has(summary.id));
+			say(
+				fresh.length === 0
+					? "No new mail."
+					: `${fresh.length} new ${fresh.length === 1 ? "email" : "emails"}.`,
+			);
+		} finally {
+			checking = false;
+		}
 	};
 
 	loadMore = () => {
@@ -795,7 +819,7 @@ export function *App(
 		archive: () => act("archive"),
 		delete: () => act("delete"),
 		unread: () => act("unread"),
-		refresh: () => refreshList(),
+		refresh: () => checkMail(),
 		folder: (name) => goTo(name),
 		help: () => refresh(() => help = true),
 	};
@@ -994,6 +1018,9 @@ export function *App(
 				break;
 			case "undo":
 				void undo().catch(fail);
+				break;
+			case "refresh":
+				void checkMail().catch(fail);
 				break;
 			case "toggle-plain":
 				togglePlain();

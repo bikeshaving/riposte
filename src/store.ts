@@ -35,6 +35,7 @@ export interface Store {
 	): Promise<string | null>;
 	discard(id: string): Promise<void>;
 	unread?(folder: Folder): Promise<number>;
+	sync?(folder: Folder, limit: number): Promise<boolean>;
 	search?(query: string, folder: Folder): Promise<SearchResult>;
 	watch?(folder: Folder, onchange: () => unknown): () => void;
 	close(): Promise<void>;
