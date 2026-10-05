@@ -1,0 +1,75 @@
+[
+  {
+    "from": "Luigi Menabrea <menabrea@example.com>",
+    "subject": "La Sua traduzione e le Sue Note",
+    "hoursAgo": 150,
+    "seen": true,
+    "messageId": "<menabrea-1@example.com>",
+    "markdown": "Gentile Contessa,\n\nLe scrivo da Torino con un ritardo di cui mi scuso. Ho voluto leggere con calma la Sua traduzione della mia memoria sulla macchina di Babbage e, soprattutto, le **Note** che vi ha aggiunto. Confesso di non aver saputo se ridere o arrossire: le Note sono tre volte più lunghe del mio testo e, mi permetta di dirlo, anche tre volte più acute.\n\nMi hanno colpito in particolare tre cose:\n\n1. la distinzione netta tra le *operazioni* e i *dati*;\n2. il programma per i numeri di Bernoulli, che io non avrei mai osato immaginare sulla carta;\n3. l'idea che la macchina possa agire su cose diverse dai numeri, per esempio sulle note musicali.\n\n> La macchina analitica tesse disegni algebrici come il telaio di Jacquard tesse fiori e foglie.\n\nQuando scrissi la memoria pensavo di descrivere una macchina. Lei ha descritto ciò che una macchina potrebbe diventare, e questo è un altro mestiere.\n\nSe un giorno verrà in Piemonte, sarà la benvenuta a casa nostra. Mia moglie prepara un bollito misto che il signor Babbage ricorda ancora con un certo timore, ma Lei, ne sono certo, lo affronterà con più coraggio di lui.\n\nCon stima e gratitudine,\n\nLuigi Menabrea\n\nP.S. Ho trovato un solo refuso nella Sua versione. Lo lascio dov'è: ogni traduzione merita un piccolo difetto, così si riconosce che l'ha fatta una persona.\n"
+  },
+  {
+    "from": "Luigi Menabrea <menabrea@example.com>",
+    "subject": "Re: La Sua traduzione e le Sue Note",
+    "hoursAgo": 146,
+    "seen": false,
+    "inReplyTo": "<menabrea-1@example.com>",
+    "messageId": "<menabrea-2@example.com>",
+    "markdown": "Chère Madame,\n\nUn mot en français, puisque c'est dans cette langue que j'ai écrit le texte que vous avez si bien traduit. Après ma lettre de ce matin, je m'aperçois que j'ai oublié l'essentiel.\n\nVos *Notes* ne sont pas un commentaire : c'est un second mémoire, et c'est le meilleur des deux. Si vous le permettez, je le ferai lire à mes collègues de Turin, **en anglais**, afin qu'ils aient au moins une raison de l'apprendre.\n\nDites-moi seulement si M. Babbage s'en offusquera. Je le connais assez pour savoir qu'il sera à la fois ravi et jaloux.\n\nTrès cordialement,\n\nL. M.\n"
+  },
+  {
+    "from": "Ирина Белова <belova@spb-math.example>",
+    "subject": "Ваши «Заметки» об Аналитической машине",
+    "hoursAgo": 120,
+    "seen": false,
+    "markdown": "Уважаемая Ада!\n\nПишу вам из Санкт-Петербурга, с кафедры математики, где ваши **«Заметки»** вот уже вторую неделю ходят по рукам. Мы читаем их вслух на семинаре, и каждый раз кто-нибудь просит вернуться на страницу назад.\n\nБольше всего меня поразили три вещи:\n\n1. Вы не просто описали машину, а увидели, что она умеет работать *не только с числами*.\n2. Вы разделили *операции* и *данные*, и после этого всё стало на свои места.\n3. Программа для чисел Бернулли у вас читается как рецепт, который хочется приготовить.\n\n> Аналитическая машина ткёт алгебраические узоры так же, как станок Жаккара ткёт цветы и листья.\n\nМои студенты уверены, что это самая красивая фраза в истории вычислений. Я не спорю.\n\nНе могли бы вы рассказать, как вы пришли к идее циклов? Мне кажется, за ней стоит какая-то история, и я бы с удовольствием её услышала. Если вы когда-нибудь приедете в наш город, обещаю чай с вареньем и самые неудобные вопросы, какие только можно придумать.\n\nС глубоким уважением,\n\nИрина Белова\n\nP.S. Мой кот сидит на вашей книге. Считайте, что это рецензия.\n"
+  },
+  {
+    "from": "Θεοδώρα Παπαδοπούλου <theodora@athens-classics.example>",
+    "subject": "Η λέξη «αλγόριθμος»",
+    "hoursAgo": 90,
+    "seen": true,
+    "markdown": "Αγαπητή κυρία Λάβλεϊς,\n\nΕίμαι φιλόλογος στην Αθήνα και διδάσκω αρχαία ελληνικά. Διάβασα τις *Notes* σας με μεγάλη χαρά και μου γεννήθηκε μια απορία που δεν έχει σχέση με τα μαθηματικά, αλλά με μια λέξη.\n\nΣτο κείμενό σας εμφανίζεται συχνά ο **αλγόριθμος**. Οι φοιτητές μου τον θεωρούν ελληνικό, εφόσον μοιάζει με τον *ἀριθμός*. Δεν είναι όμως ακριβώς έτσι:\n\n- Η λέξη προέρχεται από το όνομα του Μουχάμαντ ιμπν Μούσα αλ-Χουαρίζμι, ενός μαθηματικού του 9ου αιώνα.\n- Στον λατινικό Μεσαίωνα έγινε *algorismus* και δήλωνε τον τρόπο υπολογισμού με τα ινδο-αραβικά ψηφία.\n- Κάπου εκεί κάποιος τον συνέδεσε λανθασμένα με τον *ἀριθμός*, και έτσι προέκυψε το *algorithm*.\n\nΕίναι, αν θέλετε, μια ελληνική ετυμολογία που κατασκευάστηκε εκ των υστέρων. Μου αρέσει που η λέξη μοιάζει ελληνική χωρίς να είναι, γιατί ταιριάζει σε μια μηχανή που υφαίνει μοτίβα.\n\nΘα ήθελα να σας ρωτήσω αν χρησιμοποιείτε τη λέξη στις σημειώσεις σας ή προτιμάτε το «*rule*» ή το «*process*». Θα την έβαζα στο μάθημα της Παρασκευής, με την άδειά σας.\n\nΜε εκτίμηση,\n\nΘεοδώρα Παπαδοπούλου\nΤμήμα Κλασικών Σπουδών, Αθήνα\n"
+  },
+  {
+    "from": "נעמי לוי <naomi.levi@jerusalem-library.example>",
+    "subject": "בקשה לספרייה: ההערות שלך על המכונה האנליטית",
+    "hoursAgo": 60,
+    "seen": false,
+    "markdown": "שלום רב, ליידי לאבלייס,\n\nשמי נעמי לוי, ואני ספרנית באוסף הספרים הנדירים של ספרייה בירושלים. כתבתי כדי להודות לך, וגם כדי לבקש משהו.\n\nבשבוע שעבר מצאנו בארגז ישן עותק של *Sketch of the Analytical Engine*, התרגום שלך למאמרו של מנאברה. ליד המאמר היו מקופלים דפים עם ההערות שלך, והעיפרון עוד נראה על הדף. קראתי אותן בערב אחד, בלי להפסיק.\n\nרציתי לשאול שלושה דברים:\n\n1. האם אפשר לשמור את העותק באוסף הקבוע של הספרייה?\n2. האם תסכימי לכתוב כמה שורות על הדפים, כדי שהקוראים ידעו מי כתבה אותם?\n3. האם תבואי לבקר? אנחנו מקבלים אורחים בימי שלישי, והקפה אצלנו יותר טוב מהספרים.\n\n> המכונה האנליטית אורגת דוגמאות אלגבריות, כשם שהנול של ז'קארד אורג פרחים ועלים.\n\nאת המשפט הזה תלינו מעל שולחן הקריאה. אני מקווה שלא אכפת לך.\n\nבברכה ובהערכה רבה,\n\nנעמי לוי\nהאוסף הנדיר, ירושלים\n"
+  },
+  {
+    "from": "海上黄铜仪器行 <orders@haishang-brass.example>",
+    "subject": "订单 #47213 已确认，感谢您的购买",
+    "hoursAgo": 40,
+    "seen": true,
+    "fixture": "wild/intl-zh-instrument-order.html"
+  },
+  {
+    "from": "박지우 <jiwoo.park@seoul-games.example>",
+    "subject": "에이다 님의 노트를 읽고",
+    "hoursAgo": 30,
+    "seen": false,
+    "markdown": "안녕하세요, 에이다 님.\n\n저는 서울에서 작은 게임 스튜디오를 운영하는 개발자 박지우라고 합니다. 갑자기 메일을 드려 죄송합니다. 어제 밤새도록 에이다 님의 **노트**를 읽었고, 꼭 말씀드리고 싶어서 이렇게 씁니다.\n\n특히 좋았던 점은 세 가지입니다.\n\n1. 기계가 숫자뿐 아니라 *다른 것*도 다룰 수 있다는 생각이요. 저희 게임 업계에서 말하는 \"엔진\"이 이미 그 안에 들어 있었습니다.\n2. *연산*과 *데이터*를 분리하신 부분이요. 저는 이 구조를 십 년 동안 코드에서 어렵게 배웠는데, 노트에서는 몇 줄로 설명하셔서 놀랐습니다.\n3. 천공 카드로 반복을 만드는 방식이요. 읽으면서 저도 모르게 웃었습니다.\n\n> 해석기관은 자카르 직기가 꽃과 잎을 짜듯이 대수적인 무늬를 짭니다.\n\n이 문장을 팀 사무실 벽에 붙여 두었습니다.\n\n그래서 한 가지 부탁이 있습니다. 저희가 노트에 나오는 베르누이 수 프로그램을 퍼즐 게임으로 만들어 보고 싶습니다. 플레이어가 천공 카드를 한 장씩 놓으면 기계가 돌아가는 방식입니다. 허락해 주신다면 완성된 시안을 먼저 보내 드리겠습니다.\n\n바쁘실 텐데 끝까지 읽어 주셔서 감사합니다.\n\n박지우 드림\n"
+  },
+  {
+    "from": "جمعية القاهرة للفلك <nashra@cairo-astronomy.example>",
+    "subject": "☄️ فجر القاهرة يستقبل مذنباً جديداً",
+    "hoursAgo": 26,
+    "seen": false,
+    "fixture": "wild/intl-ar-astronomy-newsletter.html"
+  },
+  {
+    "from": "喫茶 星の庭 <receipt@hoshinoniwa.example>",
+    "subject": "ご利用ありがとうございます：伝票 #793",
+    "hoursAgo": 14,
+    "seen": true,
+    "fixture": "wild/intl-ja-cafe-receipt.html"
+  },
+  {
+    "from": "बेंगलुरु गणित मंडल <mandal@bengaluru-ganit.example>",
+    "subject": "निमंत्रण: बेंगलुरु गणित मंडल की अक्टूबर बैठक",
+    "hoursAgo": 8,
+    "seen": false,
+    "fixture": "wild/intl-hi-maths-invitation.html"
+  }
+]

@@ -1,0 +1,44 @@
+import {mkdtemp, readdir, readFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
+import {expect, test} from "@b9g/libuild/test";
+import {TermDOM} from "@b9g/termdom";
+
+import {writeDemo} from "../src/demo.ts";
+import {LocalStore} from "../src/mailbox.ts";
+import {type ParserWindow, prepare} from "../src/render.ts";
+import {FakeTerminal} from "./terminal.ts";
+
+const wild = new URL("../fixtures/wild/", import.meta.url);
+
+test("Ada's demo files her mail, spam and replies in the right folders", async () => {
+	const root = await mkdtemp(join(tmpdir(), "riposte-ada-"));
+	const store = new LocalStore(root);
+	await writeDemo(store, Date.parse("2026-10-05T12:00:00Z"), {ada: true});
+	const folders = await store.folders();
+	const count = async (role: string) => {
+		const folder = folders.find((f) => f.role === role);
+		return folder ? (await store.list(folder)).length : 0;
+	};
+	expect(await count("inbox")).toBeGreaterThan(50);
+	expect(await count("junk")).toBe(5);
+	expect(await count("sent")).toBe(2);
+});
+
+test("the wild emails load nothing remote and name nobody real", async () => {
+	const term = new TermDOM({
+		transport: new FakeTerminal().transport,
+		cellSize: {width: 8, height: 16},
+	});
+	const window = term.window as unknown as ParserWindow;
+	const files = (await readdir(wild)).filter((name) => name.endsWith(".html"));
+	expect(files.length).toBeGreaterThan(35);
+	for (const file of files) {
+		const html = await readFile(new URL(file, wild), "utf8");
+		const {document, blocked} = prepare(window, html);
+		expect({file, blocked: blocked.length}).toEqual({file, blocked: 0});
+		expect(document.body.textContent.trim().length).toBeGreaterThan(0);
+		expect(html).not.toMatch(/brian|kimpossible|@gmail/i);
+	}
+});

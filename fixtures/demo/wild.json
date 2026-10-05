@@ -1,0 +1,290 @@
+[
+	{
+		"from": "Countess Bank <alerts@countessbank.example>",
+		"subject": "Your Engine Card payment is due on Nov 3",
+		"hoursAgo": 40,
+		"seen": false,
+		"fixture": "wild/countess-bank-payment-due.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Engine Card <statements@countessbank.example>",
+		"subject": "Your Engine Card statement is ready",
+		"hoursAgo": 20,
+		"seen": false,
+		"fixture": "wild/engine-card-statement-ready.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Loom & Rack Hosting <billing@loomandrack.example>",
+		"subject": "Invoice IN-18150042: £5.00 due October 2, 2026",
+		"hoursAgo": 52,
+		"seen": true,
+		"fixture": "wild/loom-and-rack-invoice.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Analytical Engine Cloud Status <status@analyticalengine.example>",
+		"subject": "Resolved: Elevated card jams on the Reader and the Punch Queue",
+		"hoursAgo": 9,
+		"seen": false,
+		"fixture": "wild/analytical-engine-cloud-card-jams.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "The Gathering Society <hello@gatheringsociety.example>",
+		"subject": "We are updating our Rules and Privacy Notice",
+		"hoursAgo": 120,
+		"seen": true,
+		"fixture": "wild/gathering-society-rules-update.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Fenwick & Gilt <offers@fenwickgilt.example>",
+		"subject": "Still time to claim your 2% transfer bonus",
+		"hoursAgo": 30,
+		"seen": false,
+		"fixture": "wild/fenwick-gilt-transfer-bonus.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Mary Somerville <mary@somervilleletter.example>",
+		"subject": "The Kettle That Would Not Sing",
+		"hoursAgo": 96,
+		"seen": false,
+		"fixture": "wild/somerville-essay-newsletter.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Gazette Jobs Board <alerts@gazettejobs.example>",
+		"subject": "Computing engine designer: 1 new job near Marylebone, London",
+		"hoursAgo": 120,
+		"seen": true,
+		"fixture": "wild/engine-designer-job-alerts.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Codeforge <noreply@codeforge.example>",
+		"subject": "@charlesdickens is now sponsoring you for £8.00 / month",
+		"hoursAgo": 30,
+		"seen": false,
+		"fixture": "wild/codeforge-new-sponsor.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Parcelhouse <support@parcelhouse.example>",
+		"subject": "Published @ada/engine-notes@0.3.1",
+		"hoursAgo": 72,
+		"seen": true,
+		"fixture": "wild/parcelhouse-package-published.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Difference Engine Society <education@desociety.example>",
+		"subject": "Congratulations! You've earned 50% off with Cog Rewards",
+		"hoursAgo": 30,
+		"seen": false,
+		"fixture": "wild/difference-engine-society-course-discount.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "The Engine Room <hello@engineroom.example>",
+		"subject": "😺 Babbage named an Engine Czar",
+		"hoursAgo": 6,
+		"seen": false,
+		"fixture": "wild/engine-room-daily-digest.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Brass Tacks <hello@brasstacks.example>",
+		"subject": "🛎️ Edinburgh's Sovereign Engine Speaks French",
+		"hoursAgo": 12,
+		"seen": true,
+		"fixture": "wild/brass-tacks-daily-digest.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Slide Rule Weekly <sliderule@mail.example>",
+		"subject": "Inside-Out Engines: Rebuilding a Parcel Company Behind the Counter",
+		"hoursAgo": 76,
+		"seen": true,
+		"fixture": "wild/slide-rule-weekly-podcast-notes.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "The Daily Furlong <noreply@quoinexchange.example>",
+		"subject": "Outsider surges",
+		"hoursAgo": 14,
+		"seen": false,
+		"fixture": "wild/daily-furlong-odds-digest.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Punchcard Burgers <receipts@punchcardburgers.example>",
+		"subject": "Thanks for placing a late-night order!",
+		"hoursAgo": 29,
+		"seen": true,
+		"fixture": "wild/receipt-punchcard-burgers-mobile-order.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "The Quill & Sextant <messenger@messaging.tallyslate.example>",
+		"subject": "Receipt from The Quill & Sextant #qT19",
+		"hoursAgo": 52,
+		"seen": true,
+		"fixture": "wild/receipt-quill-sextant-tavern.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "The Calculating Crow <no-reply@tabbly.example>",
+		"subject": "Order & Pay Receipt for £17.55 at The Calculating Crow",
+		"hoursAgo": 53,
+		"seen": false,
+		"fixture": "wild/receipt-calculating-crow-pub.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Brass & Sons Instruments <receipts@brassandsons.example>",
+		"subject": "Your receipt from Brass & Sons Instruments",
+		"hoursAgo": 120,
+		"seen": true,
+		"fixture": "wild/receipt-brass-sons-instruments.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Spokesworth Receipts <no-reply@spokesworth.example>",
+		"subject": "Your Spokesworth Bike ride",
+		"hoursAgo": 76,
+		"seen": true,
+		"fixture": "wild/receipt-spokesworth-bike-ride.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Midland Engine Railway <noreply@mytix.midlandengine.example>",
+		"subject": "Midland Engine Railway - Receipt",
+		"hoursAgo": 63,
+		"seen": false,
+		"fixture": "wild/receipt-midland-engine-railway.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Everything Emporium <delivery@everythingemporium.example>",
+		"subject": "Delivery estimate update for your Everything Emporium order #EE-204-7718302",
+		"hoursAgo": 20,
+		"seen": false,
+		"fixture": "wild/receipt-everything-emporium-delivery-update.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Gavel & Bid <orders@gavelandbid.example>",
+		"subject": "Well done, Ada! You won the auction: Antique Boxwood Slide Rule",
+		"hoursAgo": 52,
+		"seen": true,
+		"fixture": "wild/receipt-gavel-bid-auction-won.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Spoke & Sprocket Cycles <hello@spokeandsprocket.example>",
+		"subject": "Order #7204 confirmed",
+		"hoursAgo": 100,
+		"seen": true,
+		"fixture": "wild/receipt-spoke-sprocket-order.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Marylebone Reading Room <desk@readingroom.example>",
+		"subject": "Your payment receipt: overdue book fine paid",
+		"hoursAgo": 5,
+		"seen": false,
+		"fixture": "wild/receipt-reading-room-fine-payment.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Cogwheel Hire <hire@cogwheel.example>",
+		"subject": "Your receipt for the Engine rental (Invoice #4412)",
+		"hoursAgo": 20,
+		"seen": true,
+		"fixture": "wild/exemplar-cogwheel-hire-receipt.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Society of Engines <desk@societyofengines.example>",
+		"subject": "This week at the Society: looms, sparks and tea",
+		"hoursAgo": 50,
+		"seen": false,
+		"fixture": "wild/exemplar-society-weekly-digest.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Engine Desk <desk@engine.example>",
+		"subject": "Reset your Engine password",
+		"hoursAgo": 8,
+		"seen": false,
+		"fixture": "wild/exemplar-engine-password-reset.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Society of Engines <desk@societyofengines.example>",
+		"subject": "Meet the Notes on the Engine, now in print",
+		"hoursAgo": 74,
+		"seen": true,
+		"fixture": "wild/exemplar-notes-on-engine-announcement.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Society Press <press@societyofengines.example>",
+		"subject": "Announcing: Notes on the Engine",
+		"hoursAgo": 120,
+		"seen": true,
+		"fixture": "wild/exemplar-notes-on-engine-promo.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Reading Room Quarterly <quarterly@readingroom.example>",
+		"subject": "Three notes from the Reading Room",
+		"hoursAgo": 170,
+		"seen": true,
+		"fixture": "wild/exemplar-reading-room-three-notes.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Barrister Pell <pell@byronestate.example>",
+		"subject": "Lord Byron's trunk is waiting, Lady Ada!",
+		"hoursAgo": 5,
+		"seen": false,
+		"fixture": "wild/spam-byron-unclaimed-estate.html",
+		"folder": "spam"
+	},
+	{
+		"from": "Dr. Quill <quill@bumpwise.example>",
+		"subject": "",
+		"hoursAgo": 31,
+		"seen": false,
+		"fixture": "wild/spam-phrenology-tonic.html",
+		"folder": "spam"
+	},
+	{
+		"from": "Grand Lottery of Nowhere <draw@nowherelottery.example>",
+		"subject": "Your ticket: number 1815, drawn late",
+		"hoursAgo": 3,
+		"seen": false,
+		"fixture": "wild/spam-lottery-never-entered.html",
+		"folder": "spam"
+	},
+	{
+		"from": "Byron Estate Guild <info@byronguild.example>",
+		"subject": "The Daily Gazette just sounded the alarm (we are weeping tears of joy in Mayfair)",
+		"hoursAgo": 50,
+		"seen": true,
+		"fixture": "wild/spam-byron-estate-guild-appeal.html",
+		"folder": "spam"
+	},
+	{
+		"from": "Account Clerk <verify@engineguard.example>",
+		"subject": "Your Engine account needs attention, dear user",
+		"hoursAgo": 8,
+		"seen": false,
+		"fixture": "wild/spam-engine-account-verify.html",
+		"folder": "spam"
+	}
+]

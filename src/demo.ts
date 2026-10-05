@@ -17,7 +17,11 @@ interface DemoMessage {
 	text?: string;
 	messageId?: string;
 	inReplyTo?: string;
+	folder?: "inbox" | "spam";
 }
+
+const ADA = "Ada Lovelace <ada@example.com>";
+const ADA_SETS = ["correspondence.json", "wild.json", "international.json"];
 
 const MESSAGES: DemoMessage[] = [
 	{
@@ -95,14 +99,22 @@ Grace
 export async function writeDemo(
 	store: LocalStore,
 	now = Date.now(),
+	{ada = false}: {ada?: boolean} = {},
 ): Promise<void> {
-	for (const message of MESSAGES) {
+	const messages = ada ? await adaMessages() : MESSAGES;
+	const senders = new Map(
+		messages.filter((m) => m.messageId).map((m) => [m.messageId, m.from]),
+	);
+	for (const message of messages) {
 		const html = message.fixture
 			? await readFile(new URL(message.fixture, FIXTURES), "utf8")
 			: message.markdown ? renderMarkdown(message.markdown) : undefined;
+		const fromAda = ada && message.from.includes("ada@example.com");
 		const raw = await new MailComposer({
 			from: message.from,
-			to: "You <you@example.com>",
+			to: !ada
+				? "You <you@example.com>"
+				: fromAda ? senders.get(message.inReplyTo) ?? ADA : ADA,
 			subject: message.subject,
 			date: new Date(now - message.hoursAgo * 3600_000),
 			messageId: message.messageId,
@@ -110,7 +122,8 @@ export async function writeDemo(
 			text: message.markdown ?? message.text,
 			html,
 		}).compile().build();
-		await store.saveTo(".", raw, {seen: message.seen});
+		const folder = message.folder === "spam" ? "Junk" : fromAda ? "Sent" : ".";
+		await store.saveTo(folder, raw, {seen: message.seen || fromAda});
 	}
 
 	const eml = new URL("eml/", FIXTURES);
@@ -119,4 +132,16 @@ export async function writeDemo(
 			await store.saveTo(".", await readFile(new URL(name, eml)));
 		}
 	}
+}
+
+async function adaMessages(): Promise<DemoMessage[]> {
+	const sets = await Promise.all(
+		ADA_SETS.map(async (name) =>
+			JSON.parse(
+				await readFile(new URL(`demo/${name}`, FIXTURES), "utf8"),
+			) as DemoMessage[],
+		),
+	);
+	const classics = MESSAGES.filter((message) => message.fixture);
+	return [...sets.flat(), ...classics];
 }

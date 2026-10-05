@@ -21,5 +21,35 @@ Raw messages in `eml/`, from the test suites of mail parsers:
 The Postmark templates use Mustache. Section tags such as `{{#each}}` were
 removed and each `{{variable_name}}` became `Variable Name`.
 
-Still needed: real newsletters and receipts as sent. No openly licensed
-collection of modern ones was found.
+## Ada's demo (`wild/`, `demo/`)
+
+`riposte --demo` opens Ada Lovelace's inbox in the present day. Its emails
+come in four kinds:
+
+- **Rewritten real-world mail** (`wild/*.html` without a prefix, plus the
+  `receipt-` and `spam-` files). Each keeps the structure and CSS of a
+  newsletter, receipt, alert or spam that arrived in a real inbox. Every word
+  was replaced with fictional text, and every brand, person, address, number
+  and link was replaced or removed. Banks and shops are invented (Countess
+  Bank, Punchcard Burgers, Everything Emporium), links point to
+  `https://example.com/`, and images are empty boxes. Spam keeps its tricks
+  but not its content; one draws a picture from CSS gradients, now a brass
+  gear. These files contain no text from the originals.
+- **Openly licensed templates** (`wild/exemplar-*.html`), rewritten the same way:
+
+  | File | Source | License |
+  | --- | --- | --- |
+  | `exemplar-cogwheel-hire-receipt.html` | [mailgun/transactional-email-templates](https://github.com/mailgun/transactional-email-templates), `templates/inlined/billing.html` | MIT, © 2014 Mailgun |
+  | `exemplar-society-weekly-digest.html`, `exemplar-engine-password-reset.html` | [sendgrid/email-templates](https://github.com/sendgrid/email-templates), `merriweather-templates/` | MIT, © 2018 SendGrid, Inc. |
+  | `exemplar-notes-on-engine-announcement.html`, `exemplar-notes-on-engine-promo.html` | [konsav/email-templates](https://github.com/konsav/email-templates), `general.html`, `promotional.html` | MIT, © 2016 Konstantin Savchenko |
+  | `exemplar-reading-room-three-notes.html` | [InterNations/antwort](https://github.com/InterNations/antwort), `three-cols-images/build.html` | MIT, © 2012–2013 InterNations GmbH |
+
+- **Other languages** (`wild/intl-*.html` and `demo/international.json`):
+  Italian, French, Russian, Greek, Hebrew, Korean, Japanese, Simplified
+  Chinese, Arabic and Hindi, for right-to-left text, wide characters and
+  combining marks.
+- **Correspondence** (`demo/correspondence.json`): threads between Ada and
+  Babbage, Somerville, De Morgan, Faraday, Dickens and Grace Hopper, written
+  in Markdown, with replies, quoting and threading headers.
+
+`demo/wild.json` lists each rewritten email's sender, subject, age and folder.
