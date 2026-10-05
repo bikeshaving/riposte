@@ -137,6 +137,20 @@ One account, done well.
   inside `multipart/alternative`. It can come back if real-account tests show
   that Gmail, Apple Mail and both Outlooks leave it alone.
 
+- Contacts and a calendar, deferred for now. riposte stands apart from
+  webmail-in-a-terminal clients by being terminal-fluent: dense screens
+  designed for the terminal from the ground up, not a web layout ported over.
+  Contacts and calendar must follow that rule too.
+  - Contacts are built from mail: everyone who has written to the user or
+    been written to, ranked by how often and how recently. Recipient fields
+    become chips with suggestions (arrows or Ctrl+N/Ctrl+P to choose, Tab or
+    Enter to accept, Backspace to remove, pasted lists split). CardDAV sync
+    later (iCloud works with app passwords; Google needs OAuth).
+  - Calendar starts from invitations: a dense card at the top of the message
+    (title, local time, place, organizer, attendees) with keys to accept,
+    decline or say maybe, sending a standard iTIP reply. Later an agenda view
+    over every event seen, with events stored like messages with tags.
+
 ## Later
 
 - **Mail flow:** a Screener for new senders (approving a sender also allows
