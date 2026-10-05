@@ -197,12 +197,46 @@ test("r replies in Markdown with a live preview", async () => {
 	const text = document.querySelector(".text");
 	expect(text.firstElementChild.textContent).toBe("**Bold** idea");
 	expect(text.textContent).not.toContain("r**Bold**");
+	expect(document.querySelector(".preview")).toBe(null);
+	await press("\x10");
+	await until(() => document.querySelector(".preview mail-view"));
 	const preview = document.querySelector(".preview mail-view").shadowRoot;
 	await until(() => {
 		const strong = preview.querySelector("strong");
 		return strong && strong.textContent === "Bold";
 	});
 	expect(preview.querySelector("blockquote")).not.toBe(null);
+	await press("\x10");
+	await until(() => !document.querySelector(".preview"));
+});
+
+test("a reply folds the quote, keeps it in the text, and shows the draft in the title", async () => {
+	const fold = document.querySelector(".quote-fold");
+	expect(fold.open).toBe(false);
+	expect(fold.querySelector("summary").textContent).toBe(
+		"Ada Lovelace wrote · 14 lines · Ctrl+O to show",
+	);
+	const area = document.querySelector("content-area");
+	expect(area.value).toContain("> Hi,");
+	expect(area.value).not.toContain("wrote · 14 lines");
+	await press("\x0f");
+	expect(document.querySelector(".quote-fold").open).toBe(true);
+	await press("\x0f");
+	expect(document.querySelector(".quote-fold").open).toBe(false);
+	expect(document.querySelector(".titlebar .where").textContent).toBe(
+		"Draft · Re: Notes on the Analytical Engine",
+	);
+	expect(document.querySelector(".titlebar .count").textContent).toBe(
+		"not saved yet",
+	);
+	expect(document.querySelector(".fields").className).toBe("fields collapsed");
+	expect(document.querySelector(".fields .summary").textContent).toContain(
+		"Ada Lovelace",
+	);
+	await press("\x1b[Z");
+	expect(document.querySelector(".fields").className).toBe("fields");
+	await press("\t");
+	expect(document.querySelector(".fields").className).toBe("fields collapsed");
 });
 
 test("Ctrl+Z undoes and Ctrl+Y redoes in the editor", async () => {

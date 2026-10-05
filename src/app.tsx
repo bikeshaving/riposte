@@ -141,7 +141,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	],
 	compose: [
 		"Ctrl+S  send (Ctrl+Enter too, where the terminal reports it)",
-		"Esc  close and keep the draft   Ctrl+P  show or hide the preview",
+		"Esc  close and keep the draft   Ctrl+P  switch to the preview and back",
+		"Ctrl+O  show or fold the quoted reply   Shift+Tab  to the recipients",
 		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
 	],
 };
@@ -781,6 +782,7 @@ export function *App(
 			const previous = saved.saved;
 			saved.saved =
 				await store.save("drafts", outgoing.raw, outgoing.messageId) ?? "";
+			saved.savedAt = new Date();
 			if (previous) {
 				await store.discard(previous).catch(() => undefined);
 			}
@@ -1249,7 +1251,9 @@ export function *App(
 				<div class="titlebar">
 					<span class="name">riposte</span>
 					<span class="where" onclick={ontitleclick}>
-						{folders[folder] ? folders[folder].name : ""}
+						{view === "compose" && draft
+							? `Draft · ${draft.subject || "(no subject)"}`
+							: folders[folder] ? folders[folder].name : ""}
 					</span>
 					{search && (
 						<span class="search">
@@ -1258,7 +1262,11 @@ export function *App(
 					)}
 					{plain && <span class="mode">plain text</span>}
 					<span class="count">
-						{loading
+						{view === "compose" && draft
+							? draft.savedAt
+								? `saved ${draft.savedAt.toTimeString().slice(0, 5)}`
+								: "not saved yet"
+							: loading
 							? search ? "searching…" : "loading…"
 							: search
 							? `${summaries.length}${summaries.length >= PAGE ? "+" : ""} found`
@@ -1364,6 +1372,7 @@ export function *App(
 						{view === "compose" && draft && (
 							<Compose
 								draft={draft}
+								from={config.from}
 								window={window}
 								keys={document}
 								onsend={() => send().catch(fail)}

@@ -71,6 +71,7 @@ test("a long unbroken word wraps inside the editor", async () => {
 		const line = document.querySelector(".text > div").getBoundingClientRect();
 		expect(line.right).toBeLessThanOrEqual(editor.right);
 		expect(line.height).toBeGreaterThan(CELL.height);
+		await press("\x10");
 		await new Promise((resolve) => setTimeout(resolve, 400));
 		const preview = document.querySelector(".preview").getBoundingClientRect();
 		const paragraph = document

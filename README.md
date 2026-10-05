@@ -46,9 +46,15 @@ remembers the choice for every email, including next time; the title bar says
 "plain text" while it's on. `/` finds text in the message; while a search is showing, `n`/`N` go to the
 next or previous match and `Esc` ends the search.
 
-Writing: `Tab` moves between the fields and the body, `Ctrl+S` sends
-(`Ctrl+Enter` too, in terminals that report it; Terminal.app doesn't), `Esc` closes and keeps the draft, `Ctrl+P` shows or hides the
-preview, and `Ctrl+Z`/`Ctrl+Y` undo and redo. The body is Markdown;
+Writing: the editor takes the full width. The recipients and subject sit on
+one line until you move into them (`Shift+Tab`, or click the line); `Tab`
+moves through From, To, Cc and Subject and back to the body. `Ctrl+S` sends
+(`Ctrl+Enter` too, in terminals that report it; Terminal.app doesn't), `Esc`
+closes and keeps the draft, `Ctrl+P` switches between the editor and a
+preview, and `Ctrl+Z`/`Ctrl+Y` undo and redo. In a reply, the quoted
+original is folded under one line; `Ctrl+O` (or a click) shows or folds it,
+and it's sent in full either way. The title bar shows the draft's subject
+and when it was last saved. The body is Markdown;
 it goes out as `multipart/alternative`, with the Markdown as the plain-text
 part and its rendering as the HTML part.
 

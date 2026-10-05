@@ -13,6 +13,7 @@ export interface Draft {
 	inReplyTo: string;
 	references: string;
 	saved: string;
+	savedAt?: Date;
 	messageId: string;
 }
 

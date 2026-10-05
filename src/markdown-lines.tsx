@@ -2,8 +2,9 @@ import type {Element} from "@b9g/crank";
 import {Lexer, type Token, type Tokens} from "marked";
 
 export const MARKDOWN_LINES_STYLE = `
-	.text > div { min-height: 1lh; }
-	.text > div:not(.cursor) .mark { display: none; }
+	.text > div, .text > details > div { min-height: 1lh; }
+	.text > div:not(.cursor) .mark,
+	.text > details > div:not(.cursor) .mark { display: none; }
 	.text .mark { color: #6c6c6c; }
 	.text .h1 { color: #ff8700; font-weight: bold; text-decoration: underline; }
 	.text .h2 { color: #ffaf00; font-weight: bold; }
@@ -17,7 +18,8 @@ export const MARKDOWN_LINES_STYLE = `
 		border-left: 1px solid #5f5f5f;
 		padding-left: 1ch;
 	}
-	.text > .bullet:not(.cursor)::before { content: "• "; color: #d7d7af; }
+	.text > .bullet:not(.cursor)::before,
+	.text > details > .bullet:not(.cursor)::before { content: "• "; color: #d7d7af; }
 	.text .fence { color: #5fafff; }
 	.text strong { font-weight: bold; }
 	.text em { font-style: italic; }

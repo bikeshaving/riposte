@@ -16,15 +16,23 @@ import {type ParserWindow, prepare} from "./render.ts";
 export const COMPOSE_STYLE = `
 	.compose { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 	.fields { border-bottom: 1px solid #444444; }
+	.fields .summary { display: flex; padding: 0 1ch; color: #bcbcbc; cursor: pointer; white-space: pre; }
+	.fields .summary .label { color: #808080; margin-right: 1ch; }
+	.fields .summary .subject { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #ffffff; }
+	.fields.collapsed .list { height: 0; overflow: hidden; }
+	.fields:not(.collapsed) .summary { display: none; }
 	.field { display: flex; padding: 0 1ch; }
 	.field label { width: 9ch; color: #808080; }
+	.field .value { flex: 1; color: #bcbcbc; }
 	.field input { flex: 1; border: none; background-color: transparent; color: inherit; }
 	.field input:focus { background-color: #1c1c1c; }
 	.panes { display: flex; flex: 1; min-height: 0; }
 	.editor { flex: 1; overflow: auto; padding: 0 1ch; }
+	.editor.hidden { display: none; }
 	.editor .text { outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+	.quote-fold > summary { color: #8a8a8a; list-style: none; cursor: pointer; }
 	${MARKDOWN_LINES_STYLE}
-	.preview { flex: 1; overflow: auto; border-left: 1px solid #444444; padding: 0 1ch; }
+	.preview { flex: 1; overflow: auto; padding: 0 1ch; }
 	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
 	.compose .spacer { flex: 1; }
 `;
@@ -39,6 +47,7 @@ export async function loadEditor(): Promise<void> {
 
 export interface ComposeProps {
 	draft: Draft;
+	from: string;
 	window: ParserWindow;
 	keys: EventTarget;
 	onsend(): unknown;
@@ -56,7 +65,9 @@ export function *Compose(
 	const {EditableState} = editable;
 	const {draft} = props;
 	const state = new EditableState({value: withNewline(draft.body)});
-	let showPreview = true;
+	let showPreview = false;
+	let quoteOpen = false;
+	const toggleQuote = () => this.refresh(() => quoteOpen = !quoteOpen);
 	let root: HTMLElement | null = null;
 	const listeners = new Set<() => unknown>();
 	const subscribe = (listener: () => unknown) => {
@@ -86,13 +97,17 @@ export function *Compose(
 				break;
 			case "<C-p>":
 				ev.preventDefault();
+				if (showPreview) {
+					this.after(focusBody);
+				}
+
 				this.refresh(() => showPreview = !showPreview);
 				break;
+			case "<C-o>":
+				ev.preventDefault();
+				toggleQuote();
+				break;
 		}
-	};
-
-	const attachRoot = (el: HTMLElement) => {
-		root = el;
 	};
 
 	const onchange = () => {
@@ -105,6 +120,36 @@ export function *Compose(
 	const field = (name: "to" | "cc" | "subject") => (ev: Event) => {
 		draft[name] = (ev.target as HTMLInputElement).value;
 	};
+
+	let fieldsOpen = !draft.to;
+	const onfocusin = (ev: Event) => {
+		const inFields = !!(ev.target as HTMLElement).closest(".fields");
+		if (inFields !== fieldsOpen) {
+			this.refresh(() => fieldsOpen = inFields);
+		}
+	};
+
+	const openFields = () => {
+		this.after(() => {
+			const input = root && root.querySelector<HTMLElement>(".fields input");
+			input?.focus();
+		});
+		this.refresh(() => fieldsOpen = true);
+	};
+
+	const attachRoot = (el: HTMLElement) => {
+		root = el;
+		el.addEventListener("focusin", (ev) => onfocusin(ev));
+	};
+
+	const nameOf = (list: string) =>
+		list
+			.split(",")
+			.map((entry) =>
+				entry.trim().replace(/\s*<[^>]*>$/, "").replace(/^"|"$/g, ""),
+			)
+			.filter(Boolean)
+			.join(", ");
 
 	const {keys} = props;
 	keys.addEventListener("keydown", onkeydown);
@@ -132,23 +177,41 @@ export function *Compose(
 
 		yield (
 			<div class="compose" ref={attachRoot}>
-				<div class="fields">
-					<div class="field">
-						<label>To:</label>
-						<input value={draft.to} oninput={field("to")} />
+				<div class={fieldsOpen ? "fields" : "fields collapsed"}>
+					<div class="summary" onclick={openFields}>
+						<span class="label">To</span>
+						<span>{nameOf(draft.to) || "(no recipient)"}</span>
+						{draft.cc && <span>{` · Cc ${nameOf(draft.cc)}`}</span>}
+						<span class="label">{"  · "}</span>
+						<span class="subject">{draft.subject || "(no subject)"}</span>
 					</div>
-					<div class="field">
-						<label>Cc:</label>
-						<input value={draft.cc} oninput={field("cc")} />
-					</div>
-					<div class="field">
-						<label>Subject:</label>
-						<input value={draft.subject} oninput={field("subject")} />
+					<div class="list">
+						<div class="field">
+							<label>From:</label>
+							<span class="value">{props.from}</span>
+						</div>
+						<div class="field">
+							<label>To:</label>
+							<input value={draft.to} oninput={field("to")} />
+						</div>
+						<div class="field">
+							<label>Cc:</label>
+							<input value={draft.cc} oninput={field("cc")} />
+						</div>
+						<div class="field">
+							<label>Subject:</label>
+							<input value={draft.subject} oninput={field("subject")} />
+						</div>
 					</div>
 				</div>
 				<div class="panes">
-					<div class="editor">
-						<Body state={state} onchange={onchange} />
+					<div class={showPreview ? "editor hidden" : "editor"}>
+						<Body
+							state={state}
+							quoteOpen={quoteOpen}
+							ontogglequote={toggleQuote}
+							onchange={onchange}
+						/>
 					</div>
 					{showPreview && (
 						<Preview
@@ -159,9 +222,13 @@ export function *Compose(
 					)}
 				</div>
 				<div class="status">
-					<span>Ctrl+S send · Esc close (keeps the draft)</span>
+					<span>Ctrl+S send · Esc close and keep</span>
 					<span class="spacer" />
-					<span>Ctrl+P preview · Ctrl+Z undo</span>
+					<span>
+						{showPreview
+							? "Ctrl+P edit"
+							: "Ctrl+P preview"} · Ctrl+O quote · Ctrl+Z undo
+					</span>
 				</div>
 			</div>
 		);
@@ -202,6 +269,8 @@ function *Preview(
 
 interface BodyProps {
 	state: InstanceType<typeof CrankEditable.EditableState>;
+	quoteOpen: boolean;
+	ontogglequote(): unknown;
 	onchange(): unknown;
 }
 
@@ -219,7 +288,11 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 		let line: Node | null = null;
 		if (document.activeElement === text) {
 			line = document.getSelection()?.focusNode ?? null;
-			while (line && line.parentNode !== text) {
+			while (
+				line &&
+				line.parentNode !== text &&
+				(line.parentNode as HTMLElement | null)?.localName !== "details"
+			) {
 				line = line.parentNode;
 			}
 		}
@@ -257,14 +330,63 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 					spellcheck="false"
 					ref={attachText}
 				>
-					{renderMarkdownLines(
+					{foldQuote(
 						linesOf(props.state.value, props.state.keyer),
-						drawn,
+						renderMarkdownLines(
+							linesOf(props.state.value, props.state.keyer),
+							drawn,
+						),
+						props.quoteOpen,
+						props.ontogglequote,
 					)}
 				</div>
 			</Editable>
 		);
 	}
+}
+
+function foldQuote(
+	lines: Line[],
+	elements: Element[],
+	open: boolean,
+	ontoggle: () => unknown,
+): Element[] {
+	const start = lines.findIndex(
+		({text}, i) =>
+			/^On .+ wrote:$/.test(text) &&
+			lines
+				.slice(i + 1)
+				.every((line) => !line.text || line.text.startsWith(">")),
+	);
+	if (start < 0 || start === lines.length - 1) {
+		return elements;
+	}
+
+	const quoted = lines.length - start - 1;
+	const who =
+		lines[start].text
+			.replace(/^.*, ([^,]+) wrote:$/, "$1").replace(/\s*<[^>]*>$/, "") ||
+		"Someone";
+	const onclick = (ev: Event) => {
+		ev.preventDefault();
+		ontoggle();
+	};
+	return [
+		...elements.slice(0, start),
+		<details key="quote" class="quote-fold" open={open}>
+			<summary
+				data-content=""
+				contenteditable="false"
+				tabindex="-1"
+				onclick={onclick}
+			>
+				{`${who} wrote · ${quoted} ${
+					quoted === 1 ? "line" : "lines"
+				} · Ctrl+O to ${open ? "fold" : "show"}`}
+			</summary>
+			{elements.slice(start)}
+		</details>,
+	];
 }
 
 function withNewline(value: string): string {
