@@ -29,9 +29,11 @@ come in four kinds:
 - **Rewritten real-world mail** (`wild/*.html` without a prefix, plus the
   `receipt-` and `spam-` files). Each keeps the structure and CSS of a
   newsletter, receipt, alert or spam that arrived in a real inbox. Every word
-  was replaced with fictional text, and every brand, person, address, number
-  and link was replaced or removed. Banks and shops are invented (Countess
-  Bank, Punchcard Burgers, Everything Emporium), links point to
+  was replaced with fictional text, and every person, address, number and
+  link was replaced or removed. Well-known companies keep their names
+  (McDonald's, Amazon, GitHub, Apple Cash), while banks, trading apps,
+  newsletters and small local businesses are invented (Countess Bank, The
+  Quill & Sextant), sender domains end in `.example`, links point to
   `https://example.com/`, and images are empty boxes. Spam keeps its tricks
   but not its content; one draws a picture from CSS gradients, now a brass
   gear. These files contain no text from the originals.
