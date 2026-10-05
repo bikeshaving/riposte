@@ -20,7 +20,7 @@ interface DemoMessage {
 	folder?: "inbox" | "spam";
 }
 
-const ADA = "Ada Lovelace <ada@example.com>";
+const ADA = "Ada Lovelace <ada@lace.love>";
 const ADA_SETS = [
 	"correspondence.json",
 	"engine.json",
@@ -121,7 +121,7 @@ export async function writeDemo(
 		const html = message.fixture
 			? await readFile(new URL(message.fixture, FIXTURES), "utf8")
 			: message.markdown ? renderMarkdown(message.markdown) : undefined;
-		const fromAda = ada && message.from.includes("ada@example.com");
+		const fromAda = ada && message.from.includes("ada@lace.love");
 		const raw = await new MailComposer({
 			from: message.from,
 			to: !ada

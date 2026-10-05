@@ -1,6 +1,6 @@
 [
   {
-    "from": "Charles Wheatstone <wheatstone@example.com>",
+    "from": "Charles Wheatstone <wheatstone@lace.love>",
     "subject": "More translation? (a modest request)",
     "hoursAgo": 400,
     "seen": true,
@@ -8,7 +8,7 @@
     "markdown": "Dear Ada,\n\nYou will remember that it was **I** who suggested you translate Menabrea's paper. I take full credit for the idea and none for the work, which was yours.\n\nI now have a modest request. A good many papers on electricity are published in French and German, and almost nobody here reads them. Would you translate a few for me? I can offer:\n\n- a steady supply of papers\n- tea, of a quality I will not describe\n- my gratitude, which is real but not negotiable in coin\n\nI should warn you that the Germans like a very long sentence with the verb saved up for the end, like a conjuror with a rabbit.\n\nYours,\nCharles W.\n"
   },
   {
-    "from": "Luigi Menabrea <menabrea@example.com>",
+    "from": "Luigi Menabrea <menabrea@lace.love>",
     "subject": "Your notes are three times as long as my paper",
     "hoursAgo": 330,
     "seen": true,
@@ -16,7 +16,7 @@
     "markdown": "Madame,\n\nI have received your English version, and I must tell you, with a smile, that your notes are about **three times** the length of my paper. I wrote an essay and you have returned a book.\n\nI have one real question. In my paper I wrote of the cards, but I was not careful about the kinds. Would you set them out for me, so that I may stop saying the wrong thing in Turin?\n\nMy understanding is:\n\n- **operation cards** say *what to do*: add, subtract, multiply, divide\n- **variable cards** say *which numbers to do it to*, and where to put the answer\n- the **Mill** does the arithmetic, and the **Store** holds the numbers, a thousand of them, waiting\n\nIf I have this wrong, please be gentle.\n\nWith great respect,\nL. Menabrea\n"
   },
   {
-    "from": "Charles Babbage <babbage@example.com>",
+    "from": "Charles Babbage <babbage@lace.love>",
     "subject": "Your Notes: my preface, to be printed with them",
     "hoursAgo": 300,
     "seen": true,
@@ -24,7 +24,7 @@
     "markdown": "Ada,\n\nI have written a short preface to go in front of your translation. It is only four pages. It explains how shamefully the Government has treated me, and the engine, and science generally. I would like it printed **unsigned**, so that readers take it for the voice of the Notes.\n\nThe key points:\n\n1. The Government has lost patience, and a great deal of my money\n2. The Treasury clerks have been *rude* in three separate letters\n3. Posterity will be embarrassed\n\nPlease agree by Friday. The printer is waiting and has already begun to look at his watch.\n\nC.B.\n"
   },
   {
-    "from": "Ada Lovelace <ada@example.com>",
+    "from": "Ada Lovelace <ada@lace.love>",
     "subject": "Re: Your Notes: my preface, to be printed with them",
     "hoursAgo": 290,
     "seen": true,
@@ -33,7 +33,7 @@
     "markdown": "Charles,\n\nNo.\n\nI have thought about it for two days, and I would rather say it kindly than not at all, so here is the long version:\n\n> I would like it printed **unsigned**, so that readers take it for the voice of the Notes.\n\nThat is exactly my objection. An attack on the Government, printed next to my work and pretending to be neutral, will make every reader think the Notes are an attack too. They are not. They are about what the engine *can do*, and I would like that to be the only thing anyone argues about.\n\nIf you wish to print your complaint, print it **under your own name**, in your own pamphlet. I will help you write it, and I will bring a pencil.\n\nI am not withdrawing the Notes. I am only declining the preface. I hope you can tell the difference, because I can, and it was hard.\n\nAda\n"
   },
   {
-    "from": "Charles Babbage <babbage@example.com>",
+    "from": "Charles Babbage <babbage@lace.love>",
     "subject": "The Jacquard portrait (a small gift)",
     "hoursAgo": 240,
     "seen": true,
@@ -41,7 +41,7 @@
     "markdown": "Ada,\n\nI am sending over the woven **portrait of Jacquard**, as I promised. It is made of silk, and it took some twenty thousand cards to weave. A machine that can be told to make a *face* can surely be told to make a sum.\n\nI keep it on the wall by the engine, where it looks at me like a small and well-dressed conscience.\n\nI have thought for years about how the loom reads its cards, and I have taken the idea gladly. Do tell me what you make of it:\n\n- the loom reads cards, and weaves *flowers and leaves*\n- the engine will read cards, and weave *algebraic patterns*\n\nThe second sentence is yours. I only wish I had said it first.\n\nC.B.\n"
   },
   {
-    "from": "William, Earl of Lovelace <william@example.com>",
+    "from": "William, Earl of Lovelace <william@lace.love>",
     "subject": "I tried to follow Note G",
     "hoursAgo": 200,
     "seen": true,
@@ -49,7 +49,7 @@
     "markdown": "My dear Ada,\n\nI have spent the evening with your Note G and a pot of ink. I do not claim to understand it, but I **can** say that I followed the first half, which I consider a triumph for a man with a country estate to run.\n\nHere is my copy of the opening of your table, in case I have the sense of it:\n\n| Operation | Variables acted on | Result variables | Comment |\n|-----------|--------------------|------------------|---------|\n| × | 1V2 × 1V3 | 1V4, 1V5, 1V6 | makes 2n |\n| − | 1V4 − 1V1 | 2V4 | makes 2n−1 |\n| + | 1V5 + 1V1 | 2V5 | makes 2n+1 |\n| ÷ | 2V4 ÷ 2V5 | 1V11 | (2n−1)/(2n+1) |\n| ÷ | 1V11 ÷ 1V2 | 2V11 | halves it |\n| − | 0V13 − 2V11 | 1V13 | gives the first Bernoulli term |\n\nIf the engine can do all this *without you in the room*, then I am proud of it, and slightly afraid of it. Is there any chance of a rest on Sunday? Not for the engine; for you.\n\nYours always,\nWilliam\n"
   },
   {
-    "from": "Charles Babbage <babbage@example.com>",
+    "from": "Charles Babbage <babbage@lace.love>",
     "subject": "The Treasury has written again",
     "hoursAgo": 120,
     "seen": true,
@@ -57,7 +57,7 @@
     "markdown": "Ada,\n\nThe Treasury has written again. They point out that they have already spent **seventeen thousand pounds**, and that I have nothing to show for it but a very handsome piece of the Mill. They ask whether I will now kindly stop.\n\nI would like to reply with a short list of what the money has bought:\n\n- a **Mill**, where the numbers are worked on\n- a **Store**, where they wait their turn\n- a set of drawings the size of a small field\n- a toolmaker who now owns three houses\n\nI know that this is not going to work. I would still like to try. Do you have a better list?\n\nC.B.\n"
   },
   {
-    "from": "Charles Wheatstone <wheatstone@example.com>",
+    "from": "Charles Wheatstone <wheatstone@lace.love>",
     "subject": "Could the engine play my concertina?",
     "hoursAgo": 20,
     "seen": false,
@@ -65,7 +65,7 @@
     "markdown": "Dear Ada,\n\nI read your Note about **music** this morning, and I have not been able to put down my concertina since. You write that the engine might compose \"elaborate and scientific pieces of music of any degree of complexity or extent\", if only the relations of sounds could be put into its notation.\n\nI have a question that is half a joke and half a plan:\n\n```\nnote  = pitch, length\nchord = note, note, note\ntune  = chord, chord, chord, ...\n```\n\nIf I wrote the rules of harmony as cards, would it give me a tune? And would the tune be any *good*?\n\nI promise to say it is wonderful whatever it sounds like.\n\nCharles W.\n"
   },
   {
-    "from": "Charles Babbage <babbage@example.com>",
+    "from": "Charles Babbage <babbage@lace.love>",
     "subject": "Re: Your Notes: my preface, to be printed with them",
     "hoursAgo": 8,
     "seen": false,
@@ -74,7 +74,7 @@
     "markdown": "Ada,\n\nI have read your letter four times. On the first reading I was furious. On the second I was **very** furious. On the third I put the kettle on. On the fourth I found that I could not make you wrong.\n\n> If you wish to print your complaint, print it **under your own name**, in your own pamphlet.\n\nVery well. I shall. It will be called something short and unfriendly, and it will be signed in capital letters.\n\nBut I tell you plainly that I think you are making a mistake, and that I think you are also being brave. I find it hard to be angry with both at once.\n\nC.B.\n"
   },
   {
-    "from": "Luigi Menabrea <menabrea@example.com>",
+    "from": "Luigi Menabrea <menabrea@lace.love>",
     "subject": "Does the engine originate nothing?",
     "hoursAgo": 3,
     "seen": false,
