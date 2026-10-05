@@ -263,6 +263,29 @@ test("Enter inside the opened quote keeps the quote folded together", async () =
 	expect(fold.previousElementSibling.contains(caretLine)).toBe(true);
 });
 
+test("the arrow keys skip the folded quote and step into the open one", async () => {
+	const area = document.querySelector("content-area");
+	const lineAt = () => {
+		const node = document.getSelection().focusNode;
+		const element = node.nodeType === 1 ? node : node.parentElement;
+		return element.closest(".text > div, .text > details > div").textContent;
+	};
+	area.setSelectionRange(0, 0);
+	await press("\x1b[B");
+	expect(lineAt()).toBe("");
+	await press("\x1b[B");
+	expect(lineAt()).toBe("");
+	await press("\x0f");
+	await press("\x1b[B");
+	expect(lineAt()).toMatch(/^On .* wrote:$/);
+	await press("\x1b[B");
+	expect(lineAt()).toBe("> Hi,");
+	await press("\x1b[A\x1b[A");
+	expect(lineAt()).toBe("");
+	await press("\x0f");
+	area.setSelectionRange(0, 0);
+});
+
 test("Ctrl+Z undoes and Ctrl+Y redoes in the editor", async () => {
 	await press("\x1a");
 	expect(
