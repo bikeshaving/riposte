@@ -67,7 +67,7 @@ riposte now uses.
 | 57. One `:has()` rule anywhere (even in an email that has been closed) makes typing in the composer 8–9× slower, so after reading a Substack newsletter replies stay slow until restart (`scratch/composer-replay.ts crank emailcss`) | Fixed on `maintenance-11` (:has() changes restyle only possible anchors, and removed roots turn it off) |
 | 58. Adding one line element to an editable box re-lays out every line: 96 ms per key at 2,000 lines against 10 for typing, so Enter and the first key in a reply cost 130–340 ms (`scratch/edit-cost.ts 2000 newline`) | Partly fixed on `maintenance-11` (kept siblings keep their layout: 96 → 34 ms); Enter in the composer still 130–245 ms |
 | 59. The focus fix-up run on every frame (`dropUnfocusableFocus`) costs about 3 ms per keystroke in the composer | Withdrawn (0.7% on a later profile; Bun's profiler misattributed inlined work) |
-| 60. The rows of a `<table style="display:block">` sit side by side instead of stacking (The Intercept's sections show as three columns) (`scratch/blocktable.ts`) | Reported |
+| 60. The rows of a `<table style="display:block">` sit side by side instead of stacking (The Intercept's sections show as three columns) (`scratch/blocktable.ts`) | Fixed on `maintenance-11` (stray row groups get the anonymous table of §17.2.1 rule 3) |
 | 61. Text line height is rounded from pixels against the cell height, so 20px text at line-height 1.5 is double-spaced at 15px cells and single at 16px. Proposed: rows = max(1, floor(line-height / font-size)) | Proposed (user's decision) |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
