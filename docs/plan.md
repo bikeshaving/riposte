@@ -137,6 +137,32 @@ One account, done well.
   inside `multipart/alternative`. It can come back if real-account tests show
   that Gmail, Apple Mail and both Outlooks leave it alone.
 
+- Search and tags, notmuch-style, then computed tags. Mail is a clear,
+  everyday showcase for typed classification, and a way into that space.
+  In order:
+  1. A local index. Every message's headers in SQLite (FTS5 for full text),
+     with Gmail labels (X-GM-LABELS) as tags and Gmail thread IDs
+     (X-GM-THRID) as threads. One building block: a message plus tags, not a
+     model per feature. Kept current by UID; body text added later, recent
+     mail first. A query language (`from:` `to:` `subject:` `date:` `tag:`
+     `is:unread` and quoted phrases) that answers offline and instantly, with
+     Gmail's search as the fallback for unindexed mail. Saved searches are
+     first-class.
+  2. Computed tags from a System One model (typed questions answered with
+     calibrated probabilities, such as Jev). A label becomes a question asked
+     of every message: Choice for kind (correspondence, newsletter, receipt,
+     alert, spam), yes/no for needs-a-reply, receipt or time-sensitive, Score
+     for importance. Answers are stored with their probabilities, so search
+     and display stay local and offline, and only new mail is asked. High
+     confidence applies a tag silently; medium shows a suggestion confirmed
+     with one key; corrections become examples. Opt-in, sending only sender,
+     subject and a short snippet, behind a small interface (questions in,
+     typed answers out) so rules, a local model or another provider can
+     replace it. The list gets a one-character tag column, and `g` jumps
+     reach computed tags as well as folders.
+  3. Pipes and a scriptable command line: a `|` key that pipes the current
+     message to a shell command, and `riposte search QUERY --json` and
+     friends, so a single binary still works with other tools.
 - Contacts and a calendar, deferred for now. riposte stands apart from
   webmail-in-a-terminal clients by being terminal-fluent: dense screens
   designed for the terminal from the ground up, not a web layout ported over.
