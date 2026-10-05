@@ -246,14 +246,21 @@ test("Enter inside the opened quote keeps the quote folded together", async () =
 	area.setSelectionRange(at, at);
 	await press("\r");
 	await press("My answer");
-	const fold = document.querySelector(".quote-fold");
-	expect(fold).not.toBe(null);
-	expect(fold.querySelectorAll(":scope > div").length).toBe(16);
-	expect(fold.textContent).toContain("My answer");
+	const opened = document.querySelector(".quote-fold");
+	expect(opened).not.toBe(null);
+	expect(opened.querySelectorAll(":scope > div").length).toBe(16);
+	expect(opened.textContent).toContain("My answer");
 	expect(area.value).toContain("> Hi,\nMy answer\n");
 	await press("\x1a\x1a");
 	await until(() => !area.value.includes("My answer"));
+	const inside = area.value.indexOf("> Hi,") + 2;
+	area.setSelectionRange(inside, inside);
 	await press("\x0f");
+	expect(document.querySelector(".quote-fold").open).toBe(false);
+	const caretLine = document.getSelection().focusNode;
+	expect(document.querySelector(".quote-fold").contains(caretLine)).toBe(false);
+	const fold = document.querySelector(".quote-fold");
+	expect(fold.previousElementSibling.contains(caretLine)).toBe(true);
 });
 
 test("Ctrl+Z undoes and Ctrl+Y redoes in the editor", async () => {

@@ -30,7 +30,7 @@ export const COMPOSE_STYLE = `
 	.editor { flex: 1; overflow: auto; padding: 0 1ch; }
 	.editor.hidden { display: none; }
 	.editor .text { outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
-	.quote-fold > summary { color: #8a8a8a; list-style: none; cursor: pointer; }
+	.quote-fold > summary { color: #8a8a8a; cursor: pointer; }
 	${MARKDOWN_LINES_STYLE}
 	.preview { flex: 1; overflow: auto; padding: 0 1ch; }
 	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
@@ -67,7 +67,6 @@ export function *Compose(
 	const state = new EditableState({value: withNewline(draft.body)});
 	let showPreview = false;
 	let quoteOpen = false;
-	const toggleQuote = () => this.refresh(() => quoteOpen = !quoteOpen);
 	let root: HTMLElement | null = null;
 	const listeners = new Set<() => unknown>();
 	const subscribe = (listener: () => unknown) => {
@@ -78,6 +77,30 @@ export function *Compose(
 	const focusBody = () => {
 		const text = root && root.querySelector<HTMLElement>(".text");
 		text?.focus();
+	};
+
+	const toggleQuote = () => {
+		const fold = root && root.querySelector(".quote-fold");
+		const selection = fold && fold.ownerDocument.getSelection();
+		if (quoteOpen && fold && selection && fold.contains(selection.focusNode)) {
+			const before = fold.previousElementSibling;
+			if (before) {
+				const document = fold.ownerDocument;
+				const walker = document.createTreeWalker(before, 4);
+				let last: Node | null = null;
+				for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+					last = node;
+				}
+
+				if (last && last.nodeValue) {
+					selection.collapse(last, last.nodeValue.length);
+				} else {
+					selection.collapse(before, 0);
+				}
+			}
+		}
+
+		this.refresh(() => quoteOpen = !quoteOpen);
 	};
 
 	const onkeydown = (ev: Event) => {
