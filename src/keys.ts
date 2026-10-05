@@ -122,8 +122,6 @@ export const PAGER_BINDINGS: Bindings = {
 	"<End>": "bottom",
 	h: "quit",
 	"<Left>": "quit",
-	l: "open-link",
-	"<Right>": "open-link",
 	n: "next-message",
 	p: "previous-message",
 	u: "quit",

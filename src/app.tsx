@@ -12,6 +12,7 @@ import {
 import type {MailtoFields} from "./links.ts";
 import {type Message, readMessage} from "./message.ts";
 import {
+	addressOf,
 	buildMessage,
 	type Draft,
 	draftFrom,
@@ -43,6 +44,7 @@ export const APP_STYLE = `
 	.app { display: flex; flex-direction: column; height: 100%; }
 	.titlebar { display: flex; background-color: #005f87; color: #ffffff; padding: 0 1ch; }
 	.titlebar .name { font-weight: bold; margin-right: 2ch; }
+	.titlebar .account { color: #afd7ff; margin-right: 2ch; white-space: nowrap; }
 	.titlebar .where { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.titlebar .search { flex: 0 1 auto; min-width: 0; margin-left: 2ch; color: #ffd75f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.titlebar .mode { margin-left: auto; padding-left: 2ch; color: #ffd75f; white-space: nowrap; }
@@ -132,7 +134,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	message: [
 		"j k  scroll            n p  next, previous message",
 		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
-		"Tab  next link   l Enter  open the link (l picks the first link if none)",
+		"Tab  next link   Enter  open it",
 		"/  find   n N  next, previous match   Esc  stop finding",
 		"t  switch between HTML and plain text (remembered)",
 		"r  reply   a  reply all   f  forward",
@@ -1250,6 +1252,7 @@ export function *App(
 			<div class="app">
 				<div class="titlebar">
 					<span class="name">riposte</span>
+					<span class="account">{addressOf(config.from)}</span>
 					<span class="where" onclick={ontitleclick}>
 						{view === "compose" && draft
 							? `Draft · ${draft.subject || "(no subject)"}`

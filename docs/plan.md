@@ -163,6 +163,11 @@ One account, done well.
   3. Pipes and a scriptable command line: a `|` key that pipes the current
      message to a shell command, and `riposte search QUERY --json` and
      friends, so a single binary still works with other tools.
+- Loading states, later: make them obvious and calm. Today "loading…" in the
+  title bar, "Opening…" and "Saving the draft…" each appear in different
+  places and replace other information. One consistent, quiet indicator
+  (one place, never covering content, showing what is being waited on)
+  would be clearer.
 - Contacts and a calendar, deferred for now. riposte stands apart from
   webmail-in-a-terminal clients by being terminal-fluent: dense screens
   designed for the terminal from the ground up, not a web layout ported over.

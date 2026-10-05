@@ -34,7 +34,7 @@ export const PAGER_STYLE = `
 		padding: 0 1ch;
 	}
 	.status .notice { color: #ffaf00; }
-	.status .link { color: #5fafff; overflow: hidden; }
+	.status .link { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .confirm { color: #000000; background-color: #ffd75f; overflow: hidden; }
 	.status .spacer { flex: 1; }
 	.status .pending { color: #ffd700; margin-right: 2ch; }
@@ -268,32 +268,6 @@ export function *Pager(
 			case "top":
 				scroller.scrollTo(0, count === null ? 0 : (count - 1) * line);
 				break;
-			case "open-link": {
-				const root = view();
-				const active = root && root.activeElement;
-				const link = active && active.closest<HTMLElement>("a[href]");
-				if (link) {
-					link.click();
-					break;
-				}
-
-				const box = scroller.getBoundingClientRect();
-				const first =
-					root && Array.from(root.querySelectorAll<HTMLElement>("a[href]"))
-						.find((candidate) => {
-							const rect = candidate.getBoundingClientRect();
-							return rect.height > 0 &&
-								rect.bottom > box.top &&
-								rect.top < box.bottom;
-						});
-				if (first) {
-					first.focus();
-				} else {
-					notice = "No links on this screen.";
-				}
-
-				break;
-			}
 			case "toggle-plain":
 				if (!props.plainMail) {
 					notice = "This message has no other version.";
@@ -508,7 +482,7 @@ export function *Pager(
 						<span class="notice">{notice}</span>
 					)}
 					{!finding && !needle && !pending && !notice && focusedLink && (
-						<span class="link">{`→ ${focusedLink}`}</span>
+						<span class="link">{focusedLink}</span>
 					)}
 					{!finding &&
 						!needle &&

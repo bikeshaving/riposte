@@ -241,38 +241,28 @@ test("Tab focuses a link, marks it clearly and shows where it goes", async () =>
 			expect(style.backgroundColor).toBe("rgb(255, 215, 95)");
 			expect(style.color).toBe("rgb(0, 0, 0)");
 			expect(document.querySelector(".status .link").textContent)
-				.toBe("→ https://example.com/real");
+				.toBe("https://example.com/real");
 		},
 	);
 });
 
-test("l focuses the first link on screen, then asks to open it", async () => {
+test("Tab moves between links and the status line follows", async () => {
 	await withPager(
 		'<p>Read <a href="https://example.com/first">one</a> or <a href="https://example.com/second">two</a>.</p>',
 		async ({document, type}) => {
-			await type("l");
-			expect(document.querySelector(".status .link").textContent)
-				.toBe("→ https://example.com/first");
 			await type("\t");
-
 			expect(document.querySelector(".status .link").textContent)
-				.toBe("→ https://example.com/second");
-			await type("l");
+				.toBe("https://example.com/first");
+			await type("\t");
+			expect(document.querySelector(".status .link").textContent)
+				.toBe("https://example.com/second");
+			await type("\r");
 			expect(document.querySelector(".status .confirm").textContent)
 				.toBe("Open https://example.com/second ? y/n");
 			await type("n");
 			expect(document.querySelector(".status .confirm")).toBe(null);
 		},
 	);
-});
-
-test("l with no links on screen says so", async () => {
-	await withPager("<p>No links here.</p>", async ({document, type}) => {
-		await type("l");
-		expect(document.querySelector(".notice").textContent).toBe(
-			"No links on this screen.",
-		);
-	});
 });
 
 test("a link asks before opening, and opens only on y", async () => {

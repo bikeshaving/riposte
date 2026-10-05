@@ -77,6 +77,7 @@ async function main(argv: string[]): Promise<number> {
 	if (values.demo) {
 		path = await mkdtemp(join(tmpdir(), "riposte-demo-"));
 		await writeDemo(new LocalStore(path), Date.now(), {ada: true});
+		config.from = "Ada Lovelace <ada@example.com>";
 	} else if (!existsSync(path)) {
 		process.stderr.write(
 			`riposte: ${path} does not exist. Pass a Maildir or a message, or try riposte --demo.\n`,

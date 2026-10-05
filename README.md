@@ -37,8 +37,7 @@ Spam, so
 
 In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
 `Ctrl+D`/`Ctrl+U` move half a page, `n`/`p` go to the next or
-previous message, `Tab` moves between links, `l` or `Enter` opens the focused
-link (`l` focuses the first link on screen if none is), and `h`, `u`, `Esc` or
+previous message, `Tab` moves between links, `Enter` opens the focused one, and `h`, `u`, `Esc` or
 `q` go back.
 
 `t` switches between HTML and plain text, here or in the list. riposte
