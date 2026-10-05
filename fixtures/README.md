@@ -31,9 +31,9 @@ come in four kinds:
   newsletter, receipt, alert or spam that arrived in a real inbox. Every word
   was replaced with fictional text, and every person, address, number and
   link was replaced or removed. Well-known companies keep their names
-  (McDonald's, Amazon, GitHub, Apple Cash), while banks, trading apps,
-  newsletters and small local businesses are invented (Countess Bank, The
-  Quill & Sextant), sender domains end in `.example`, links point to
+  (Amazon, GitHub, Apple Cash), while banks, trading apps, newsletters,
+  small local businesses and anything beneath a countess are invented
+  (Countess Bank, Punchcard Burgers, Gavel & Bid, The Quill & Sextant), sender domains end in `.example`, links point to
   `https://example.com/`, and images are empty boxes. Spam keeps its tricks
   but not its content; one draws a picture from CSS gradients, now a brass
   gear. These files contain no text from the originals.

@@ -32,8 +32,8 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "Meetup <info@email.meetup.example>",
-		"subject": "We are updating our Terms of Service and Privacy Policy",
+		"from": "The Gathering Society <hello@gatheringsociety.example>",
+		"subject": "We are updating our Rules and Privacy Notice",
 		"hoursAgo": 120,
 		"seen": true,
 		"fixture": "wild/gathering-society-rules-update.html",
@@ -120,7 +120,7 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "McDonald’s <receipts@mcdonalds.example>",
+		"from": "Punchcard Burgers <receipts@punchcardburgers.example>",
 		"subject": "Thanks for placing a late-night order!",
 		"hoursAgo": 29,
 		"seen": true,
@@ -152,8 +152,8 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "Lyft Receipts <no-reply@lyftmail.example>",
-		"subject": "Your Lyft Bike ride",
+		"from": "Spokesworth Receipts <no-reply@spokesworth.example>",
+		"subject": "Your Spokesworth Bike ride",
 		"hoursAgo": 76,
 		"seen": true,
 		"fixture": "wild/receipt-spokesworth-bike-ride.html",
@@ -176,7 +176,7 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "eBay <ebay@ebay.example>",
+		"from": "Gavel & Bid <orders@gavelandbid.example>",
 		"subject": "Well done, Ada! You won the auction: Antique Boxwood Slide Rule",
 		"hoursAgo": 52,
 		"seen": true,
