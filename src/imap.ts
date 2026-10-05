@@ -311,6 +311,7 @@ export class IMAPStore implements Store {
 				date: date ? new Date(date) : null,
 				seen: message.flags ? message.flags.has("\\Seen") : false,
 				note: isNote(message.headers),
+				draft: message.flags ? message.flags.has("\\Draft") : false,
 			});
 		}
 

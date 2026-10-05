@@ -187,6 +187,10 @@ test("drafts are saved to Drafts and can be discarded, and sent mail is filed", 
 		);
 		const draft = await store.save("drafts", bytes);
 		await store.save("sent", bytes);
+		const [drafts] = (await store.folders()).filter((f) => f.role === "drafts");
+		expect((await store.list(drafts)).map((summary) => summary.draft)).toEqual([
+			true,
+		]);
 		expect(await count(server.port, "Drafts")).toBe(1);
 		expect(await count(server.port, "Sent")).toBe(1);
 		expect(draft).not.toBe(null);

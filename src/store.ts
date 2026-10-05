@@ -14,6 +14,7 @@ export interface Summary {
 	date: Date | null;
 	seen: boolean;
 	note?: boolean;
+	draft?: boolean;
 }
 
 export interface SearchResult {

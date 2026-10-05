@@ -67,6 +67,8 @@ export const APP_STYLE = `
 	.row.selected .flag { color: #af5f00; }
 	.row.selected .date { color: #444444; }
 	.row .from { width: 22ch; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
+	.row .draft { color: #ff5f5f; }
+	.row.selected .draft { color: #af0000; }
 	.row .subject { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 	.empty { padding: 1lh 2ch; color: #808080; }
 	.list-status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
@@ -1411,7 +1413,10 @@ function Row(
 			<span class="flag">{summary.seen ? "" : "●"}</span>
 			<span class="date">{formatDate(summary.date)}</span>
 			<span class="from">{summary.from}</span>
-			<span class="subject">{summary.subject}</span>
+			<span class="subject">
+				{summary.draft && <span class="draft">Draft </span>}
+				{summary.subject}
+			</span>
 		</div>
 	);
 }

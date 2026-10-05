@@ -114,3 +114,23 @@ test("saving a draft again with the same Message-ID keeps one copy", async () =>
 	expect(list.length).toBe(2);
 	expect(list.map((summary) => summary.id)).toContain(kept);
 });
+
+test("saved drafts are marked as drafts, other mail isn't", async () => {
+	const root = await temporary();
+	const store = new LocalStore(root);
+	await store.save(
+		"drafts",
+		message("A draft", "Wed, 30 Sep 2026 10:00:00 +0000"),
+	);
+	await store.save(
+		"sent",
+		message("Sent one", "Wed, 30 Sep 2026 11:00:00 +0000"),
+	);
+	const folders = await store.folders();
+	const drafts = folders.find((f) => f.role === "drafts")!;
+	const sent = folders.find((f) => f.role === "sent")!;
+	expect((await store.list(drafts)).map((s) => [s.subject, s.draft])).toEqual([
+		["A draft", true],
+	]);
+	expect((await store.list(sent)).map((s) => s.draft)).toEqual([false]);
+});

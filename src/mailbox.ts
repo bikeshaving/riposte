@@ -80,6 +80,7 @@ export class LocalStore implements Store {
 					subject: email.subject ?? "",
 					date: date && !Number.isNaN(date.getTime()) ? date : null,
 					seen: isSeen(file),
+					draft: hasFlag(file, "D"),
 				};
 			}),
 		);
@@ -145,7 +146,9 @@ export class LocalStore implements Store {
 		raw: Uint8Array,
 		messageId?: string,
 	): Promise<string> {
-		const saved = await this.saveTo(FOLDER_NAMES[role], raw);
+		const saved = await this.saveTo(FOLDER_NAMES[role], raw, {
+			draft: role === "drafts",
+		});
 		if (messageId) {
 			for (const file of await messageFiles(
 				join(this.root, FOLDER_NAMES[role]),
@@ -172,7 +175,7 @@ export class LocalStore implements Store {
 	async saveTo(
 		folderName: string,
 		raw: Uint8Array,
-		{seen = true}: {seen?: boolean} = {},
+		{seen = true, draft = false}: {seen?: boolean; draft?: boolean} = {},
 	): Promise<string> {
 		const path = join(this.root, folderName);
 		for (const sub of ["cur", "new", "tmp"]) {
@@ -181,8 +184,9 @@ export class LocalStore implements Store {
 
 		const unique = `${Date.now()}.${randomUUID()}.${hostname()}`;
 		const temporary = join(path, "tmp", unique);
-		const final = seen
-			? join(path, "cur", `${unique}:2,S`)
+		const flags = `${draft ? "D" : ""}${seen ? "S" : ""}`;
+		const final = flags
+			? join(path, "cur", `${unique}:2,${flags}`)
 			: join(path, "new", unique);
 		await writeFile(temporary, raw);
 		await rename(temporary, final);
@@ -232,6 +236,11 @@ function roleOf(name: string): Role | undefined {
 
 function isMaildirFile(file: string): boolean {
 	return /[\\/](cur|new)[\\/][^\\/]+$/.test(file);
+}
+
+function hasFlag(file: string, flag: string): boolean {
+	const info = basename(file).split(":")[1] ?? "";
+	return isMaildirFile(file) && info.startsWith("2,") && info.includes(flag);
 }
 
 function isSeen(file: string): boolean {

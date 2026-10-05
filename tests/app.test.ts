@@ -243,6 +243,7 @@ test("a draft reopens in the composer and saving it keeps one copy", async () =>
 	await until(() =>
 		document.querySelector(".titlebar .where").textContent === "Drafts");
 	await until(() => rows().length === 1);
+	expect(document.querySelector(".row .draft").textContent).toBe("Draft ");
 	await press("\r");
 	await until(() => document.querySelector(".compose"));
 	const inputs = [...document.querySelectorAll(".field input")];
