@@ -23,7 +23,16 @@ test("Ada's demo files her mail, spam and replies in the right folders", async (
 	};
 	expect(await count("inbox")).toBeGreaterThan(50);
 	expect(await count("junk")).toBe(5);
-	expect(await count("sent")).toBe(3);
+	expect(await count("sent")).toBeGreaterThan(10);
+	const inbox = folders.find((f) => f.role === "inbox")!;
+	const sent = folders.find((f) => f.role === "sent")!;
+	const replies = await store.list(sent);
+	const raw = new TextDecoder().decode(await store.read(replies[0].id));
+	expect(raw).toMatch(/^References: <[^>]+>/m);
+	const answered = (await store.list(inbox)).find((m) =>
+		m.subject === "Does the engine originate nothing?",
+	);
+	expect(answered?.seen).toBe(true);
 });
 
 test("Ada's demo can be set in 1843", async () => {

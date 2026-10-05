@@ -24,6 +24,7 @@ const ADA = "Ada Lovelace <ada@lace.love>";
 const ADA_SETS = [
 	"correspondence.json",
 	"engine.json",
+	"threads.json",
 	"wild.json",
 	"international.json",
 ];
@@ -117,6 +118,22 @@ export async function writeDemo(
 	const senders = new Map(
 		messages.filter((m) => m.messageId).map((m) => [m.messageId, m.from]),
 	);
+	const parents = new Map(
+		messages.filter((m) => m.messageId).map((m) => [m.messageId, m.inReplyTo]),
+	);
+	const answered = new Set(
+		messages
+			.filter((m) => ada && m.from.includes("ada@lace.love"))
+			.map((m) => m.inReplyTo),
+	);
+	const referencesOf = (id: string | undefined): string[] => {
+		const chain: string[] = [];
+		for (let at = id; at && !chain.includes(at); at = parents.get(at)) {
+			chain.unshift(at);
+		}
+
+		return chain;
+	};
 	for (const message of messages) {
 		const html = message.fixture
 			? await readFile(new URL(message.fixture, FIXTURES), "utf8")
@@ -131,11 +148,14 @@ export async function writeDemo(
 			date: new Date(now - message.hoursAgo * 3600_000),
 			messageId: message.messageId,
 			inReplyTo: message.inReplyTo,
+			references: referencesOf(message.inReplyTo),
 			text: message.markdown ?? message.text,
 			html,
 		}).compile().build();
 		const folder = message.folder === "spam" ? "Junk" : fromAda ? "Sent" : ".";
-		await store.saveTo(folder, raw, {seen: message.seen || fromAda});
+		await store.saveTo(folder, raw, {
+			seen: message.seen || fromAda || answered.has(message.messageId),
+		});
 	}
 
 	const eml = new URL("eml/", FIXTURES);
