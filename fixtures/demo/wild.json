@@ -302,5 +302,13 @@
 		"seen": false,
 		"fixture": "wild/cloudvault-veiled-address-used.html",
 		"folder": "inbox"
+	},
+	{
+		"from": "Job Alerts from Google <notify-noreply@google.example>",
+		"subject": "10 new jobs for \"scientific translator\"",
+		"hoursAgo": 2,
+		"seen": false,
+		"fixture": "wild/scientific-translator-job-alerts.html",
+		"folder": "inbox"
 	}
 ]
