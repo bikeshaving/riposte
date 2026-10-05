@@ -65,6 +65,8 @@ riposte now uses.
 | 55. A scroll container that has been scrolled (by scrollBy, or by focus scrolling a link into view) is never freed after removal, so every long email scrolled through stays in memory (`scratch/leak8.ts`) | Fixed on `maintenance-11` (removed boxes leave the scrolled set and the scrollend wait) |
 | 56. Typing one character runs 4 full layouts in a bare contenteditable (7 in the composer), so the cost per key grows with the editor: 4 ms at 100 lines, 45 ms at 20,000 (`scratch/edit-cost.ts`) | Reported |
 | 57. One `:has()` rule anywhere (even in an email that has been closed) makes typing in the composer 8–9× slower, so after reading a Substack newsletter replies stay slow until restart (`scratch/composer-replay.ts crank emailcss`) | Fixed on `maintenance-11` (:has() changes restyle only possible anchors, and removed roots turn it off) |
+| 58. Adding one line element to an editable box re-lays out every line: 96 ms per key at 2,000 lines against 10 for typing, so Enter and the first key in a reply cost 130–340 ms (`scratch/edit-cost.ts 2000 newline`) | Reported |
+| 59. The focus fix-up run on every frame (`dropUnfocusableFocus`) costs about 3 ms per keystroke in the composer | Reported |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
