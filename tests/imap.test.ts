@@ -368,6 +368,48 @@ test("a dropped connection reconnects and keeps watching for new mail", async ()
 	}
 });
 
+test("after a drop, a watched folder reconnects by itself and notices new mail", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const [inbox] = await store.folders();
+		await store.list(inbox);
+		let changes = 0;
+		const stop = store.watch(inbox, () => changes++);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		server.drop();
+		for (let i = 0; i < 300 && !store.client; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		expect(store.client).not.toBe(null);
+		changes = 0;
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		const other = new ImapFlow({
+			host: "127.0.0.1",
+			port: server.port,
+			secure: false,
+			auth: {user: "testuser", pass: "testpass"},
+			logger: false,
+		});
+		await other.connect();
+		await other.append(
+			"INBOX",
+			raw("While away", "Wed, 30 Sep 2026 12:00:00 +0000"),
+		);
+		await other.logout();
+		for (let i = 0; i < 300 && !changes; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		expect(changes).toBeGreaterThan(0);
+		stop();
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
 test("a read that stalls gives up, drops the connection and says so", async () => {
 	const store = storeFor(1);
 	store.readTimeout = 50;

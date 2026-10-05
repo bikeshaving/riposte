@@ -32,6 +32,8 @@ const SPECIAL_USE: Record<string, Role> = {
 
 const PAGE = 200;
 
+const RETRY_DELAYS = [1000, 2000, 5000, 15000, 30000, 60000];
+
 export class IMAPStore implements Store {
 	config: IMAPConfig;
 	client: ImapFlow | null;
@@ -42,6 +44,8 @@ export class IMAPStore implements Store {
 	listeners: Set<{path: string; onchange(): unknown}>;
 	readTimeout: number;
 	closed: boolean;
+	retry: ReturnType<typeof setTimeout> | undefined;
+	retries: number;
 
 	constructor(
 		config: IMAPConfig,
@@ -56,6 +60,8 @@ export class IMAPStore implements Store {
 		this.listeners = new Set();
 		this.readTimeout = 15_000;
 		this.closed = false;
+		this.retry = undefined;
+		this.retries = 0;
 	}
 
 	get name(): string {
@@ -121,7 +127,26 @@ export class IMAPStore implements Store {
 		if (this.client === client) {
 			this.client = null;
 			this.connecting = null;
+			this.reconnectLater();
 		}
+	}
+
+	reconnectLater(): void {
+		if (this.closed || this.retry || !this.listeners.size) {
+			return;
+		}
+
+		const delay = RETRY_DELAYS[Math.min(this.retries, RETRY_DELAYS.length - 1)];
+		this.retries++;
+		this.retry = setTimeout(() => {
+			this.retry = undefined;
+			void this.connect().then(() => {
+				this.retries = 0;
+				for (const listener of this.listeners) {
+					listener.onchange();
+				}
+			}, () => this.reconnectLater());
+		}, delay);
 	}
 
 	async folders(): Promise<Folder[]> {
@@ -516,6 +541,8 @@ export class IMAPStore implements Store {
 
 	async close(): Promise<void> {
 		this.closed = true;
+		clearTimeout(this.retry);
+		this.retry = undefined;
 		const opening = this.opening;
 		this.opening = null;
 		const cache = opening ? await opening.catch(() => null) : null;
