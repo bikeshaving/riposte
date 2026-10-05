@@ -23,7 +23,20 @@ test("Ada's demo files her mail, spam and replies in the right folders", async (
 	};
 	expect(await count("inbox")).toBeGreaterThan(50);
 	expect(await count("junk")).toBe(5);
-	expect(await count("sent")).toBe(2);
+	expect(await count("sent")).toBe(3);
+});
+
+test("Ada's demo can be set in 1843", async () => {
+	const store = new LocalStore(await mkdtemp(join(tmpdir(), "riposte-ada-")));
+	await writeDemo(store, Date.parse("2026-10-05T12:00:00Z"), {
+		ada: true,
+		year: 1843,
+	});
+	for (const folder of await store.folders()) {
+		for (const message of await store.list(folder)) {
+			expect(message.date!.getFullYear()).toBeLessThanOrEqual(1843);
+		}
+	}
 });
 
 test("the wild emails load nothing remote and name nobody real", async () => {

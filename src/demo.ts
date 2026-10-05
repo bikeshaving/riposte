@@ -21,7 +21,12 @@ interface DemoMessage {
 }
 
 const ADA = "Ada Lovelace <ada@example.com>";
-const ADA_SETS = ["correspondence.json", "wild.json", "international.json"];
+const ADA_SETS = [
+	"correspondence.json",
+	"engine.json",
+	"wild.json",
+	"international.json",
+];
 
 const MESSAGES: DemoMessage[] = [
 	{
@@ -99,8 +104,15 @@ Grace
 export async function writeDemo(
 	store: LocalStore,
 	now = Date.now(),
-	{ada = false}: {ada?: boolean} = {},
+	{ada = false, year}: {ada?: boolean; year?: number} = {},
 ): Promise<void> {
+	const shift = year === undefined ? 0 : year - new Date(now).getFullYear();
+	if (shift) {
+		const date = new Date(now);
+		date.setFullYear(year!);
+		now = date.getTime();
+	}
+
 	const messages = ada ? await adaMessages() : MESSAGES;
 	const senders = new Map(
 		messages.filter((m) => m.messageId).map((m) => [m.messageId, m.from]),
@@ -129,9 +141,20 @@ export async function writeDemo(
 	const eml = new URL("eml/", FIXTURES);
 	for (const name of (await readdir(eml)).sort()) {
 		if (name.endsWith(".eml")) {
-			await store.saveTo(".", await readFile(new URL(name, eml)));
+			const raw = await readFile(new URL(name, eml));
+			await store.saveTo(".", shift ? shiftDate(raw, shift) : raw);
 		}
 	}
+}
+
+function shiftDate(raw: Uint8Array, years: number): Uint8Array {
+	const text = Buffer.from(raw)
+		.toString("latin1")
+		.replace(
+			/^(Date:[^\n]*?\b)(\d{4})\b/m,
+			(_, head: string, year: string) => head + (Number(year) + years),
+		);
+	return Buffer.from(text, "latin1");
 }
 
 async function adaMessages(): Promise<DemoMessage[]> {

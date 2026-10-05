@@ -17,7 +17,7 @@
 	},
 	{
 		"from": "Cloudflare <noreply@notify.cloudflare.example>",
-		"subject": "Invoice IN-18150042: £5.00 due October 2, 2026",
+		"subject": "Invoice IN-18150042: £5.00 due October 2, 1843",
 		"hoursAgo": 52,
 		"seen": true,
 		"fixture": "wild/loom-and-rack-invoice.html",

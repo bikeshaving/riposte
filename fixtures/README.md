@@ -23,7 +23,7 @@ removed and each `{{variable_name}}` became `Variable Name`.
 
 ## Ada's demo (`wild/`, `demo/`)
 
-`riposte --demo` opens Ada Lovelace's inbox in the present day. Its emails
+`riposte --demo` opens Ada Lovelace's present-day inbox, dated 1843. Its emails
 come in four kinds:
 
 - **Rewritten real-world mail** (`wild/*.html` without a prefix, plus the
