@@ -286,5 +286,21 @@
 		"seen": false,
 		"fixture": "wild/spam-engine-account-verify.html",
 		"folder": "spam"
+	},
+	{
+		"from": "Countess Cash <cash@countessbank.example>",
+		"subject": "Changes to the Countess Cash Terms and Conditions",
+		"hoursAgo": 30,
+		"seen": false,
+		"fixture": "wild/countess-cash-terms-update.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Cloudvault <noreply@cloudvault.example>",
+		"subject": "Veiled Address was used with punchcardpuzzles.example",
+		"hoursAgo": 6,
+		"seen": false,
+		"fixture": "wild/cloudvault-veiled-address-used.html",
+		"folder": "inbox"
 	}
 ]
