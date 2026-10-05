@@ -320,8 +320,14 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 	this.cleanup(() =>
 		document.removeEventListener("selectionchange", markCursorLine),
 	);
+	let region = undefined as QuoteRegion | null | undefined;
 	for (props of this) {
 		this.after(markCursorLine);
+		const lines = linesOf(props.state.value, props.state.keyer);
+		if (region === undefined) {
+			region = findQuote(lines);
+		}
+
 		yield (
 			<Editable state={props.state}>
 				<div
@@ -331,11 +337,9 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 					ref={attachText}
 				>
 					{foldQuote(
-						linesOf(props.state.value, props.state.keyer),
-						renderMarkdownLines(
-							linesOf(props.state.value, props.state.keyer),
-							drawn,
-						),
+						lines,
+						renderMarkdownLines(lines, drawn),
+						region,
 						props.quoteOpen,
 						props.ontogglequote,
 					)}
@@ -345,12 +349,12 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 	}
 }
 
-function foldQuote(
-	lines: Line[],
-	elements: Element[],
-	open: boolean,
-	ontoggle: () => unknown,
-): Element[] {
+interface QuoteRegion {
+	start: unknown;
+	end: unknown;
+}
+
+function findQuote(lines: Line[]): QuoteRegion | null {
 	const start = lines.findIndex(
 		({text}, i) =>
 			/^On .+ wrote:$/.test(text) &&
@@ -359,10 +363,31 @@ function foldQuote(
 				.every((line) => !line.text || line.text.startsWith(">")),
 	);
 	if (start < 0 || start === lines.length - 1) {
+		return null;
+	}
+
+	return {start: lines[start].key, end: lines[lines.length - 1].key};
+}
+
+function foldQuote(
+	lines: Line[],
+	elements: Element[],
+	region: QuoteRegion | null,
+	open: boolean,
+	ontoggle: () => unknown,
+): Element[] {
+	const start = region ? lines.findIndex(({key}) => key === region.start) : -1;
+	if (start < 0) {
 		return elements;
 	}
 
-	const quoted = lines.length - start - 1;
+	const found = lines.findIndex(({key}) => key === region!.end);
+	const stop = found >= start ? found : lines.length - 1;
+	if (stop === start) {
+		return elements;
+	}
+
+	const quoted = stop - start;
 	const who =
 		lines[start].text
 			.replace(/^.*, ([^,]+) wrote:$/, "$1").replace(/\s*<[^>]*>$/, "") ||
@@ -384,8 +409,9 @@ function foldQuote(
 					quoted === 1 ? "line" : "lines"
 				} · Ctrl+O to ${open ? "fold" : "show"}`}
 			</summary>
-			{elements.slice(start)}
+			{elements.slice(start, stop + 1)}
 		</details>,
+		...elements.slice(stop + 1),
 	];
 }
 

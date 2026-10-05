@@ -239,6 +239,23 @@ test("a reply folds the quote, keeps it in the text, and shows the draft in the 
 	expect(document.querySelector(".fields").className).toBe("fields collapsed");
 });
 
+test("Enter inside the opened quote keeps the quote folded together", async () => {
+	await press("\x0f");
+	const area = document.querySelector("content-area");
+	const at = area.value.indexOf("> Hi,") + "> Hi,".length;
+	area.setSelectionRange(at, at);
+	await press("\r");
+	await press("My answer");
+	const fold = document.querySelector(".quote-fold");
+	expect(fold).not.toBe(null);
+	expect(fold.querySelectorAll(":scope > div").length).toBe(16);
+	expect(fold.textContent).toContain("My answer");
+	expect(area.value).toContain("> Hi,\nMy answer\n");
+	await press("\x1a\x1a");
+	await until(() => !area.value.includes("My answer"));
+	await press("\x0f");
+});
+
 test("Ctrl+Z undoes and Ctrl+Y redoes in the editor", async () => {
 	await press("\x1a");
 	expect(

@@ -70,6 +70,7 @@ riposte now uses.
 | 60. The rows of a `<table style="display:block">` sit side by side instead of stacking (The Intercept's sections show as three columns) (`scratch/blocktable.ts`) | Fixed on `maintenance-11` (stray row groups get the anonymous table of §17.2.1 rule 3) |
 | 61. Text line height is rounded from pixels against the cell height, so 20px text at line-height 1.5 is double-spaced at 15px cells and single at 16px. Proposed: rows = max(1, floor(line-height / font-size)) | Fixed on `maintenance-11` (rows = max(1, floor(line-height / font-size)), approved by the user) |
 | 62. Opening a `<details>` below the caret in an editable box scrolls the box though the caret stays in view (the composer's Ctrl+O on short screens) (`scratch/details-scroll.ts`) | Reported |
+| 63. In an editable box, the arrow keys stop on a `<details>` around a non-editable `<summary>` and then skip the next line, so moving into the composer's folded quote with the arrows misbehaves (`scratch/summary-caret.ts`) | Reported |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
 
 Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
