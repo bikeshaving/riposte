@@ -31,9 +31,22 @@ export interface Line {
 	key: unknown;
 }
 
-export function renderMarkdownLines(lines: Line[]): Element[] {
+export function renderMarkdownLines(
+	lines: Line[],
+	drawn?: Map<unknown, string>,
+): Element[] {
 	let fenced = false;
-	return lines.map(({text, key}) => {
+	const seen = drawn && new Map<unknown, string>();
+	const elements = lines.map(({text, key}) => {
+		const shape = `${fenced} ${text}`;
+		if (seen) {
+			seen.set(key, shape);
+		}
+
+		if (drawn && drawn.get(key) === shape && !/^(```|~~~)/.test(text)) {
+			return (<div key={key} copy={true} />);
+		}
+
 		if (/^(```|~~~)/.test(text)) {
 			fenced = !fenced;
 			return (<div key={key} class="fence">{text}</div>);
@@ -53,6 +66,14 @@ export function renderMarkdownLines(lines: Line[]): Element[] {
 
 		return renderLine(text, key);
 	});
+	if (drawn && seen) {
+		drawn.clear();
+		for (const [key, shape] of seen) {
+			drawn.set(key, shape);
+		}
+	}
+
+	return elements;
 }
 
 function renderLine(text: string, key: unknown): Element {

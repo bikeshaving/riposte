@@ -207,6 +207,8 @@ interface BodyProps {
 function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 	const Editable = editable!.CrankEditable;
 	let text: HTMLElement | null = null;
+	let marked: HTMLElement | null = null;
+	const drawn = new Map<unknown, string>();
 	const markCursorLine = () => {
 		if (!text) {
 			return;
@@ -221,9 +223,14 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 			}
 		}
 
-		for (const child of Array.from(text.children)) {
-			child.classList.toggle("cursor", child === line);
+		if (marked && marked !== line) {
+			marked.classList.remove("cursor");
 		}
+
+		marked = line instanceof text.ownerDocument.defaultView!.Element
+			? line as HTMLElement
+			: null;
+		marked?.classList.add("cursor");
 	};
 
 	const attachText = (el: HTMLElement) => {
@@ -249,7 +256,10 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 					spellcheck="false"
 					ref={attachText}
 				>
-					{renderMarkdownLines(linesOf(props.state.value, props.state.keyer))}
+					{renderMarkdownLines(
+						linesOf(props.state.value, props.state.keyer),
+						drawn,
+					)}
 				</div>
 			</Editable>
 		);
