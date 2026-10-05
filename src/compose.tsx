@@ -327,7 +327,9 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 		marked = line instanceof text.ownerDocument.defaultView!.Element
 			? line as HTMLElement
 			: null;
-		marked?.classList.add("cursor");
+		if (marked && !marked.classList.contains("cursor")) {
+			marked.classList.add("cursor");
+		}
 	};
 
 	const attachText = (el: HTMLElement) => {
