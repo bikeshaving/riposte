@@ -31,45 +31,49 @@ export interface Line {
 	key: unknown;
 }
 
+export interface Drawn {
+	text: string;
+	fenced: boolean;
+	element: Element;
+}
+
 export function renderMarkdownLines(
 	lines: Line[],
-	drawn?: Map<unknown, string>,
+	drawn?: Map<unknown, Drawn>,
 ): Element[] {
 	let fenced = false;
-	const seen = drawn && new Map<unknown, string>();
+	const seen = drawn && new Map<unknown, Drawn>();
 	const elements = lines.map(({text, key}) => {
-		const shape = `${fenced} ${text}`;
-		if (seen) {
-			seen.set(key, shape);
-		}
-
-		if (drawn && drawn.get(key) === shape && !/^(```|~~~)/.test(text)) {
-			return (<div key={key} copy={true} />);
-		}
-
-		if (/^(```|~~~)/.test(text)) {
-			fenced = !fenced;
-			return (<div key={key} class="fence">{text}</div>);
-		}
-
-		if (fenced) {
-			return (<div key={key} class="fence">{text || (<br />)}</div>);
-		}
-
-		if (!text) {
-			return (
+		const fence = text.startsWith("```") || text.startsWith("~~~");
+		const previous = drawn && drawn.get(key);
+		let element: Element;
+		if (previous && previous.text === text && previous.fenced === fenced) {
+			element = previous.element;
+		} else if (fence) {
+			element = (<div key={key} class="fence">{text}</div>);
+		} else if (fenced) {
+			element = (<div key={key} class="fence">{text || (<br />)}</div>);
+		} else if (!text) {
+			element = (
 				<div key={key}>
 					<br />
 				</div>
 			);
+		} else {
+			element = renderLine(text, key);
 		}
 
-		return renderLine(text, key);
+		seen?.set(key, {text, fenced, element});
+		if (fence) {
+			fenced = !fenced;
+		}
+
+		return element;
 	});
 	if (drawn && seen) {
 		drawn.clear();
-		for (const [key, shape] of seen) {
-			drawn.set(key, shape);
+		for (const [key, entry] of seen) {
+			drawn.set(key, entry);
 		}
 	}
 

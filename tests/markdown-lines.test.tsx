@@ -74,3 +74,32 @@ test("each quote level gets its own bar", () => {
 		">",
 	]);
 });
+
+test("cached lines are reused, and a new fence re-renders the lines below it", () => {
+	const drawn = new Map();
+	const first = renderMarkdownLines([
+		{text: "plain", key: 1},
+		{text: "**bold**", key: 2},
+	], drawn);
+	const again = renderMarkdownLines([
+		{text: "plain", key: 1},
+		{text: "**bold**", key: 2},
+	], drawn);
+	expect(again[0]).toBe(first[0]);
+	expect(again[1]).toBe(first[1]);
+	const fenced = renderMarkdownLines([
+		{text: "```", key: 3},
+		{text: "plain", key: 1},
+		{text: "**bold**", key: 2},
+	], drawn);
+	expect(fenced[1]).not.toBe(first[0]);
+	expect(fenced[2].props.class).toBe("fence");
+	const edited = renderMarkdownLines([
+		{text: "```", key: 3},
+		{text: "plainer", key: 1},
+		{text: "**bold**", key: 2},
+	], drawn);
+	expect(edited[0]).toBe(fenced[0]);
+	expect(edited[1]).not.toBe(fenced[1]);
+	expect(edited[2]).toBe(fenced[2]);
+});

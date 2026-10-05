@@ -4,6 +4,7 @@ import type {Keyer} from "@b9g/revise/keyer.js";
 
 import {keyName} from "./keys.ts";
 import {
+	type Drawn,
 	type Line,
 	MARKDOWN_LINES_STYLE,
 	renderMarkdownLines,
@@ -208,7 +209,7 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 	const Editable = editable!.CrankEditable;
 	let text: HTMLElement | null = null;
 	let marked: HTMLElement | null = null;
-	const drawn = new Map<unknown, string>();
+	const drawn = new Map<unknown, Drawn>();
 	const markCursorLine = () => {
 		if (!text) {
 			return;
