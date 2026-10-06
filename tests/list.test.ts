@@ -50,6 +50,7 @@ test("the list scrolls to keep the selection in view", async () => {
 	const list = () => document.querySelector(".list");
 	const selected = () =>
 		document.querySelector(".row.selected .subject").textContent;
+	const first = () => document.querySelector(".row .subject").textContent;
 	const inView = () => {
 		const outer = list().getBoundingClientRect();
 		const row = document.querySelector(".row.selected").getBoundingClientRect();
@@ -63,30 +64,31 @@ test("the list scrolls to keep the selection in view", async () => {
 		expect(!!check()).toBe(true);
 	};
 	try {
-		await until(() => document.querySelectorAll(".row").length === 60);
+		await until(() => document.querySelectorAll(".row").length > 0);
+		expect(document.querySelectorAll(".row").length).toBeLessThan(10);
 		expect(list().getBoundingClientRect().height).toBeLessThan(
 			10 * CELL.height,
 		);
 		await press("20j");
 		expect(selected()).toBe("Message 20");
 		await until(inView);
-		expect(list().scrollTop).toBeGreaterThan(0);
+		expect(first()).not.toBe("Message 0");
 		await press("\x1b[F");
 		expect(selected()).toBe("Message 59");
 		await until(inView);
 		await press("\x1b[H");
 		expect(selected()).toBe("Message 0");
-		await until(() => list().scrollTop === 0);
+		expect(first()).toBe("Message 0");
 		await press("\x05");
-		expect(list().scrollTop).toBe(CELL.height);
+		expect(first()).toBe("Message 1");
 		expect(selected()).toBe("Message 1");
 		await press("2\x05");
-		expect(list().scrollTop).toBe(3 * CELL.height);
+		expect(first()).toBe("Message 3");
 		expect(selected()).toBe("Message 3");
 		await press("j");
 		expect(selected()).toBe("Message 4");
 		await press("\x19");
-		expect(list().scrollTop).toBe(2 * CELL.height);
+		expect(first()).toBe("Message 2");
 		expect(selected()).toBe("Message 4");
 		await press("\x04");
 		expect(selected()).toBe("Message 8");
@@ -115,7 +117,7 @@ test("clicking a row selects it and a double click opens it", async () => {
 		expect(!!check()).toBe(true);
 	};
 	try {
-		await until(() => document.querySelectorAll(".row").length === 60);
+		await until(() => document.querySelectorAll(".row").length > 3);
 		const row = () => document.querySelectorAll(".row")[3];
 		await click(terminal, session.term, row());
 		expect(selected()).toBe("Message 3");
