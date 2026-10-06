@@ -60,7 +60,7 @@ export const APP_STYLE = `
 	.side .item.cursor { background-color: #303030; color: #ffffff; }
 	.side .heading { padding: 0 1ch; color: #6c6c6c; }
 	.view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-	.list { flex: 1; min-height: 0; overflow: hidden; }
+	.list { flex: 1; min-height: 0; overflow: auto; }
 	.row { display: flex; padding: 0 1ch; white-space: nowrap; }
 	.row.unread { font-weight: bold; }
 	.row.selected { background-color: #d0d0d0; color: #000000; }
@@ -166,6 +166,8 @@ export interface AppProps {
 	onquit(): unknown;
 }
 
+const CHUNK = 64;
+
 export function *App(
 	this: Context<AppProps>,
 	props: AppProps,
@@ -241,33 +243,29 @@ export function *App(
 		}
 	};
 
-	let top = 0;
-	let height = 0;
-	let listElement: HTMLElement | null = null;
 	const scrollList = (by: number) => {
-		const shown = height || rows();
-		top = Math.max(0, Math.min(top + by, visible().length - shown));
-		move(Math.max(top, Math.min(top + shown - 1, selected)));
-	};
-
-	const measureList = () => {
-		if (!listElement || !listElement.isConnected) {
+		const list = document.querySelector<HTMLElement>(".list");
+		if (!list) {
 			return;
 		}
 
 		line ||= lineHeight(document.body);
-		const next = Math.max(1, Math.floor(listElement.clientHeight / line));
-		if (next !== height) {
-			refresh(() => height = next);
-		}
+		list.scrollBy(0, by * line);
+		const first = Math.ceil(list.scrollTop / line);
+		const last = Math.floor((list.scrollTop + list.clientHeight) / line) - 1;
+		move(Math.max(first, Math.min(last, selected)));
 	};
 
-	const onlistwheel = (ev: Event) => {
-		const delta = (ev as WheelEvent).deltaY;
-		if (delta) {
-			ev.preventDefault();
-			refresh(() => scrollList(delta > 0 ? 3 : -3));
+	let shown = "";
+	const revealSelected = () => {
+		const key = `${folder} ${filter} ${selected}`;
+		if (view !== "list" || key === shown) {
+			return;
 		}
+
+		shown = key;
+		document.querySelector(".list > .row.selected")
+			?.scrollIntoView({block: "nearest"});
 	};
 
 	const say = (text: string) => refresh(() => notice = text);
@@ -876,9 +874,8 @@ export function *App(
 	const rowAt = (ev: Event) => {
 		const row = (ev.target as HTMLElement).closest(".row");
 		return row
-			? top +
-				Array.from(row.parentElement!.querySelectorAll(":scope > .row"))
-					.indexOf(row)
+			? Array.from(row.parentElement!.querySelectorAll(":scope > .row"))
+				.indexOf(row)
 			: -1;
 	};
 
@@ -1238,21 +1235,23 @@ export function *App(
 		item?.scrollIntoView({block: "nearest"});
 	};
 
+	let drawn = new Map<string, string>();
+	let drawnList: Summary[] = [];
 	for (props of this) {
-		const list = visible();
-		const shown = height || rows();
-		top = Math.max(0, Math.min(top, list.length - shown));
-		if (selected < top) {
-			top = selected;
-		} else if (selected >= top + shown) {
-			top = selected - shown + 1;
+		if (view !== "list") {
+			drawn = new Map();
+			shown = "";
 		}
 
-		top = Math.max(0, top);
+		const list = visible();
+		if (list !== drawnList) {
+			drawn = new Map();
+			drawnList = list;
+		}
 		const unread = summaries.filter((summary) => !summary.seen).length;
 		this.after(revealCursor);
 		this.after(prefetch);
-		this.after(measureList);
+		this.after(revealSelected);
 		if (prompt) {
 			this.after(
 				() => document.querySelector<HTMLElement>(".prompt input")?.focus(),
@@ -1330,8 +1329,6 @@ export function *App(
 									onmousedown={onlistmousedown}
 									onclick={onlistclick}
 									ondblclick={onlistdblclick}
-									onwheel={onlistwheel}
-									ref={(el: HTMLElement) => listElement = el}
 								>
 									{loading && !list.length && (
 										<div class="empty">Loading…</div>
@@ -1345,13 +1342,23 @@ export function *App(
 												: "No messages."}
 										</div>
 									)}
-									{list.slice(top, top + shown).map((summary, i) => (
-										<Row
-											key={summary.id}
-											summary={summary}
-											selected={top + i === selected}
-										/>
-									))}
+									{chunksOf(list).map((rows, n) => {
+										const start = n * CHUNK;
+										const at = selected - start;
+										const shape = rows
+											.map((summary, i) =>
+												`${summary.id}${summary.seen ? "" : "*"}${summary.draft ? "d" : ""}${
+													i === at ? "<" : ""
+												}`,
+											)
+											.join(" ");
+										const key = rows[0].id;
+										const same = drawn.get(key) === shape;
+										drawn.set(key, shape);
+										return (
+											<Rows key={key} copy={same} rows={rows} selected={at} />
+										);
+									})}
 								</div>
 								<div class="list-status">
 									<span class="notice">{notice}</span>
@@ -1416,6 +1423,25 @@ export function *App(
 			</div>
 		);
 	}
+}
+
+function chunksOf(list: Summary[]): Summary[][] {
+	const chunks: Summary[][] = [];
+	for (let start = 0; start < list.length; start += CHUNK) {
+		chunks.push(list.slice(start, start + CHUNK));
+	}
+
+	return chunks;
+}
+
+function Rows({rows, selected}: {rows: Summary[]; selected: number}): Element {
+	return (
+		<>
+			{rows.map((summary, i) => (
+				<Row key={summary.id} summary={summary} selected={i === selected} />
+			))}
+		</>
+	);
 }
 
 function Row(
