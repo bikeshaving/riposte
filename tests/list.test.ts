@@ -193,3 +193,78 @@ test("half pages down and back up keep the selection in view", async () => {
 		await session.term.dispose();
 	}
 });
+
+test("a reload that finishes late keeps moves made while it loaded", async () => {
+	let release = () => {};
+	let slow = false;
+	const delayed: Store = {
+		...store,
+		list: async () => {
+			if (slow) {
+				await new Promise<void>((resolve) => release = resolve);
+			}
+
+			return summaries.map((summary) => ({...summary}));
+		},
+	};
+	const terminal = new FakeTerminal({cols: 60, rows: 10});
+	const session = await openApp(delayed, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const selected = () =>
+		document.querySelector(".row.selected .subject").textContent;
+	try {
+		for (let i = 0; i < 200 && !document.querySelector(".row"); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		slow = true;
+		await press("R");
+		await press("5j");
+		release();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		await press("");
+		expect(selected()).toBe("Message 5");
+	} finally {
+		await session.term.dispose();
+	}
+});
+
+test("coming back from a message leaves the list where it was", async () => {
+	const terminal = new FakeTerminal({cols: 60, rows: 10});
+	const session = await openApp(store, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const first = () => {
+		const list = document.querySelector(".list").getBoundingClientRect();
+		const rows = [...document.querySelectorAll(".row")];
+		return rows.find((row: any) =>
+			row.getBoundingClientRect().top >= list.top,
+		).querySelector(".subject").textContent;
+	};
+	try {
+		for (let i = 0; i < 200 && !document.querySelector(".row"); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		await press("20jkkk");
+		const before = first();
+		expect(before).not.toBe("Message 0");
+		await press("\r");
+		for (let i = 0; i < 200 && !document.querySelector(".pager"); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		await press("h");
+		await press("");
+		expect(first()).toBe(before);
+	} finally {
+		await session.term.dispose();
+	}
+});

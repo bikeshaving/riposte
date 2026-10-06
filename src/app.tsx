@@ -38,6 +38,14 @@ type Undo =
 	};
 
 const PAGE = 200;
+const MOVES = new Set([
+	"down",
+	"up",
+	"half-down",
+	"half-up",
+	"page-down",
+	"page-up",
+]);
 
 export const APP_STYLE = `
 	html, body { height: 100%; }
@@ -243,7 +251,14 @@ export function *App(
 		}
 	};
 
-	const scrollList = (by: number) => {
+	const keepInView = (list: HTMLElement) => {
+		line ||= lineHeight(document.body);
+		const first = Math.ceil(list.scrollTop / line);
+		const last = Math.floor((list.scrollTop + list.clientHeight) / line) - 1;
+		move(Math.max(first, Math.min(last, selected)));
+	};
+
+	const scrollList = (by: number, carry = false) => {
 		const list = document.querySelector<HTMLElement>(".list");
 		if (!list) {
 			return;
@@ -251,9 +266,11 @@ export function *App(
 
 		line ||= lineHeight(document.body);
 		list.scrollBy(0, by * line);
-		const first = Math.ceil(list.scrollTop / line);
-		const last = Math.floor((list.scrollTop + list.clientHeight) / line) - 1;
-		move(Math.max(first, Math.min(last, selected)));
+		if (carry) {
+			move(selected + by);
+		}
+
+		keepInView(list);
 	};
 
 	let shown = "";
@@ -299,7 +316,6 @@ export function *App(
 			return;
 		}
 
-		const current = visible()[selected];
 		const load = loads;
 		const next = await store.list(folders[folder], {limit});
 		if (load !== loads) {
@@ -308,6 +324,7 @@ export function *App(
 
 		void updateCount(folders[folder]);
 		refresh(() => {
+			const current = visible()[selected];
 			summaries = next;
 			more = next.length >= limit;
 			const index = current
@@ -965,6 +982,13 @@ export function *App(
 			return;
 		}
 
+		const list = MOVES.has(name)
+			? document.querySelector<HTMLElement>(".list")
+			: null;
+		if (list) {
+			keepInView(list);
+		}
+
 		const half = Math.max(1, Math.floor(rows() / 2));
 		switch (name) {
 			case "down":
@@ -974,10 +998,10 @@ export function *App(
 				move(selected - n);
 				break;
 			case "half-down":
-				move(selected + n * half);
+				scrollList(n * half, true);
 				break;
 			case "half-up":
-				move(selected - n * half);
+				scrollList(-n * half, true);
 				break;
 			case "scroll-down":
 			case "scroll-up":
@@ -1237,7 +1261,23 @@ export function *App(
 
 	let drawn = new Map<string, string>();
 	let drawnList: Summary[] = [];
+	let drawnView = view;
+	let listScroll = 0;
 	for (props of this) {
+		if (drawnView === "list" && view !== "list") {
+			const element = document.querySelector<HTMLElement>(".list");
+			listScroll = element ? element.scrollTop : 0;
+		} else if (view === "list" && drawnView !== "list") {
+			const scrollTop = listScroll;
+			this.after(() => {
+				const element = document.querySelector<HTMLElement>(".list");
+				if (element) {
+					element.scrollTop = scrollTop;
+				}
+			});
+		}
+
+		drawnView = view;
 		if (view !== "list") {
 			drawn = new Map();
 			shown = "";
