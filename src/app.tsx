@@ -166,6 +166,8 @@ export interface AppProps {
 	onquit(): unknown;
 }
 
+const CHUNK = 64;
+
 export function *App(
 	this: Context<AppProps>,
 	props: AppProps,
@@ -262,7 +264,7 @@ export function *App(
 		}
 
 		shown = key;
-		document.querySelector(".list .row.selected")
+		document.querySelector(".list > .row.selected")
 			?.scrollIntoView({block: "nearest"});
 	};
 
@@ -1225,19 +1227,27 @@ export function *App(
 		}
 	})().catch(fail);
 
+	let side: HTMLElement | null = null;
 	const revealCursor = () => {
-		document.querySelector(".side .cursor")
-			?.scrollIntoView({block: "nearest"});
+		const item = view === "list" && focus === "folders" && side
+			? side.querySelector(".cursor")
+			: null;
+		item?.scrollIntoView({block: "nearest"});
 	};
 
-	let drawn = new WeakMap<Summary, string>();
+	let drawn = new Map<string, string>();
+	let drawnList: Summary[] = [];
 	for (props of this) {
 		if (view !== "list") {
-			drawn = new WeakMap();
+			drawn = new Map();
 			shown = "";
 		}
 
 		const list = visible();
+		if (list !== drawnList) {
+			drawn = new Map();
+			drawnList = list;
+		}
 		const unread = summaries.filter((summary) => !summary.seen).length;
 		this.after(revealCursor);
 		this.after(prefetch);
@@ -1280,7 +1290,11 @@ export function *App(
 				</div>
 				<div class="main">
 					{view === "list" && focus === "folders" && (
-						<div class="side" onclick={onfolderclick}>
+						<div
+							class="side"
+							onclick={onfolderclick}
+							ref={(el: HTMLElement) => side = el}
+						>
 							{folders.map((f, i) => {
 								const classes = ["item"];
 								if (i === folder) {
@@ -1328,18 +1342,21 @@ export function *App(
 												: "No messages."}
 										</div>
 									)}
-									{list.map((summary, i) => {
-										const isSelected = i === selected;
-										const shape = `${isSelected} ${summary.seen}`;
-										const same = drawn.get(summary) === shape;
-										drawn.set(summary, shape);
+									{chunksOf(list).map((rows, n) => {
+										const start = n * CHUNK;
+										const at = selected - start;
+										const shape = rows
+											.map((summary, i) =>
+												`${summary.id}${summary.seen ? "" : "*"}${summary.draft ? "d" : ""}${
+													i === at ? "<" : ""
+												}`,
+											)
+											.join(" ");
+										const key = rows[0].id;
+										const same = drawn.get(key) === shape;
+										drawn.set(key, shape);
 										return (
-											<Row
-												key={summary.id}
-												copy={same}
-												summary={summary}
-												selected={isSelected}
-											/>
+											<Rows key={key} copy={same} rows={rows} selected={at} />
 										);
 									})}
 								</div>
@@ -1406,6 +1423,25 @@ export function *App(
 			</div>
 		);
 	}
+}
+
+function chunksOf(list: Summary[]): Summary[][] {
+	const chunks: Summary[][] = [];
+	for (let start = 0; start < list.length; start += CHUNK) {
+		chunks.push(list.slice(start, start + CHUNK));
+	}
+
+	return chunks;
+}
+
+function Rows({rows, selected}: {rows: Summary[]; selected: number}): Element {
+	return (
+		<>
+			{rows.map((summary, i) => (
+				<Row key={summary.id} summary={summary} selected={i === selected} />
+			))}
+		</>
+	);
 }
 
 function Row(

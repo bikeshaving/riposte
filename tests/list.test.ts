@@ -151,3 +151,45 @@ test("clicking a row selects it and a double click opens it", async () => {
 		await session.closed;
 	}
 });
+
+test("half pages down and back up keep the selection in view", async () => {
+	const terminal = new FakeTerminal({cols: 60, rows: 10});
+	const reloading: Store = {
+		...store,
+		list: async () => summaries.map((summary) => ({...summary})),
+	};
+	const session = await openApp(reloading, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	try {
+		for (let i = 0; i < 200 && !document.querySelector(".row"); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		const inView = () => {
+			const list = document.querySelector(".list").getBoundingClientRect();
+			const row = document.querySelector(".row.selected")
+				.getBoundingClientRect();
+			return row.top >= list.top && row.bottom <= list.bottom;
+		};
+		for (let i = 0; i < 6; i++) {
+			await press("\x04");
+			expect(inView()).toBe(true);
+		}
+
+		await press("R");
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		for (let i = 0; i < 6; i++) {
+			await press("\x15");
+			expect(inView()).toBe(true);
+		}
+
+		expect(document.querySelector(".row.selected .subject").textContent)
+			.toBe("Message 0");
+	} finally {
+		await session.term.dispose();
+	}
+});
