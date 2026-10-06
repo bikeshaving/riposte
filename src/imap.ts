@@ -31,6 +31,7 @@ const SPECIAL_USE: Record<string, Role> = {
 };
 
 const PAGE = 200;
+const SYNC_INTERVAL = 60_000;
 
 const RETRY_DELAYS = [1000, 2000, 5000, 15000, 30000, 60000];
 
@@ -46,6 +47,9 @@ export class IMAPStore implements Store {
 	closed: boolean;
 	retry: ReturnType<typeof setTimeout> | undefined;
 	retries: number;
+	synced: Map<string, number>;
+	syncing: Set<string>;
+	stale: Set<string>;
 
 	constructor(
 		config: IMAPConfig,
@@ -58,6 +62,9 @@ export class IMAPStore implements Store {
 		this.cachePath = cache;
 		this.opening = null;
 		this.listeners = new Set();
+		this.synced = new Map();
+		this.syncing = new Set();
+		this.stale = new Set();
 		this.readTimeout = 15_000;
 		this.closed = false;
 		this.retry = undefined;
@@ -93,6 +100,7 @@ export class IMAPStore implements Store {
 			client.on("error", () => undefined);
 			client.on("close", () => this.forget(client));
 			client.on("exists", (event: {path: string}) => {
+				this.stale.add(event.path);
 				for (const listener of this.listeners) {
 					if (listener.path === event.path) {
 						listener.onchange();
@@ -172,11 +180,18 @@ export class IMAPStore implements Store {
 		const cached = await cache.list(folder.path, limit);
 		const state = await cache.mailbox(folder.path);
 		if (state && (cached.length >= limit || state.complete)) {
-			void this.sync(folder, limit).then((changed) => {
-				if (changed) {
-					this.notify(folder);
-				}
-			}, () => undefined);
+			const last = this.synced.get(folder.path) ?? 0;
+			if (
+				!this.syncing.has(folder.path) &&
+				(this.stale.has(folder.path) || Date.now() - last > SYNC_INTERVAL)
+			) {
+				void this.sync(folder, limit).then((changed) => {
+					if (changed) {
+						this.notify(folder);
+					}
+				}, () => undefined);
+			}
+
 			return hideNotes(folder, cached);
 		}
 
@@ -185,6 +200,17 @@ export class IMAPStore implements Store {
 	}
 
 	async sync(folder: Folder, limit: number): Promise<boolean> {
+		this.syncing.add(folder.path);
+		this.stale.delete(folder.path);
+		try {
+			return await this.syncNow(folder, limit);
+		} finally {
+			this.syncing.delete(folder.path);
+			this.synced.set(folder.path, Date.now());
+		}
+	}
+
+	async syncNow(folder: Folder, limit: number): Promise<boolean> {
 		const cache = await this.cache();
 		if (!cache) {
 			return false;

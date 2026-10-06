@@ -486,3 +486,38 @@ test("Apple Notes hide everywhere except the Notes folder", async () => {
 	await rm(dir, {recursive: true, force: true});
 	await new Promise<void>((resolve) => server.close(() => resolve()));
 });
+
+test("listing again soon does not sync again until new mail arrives", async () => {
+	const server = await serve();
+	const dir = await mkdtemp(join(tmpdir(), "riposte-sync-"));
+	const store = new IMAPStore(
+		{
+			host: "127.0.0.1",
+			port: server.port,
+			secure: false,
+			user: "testuser",
+			passwordCommand: "printf testpass",
+		},
+		{cache: join(dir, "cache.db")},
+	);
+	let syncs = 0;
+	const sync = store.syncNow.bind(store);
+	store.syncNow = (...args) => {
+		syncs++;
+		return sync(...args);
+	};
+	try {
+		const [inbox] = await store.folders();
+		await store.list(inbox);
+		await store.list(inbox);
+		await store.list(inbox);
+		expect(syncs).toBe(1);
+		store.stale.add(inbox.path);
+		await store.list(inbox);
+		expect(syncs).toBe(2);
+	} finally {
+		await store.close();
+		await server.close();
+		await rm(dir, {recursive: true, force: true});
+	}
+});
