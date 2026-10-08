@@ -50,6 +50,7 @@ export class IMAPStore implements Store {
 	synced: Map<string, number>;
 	syncing: Set<string>;
 	stale: Set<string>;
+	counts: {connections: number; drops: number; syncs: number; reads: number};
 
 	constructor(
 		config: IMAPConfig,
@@ -65,6 +66,7 @@ export class IMAPStore implements Store {
 		this.synced = new Map();
 		this.syncing = new Set();
 		this.stale = new Set();
+		this.counts = {connections: 0, drops: 0, syncs: 0, reads: 0};
 		this.readTimeout = 15_000;
 		this.closed = false;
 		this.retry = undefined;
@@ -98,7 +100,10 @@ export class IMAPStore implements Store {
 				autoIdleDelay: 2000,
 			});
 			client.on("error", () => undefined);
-			client.on("close", () => this.forget(client));
+			client.on("close", () => {
+				this.counts.drops++;
+				this.forget(client);
+			});
 			client.on("exists", (event: {path: string}) => {
 				this.stale.add(event.path);
 				for (const listener of this.listeners) {
@@ -108,6 +113,7 @@ export class IMAPStore implements Store {
 				}
 			});
 			await client.connect();
+			this.counts.connections++;
 			if (this.closed) {
 				await client.logout().catch(() => client.close());
 				throw new Error("The mail connection is closed.");
@@ -200,6 +206,7 @@ export class IMAPStore implements Store {
 	}
 
 	async sync(folder: Folder, limit: number): Promise<boolean> {
+		this.counts.syncs++;
 		this.syncing.add(folder.path);
 		this.stale.delete(folder.path);
 		try {
@@ -389,6 +396,7 @@ export class IMAPStore implements Store {
 	}
 
 	async read(id: string): Promise<Uint8Array> {
+		this.counts.reads++;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const stalled = new Promise<never>((_, reject) => {
 			timer = setTimeout(() => {

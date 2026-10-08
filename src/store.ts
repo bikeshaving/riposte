@@ -24,6 +24,7 @@ export interface SearchResult {
 
 export interface Store {
 	readonly name: string;
+	readonly counts?: Record<string, number>;
 	folders(): Promise<Folder[]>;
 	list(folder: Folder, options?: {limit?: number}): Promise<Summary[]>;
 	read(id: string): Promise<Uint8Array>;

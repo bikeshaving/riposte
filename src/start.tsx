@@ -18,6 +18,7 @@ import {
 	ONBOARDING_STYLE,
 	type OnboardingProps,
 } from "./onboarding.tsx";
+import {statsDirectory, watchStats} from "./stats.ts";
 import type {Store} from "./store.ts";
 import {verifyAccount} from "./verify.ts";
 
@@ -48,6 +49,13 @@ export async function openApp(
 		cellSize: options.cellSize ?? "auto",
 	});
 	const {document, window} = term;
+	let store = initial;
+	const stopStats = options.transport
+		? () => undefined
+		: watchStats({
+			document: document as unknown as Document,
+			store: () => store,
+		}, statsDirectory(process.env));
 	installGlobals(window);
 	await loadEditor();
 
@@ -59,10 +67,10 @@ export async function openApp(
 	root.className = "root";
 	document.body.append(root);
 
-	let store = initial;
 	let resolveClosed!: () => void;
 	const closed = new Promise<void>((resolve) => resolveClosed = resolve);
 	const onquit = async () => {
+		stopStats();
 		renderer.render(null, root);
 		await term.dispose();
 		await store?.close().catch(() => undefined);
