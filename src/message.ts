@@ -1,4 +1,6 @@
-import PostalMime, {type Address} from "postal-mime";
+import PostalMime, {type Address, type Attachment as Part} from "postal-mime";
+
+import type {Attachment} from "./attachments.ts";
 
 export interface Message {
 	from: string;
@@ -12,6 +14,7 @@ export interface Message {
 	messageId: string;
 	references: string;
 	inReplyTo?: string;
+	attachments?: Attachment[];
 }
 
 export interface ReadOptions {
@@ -50,6 +53,29 @@ export async function readMessage(
 		messageId: email.messageId ?? "",
 		references: email.references ?? "",
 		inReplyTo: email.inReplyTo ?? "",
+		attachments: email.attachments.filter(isShown).map(toAttachment),
+	};
+}
+
+function isShown(part: Part): boolean {
+	if (part.related) {
+		return false;
+	}
+
+	return !!part.filename ||
+		part.disposition === "attachment" ||
+		!part.mimeType.startsWith("text/");
+}
+
+function toAttachment(part: Part): Attachment {
+	const content = typeof part.content === "string"
+		? new TextEncoder().encode(part.content)
+		: new Uint8Array(part.content);
+	return {
+		filename: part.filename ?? "",
+		mimeType: part.mimeType,
+		size: content.byteLength,
+		content,
 	};
 }
 

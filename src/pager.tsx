@@ -1,5 +1,13 @@
 import type {Context, Element} from "@b9g/crank";
 
+import {
+	actOnAttachment,
+	type Attachment,
+	type AttachmentAction,
+	formatSize,
+	safeName,
+	typeOf,
+} from "./attachments.ts";
 import {findText} from "./find.ts";
 import {
 	type Bindings,
@@ -25,6 +33,13 @@ export const PAGER_STYLE = `
 	.headers dt { display: inline; color: #808080; }
 	.headers dd { display: inline; margin: 0; }
 	.headers .subject { font-weight: bold; }
+	.headers .hint { color: #6c6c6c; margin-left: 2ch; }
+	.headers .attachment { display: flex; padding-left: 2ch; white-space: nowrap; }
+	.headers .attachment .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
+	.headers .attachment .type { width: 6ch; flex: none; color: #8a8a8a; }
+	.headers .attachment .size { color: #8a8a8a; }
+	.headers .attachment.selected { background-color: #d0d0d0; color: #000000; }
+	.headers .attachment.selected .type, .headers .attachment.selected .size { color: #444444; }
 	.scroller { flex: 1; overflow: auto; }
 	.version.hidden { display: none; }
 	.status {
@@ -56,6 +71,10 @@ export interface PagerProps {
 	oncommand?(name: string): unknown;
 	onopen?(url: URL): unknown;
 	onmailto?(fields: MailtoFields): unknown;
+	onattachment?(
+		attachment: Attachment,
+		action: AttachmentAction,
+	): Promise<string>;
 }
 
 export function *Pager(
@@ -77,6 +96,70 @@ export function *Pager(
 	let needle = "";
 	let matches: Range[] = [];
 	let current = -1;
+	let attaching = false;
+	let attachment = 0;
+
+	const attachments = () => props.message.attachments ?? [];
+	const attachedSummary = () =>
+		attachments()
+			.map((each) => `${safeName(each)} ${formatSize(each.size)}`)
+			.join(" · ");
+	const attachmentClass = (i: number) =>
+		i === attachment ? "attachment selected" : "attachment";
+
+	const actOn = (action: AttachmentAction) => {
+		const chosen = attachments()[attachment];
+		if (!chosen) {
+			return;
+		}
+
+		notice = action === "open"
+			? `Opening ${safeName(chosen)}…`
+			: `Saving ${safeName(chosen)}…`;
+		const act =
+			props.onattachment ??
+			((each: Attachment, what: AttachmentAction) =>
+				actOnAttachment(each, what, props.onopen));
+		act(chosen, action).then(
+			(text) => this.refresh(() => notice = text),
+			(error: unknown) => this.refresh(() => {
+				notice = error instanceof Error ? error.message : String(error);
+			}),
+		);
+	};
+
+	const attachKey = (key: string): boolean => {
+		const count = attachments().length;
+		switch (key) {
+			case "j":
+			case "<Down>":
+				attachment = Math.min(count - 1, attachment + 1);
+				break;
+			case "k":
+			case "<Up>":
+				attachment = Math.max(0, attachment - 1);
+				break;
+			case "o":
+			case "l":
+			case "<CR>":
+				actOn("open");
+				break;
+			case "s":
+				actOn("save");
+				break;
+			case "<Esc>":
+			case "A":
+			case "h":
+			case "q":
+			case "<Left>":
+				attaching = false;
+				break;
+			default:
+				return false;
+		}
+
+		return true;
+	};
 
 	const view = () => {
 		const mail =
@@ -280,6 +363,15 @@ export function *Pager(
 				}
 
 				break;
+			case "attachments":
+				if (attachments().length) {
+					attaching = true;
+					notice = "";
+				} else {
+					notice = "No attachments.";
+				}
+
+				break;
 			case "find":
 				finding = true;
 				needle = "";
@@ -304,6 +396,15 @@ export function *Pager(
 		}
 
 		const key = keyName(ev as KeyboardEvent);
+		if (attaching) {
+			ev.preventDefault();
+			this.refresh(() => {
+				notice = "";
+				attachKey(key);
+			});
+			return;
+		}
+
 		if (answer(key) || browse(key)) {
 			ev.preventDefault();
 			return;
@@ -448,6 +549,24 @@ export function *Pager(
 							<dd>{message.subject}</dd>
 						</div>
 					)}
+					{attachments().length > 0 && (
+						<div class="attached">
+							<dt>Attached: </dt>
+							{!attaching && (
+								<dd>
+									{attachedSummary()}
+									<span class="hint">A to open or save</span>
+								</dd>
+							)}
+						</div>
+					)}
+					{attaching && attachments().map((each, i) => (
+						<div class={attachmentClass(i)}>
+							<span class="name">{safeName(each)}</span>
+							<span class="type">{typeOf(each)}</span>
+							<span class="size">{formatSize(each.size)}</span>
+						</div>
+					))}
 				</dl>
 				<div class="scroller" ref={attachScroller} onscroll={onscroll}>
 					<div class={showPlain ? "version hidden" : "version"}>
@@ -481,9 +600,18 @@ export function *Pager(
 					{!finding && !pending && notice && (
 						<span class="notice">{notice}</span>
 					)}
-					{!finding && !needle && !pending && !notice && focusedLink && (
-						<span class="link">{focusedLink}</span>
+					{attaching && !notice && (
+						<span>j k choose · o open · s save to Downloads · Esc back</span>
 					)}
+					{!attaching &&
+						!finding &&
+						!needle &&
+						!pending &&
+						!notice &&
+						focusedLink &&
+						(
+							<span class="link">{focusedLink}</span>
+						)}
 					{!finding &&
 						!needle &&
 						!pending &&

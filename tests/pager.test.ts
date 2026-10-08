@@ -302,3 +302,60 @@ test("links to other schemes are refused", async () => {
 	);
 	expect(opened).toEqual([]);
 });
+
+test("A lists the attachments, and o opens the chosen one", async () => {
+	const terminal = new FakeTerminal({cols: 60, rows: 14});
+	const opened: URL[] = [];
+	const files = [
+		{name: "notes.pdf", type: "application/pdf", size: 120_400},
+		{name: "run.command", type: "application/octet-stream", size: 12},
+	].map(({name, type: mimeType, size}) => ({
+		filename: name,
+		mimeType,
+		size,
+		content: new Uint8Array(size),
+	}));
+	const session = await openPager(
+		{...message("<p>See attached.</p>"), attachments: files},
+		{
+			transport: terminal.transport,
+			cellSize: CELL,
+			onopen: (url) => opened.push(url),
+		},
+	);
+	try {
+		await frame(session.term);
+		const document = session.term.document as any;
+		const press = (data: string) => type(terminal, session.term, data);
+		const text = (selector: string) =>
+			document.querySelector(selector)?.textContent ?? null;
+		expect(text(".attached dd")).toBe(
+			"notes.pdf 120 KB · run.command 12 BA to open or save",
+		);
+		await press("A");
+		expect(text(".attached dd")).toBe(null);
+		expect(text(".attachment.selected")).toBe("notes.pdfPDF120 KB");
+		await press("j");
+		expect(text(".attachment.selected .name")).toBe("run.command");
+		await press("o");
+		await frame(session.term);
+		expect(opened).toEqual([]);
+		expect(text(".status .notice"))
+			.toBe("riposte won't open .command files. s saves it.");
+		await press("k");
+		await press("o");
+		for (let i = 0; i < 100 && !opened.length; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(opened.length).toBe(1);
+		expect(opened[0].pathname.endsWith("/notes.pdf")).toBe(true);
+		await frame(session.term);
+		expect(text(".status .notice")).toBe("Opened notes.pdf.");
+		await press("\x1b");
+		expect(document.querySelector(".attachment")).toBe(null);
+		expect(text(".attached dd")).not.toBe(null);
+	} finally {
+		await session.term.dispose();
+	}
+});

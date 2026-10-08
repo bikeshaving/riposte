@@ -1,0 +1,179 @@
+import {execFile} from "node:child_process";
+import {existsSync} from "node:fs";
+import {mkdir, mkdtemp, writeFile} from "node:fs/promises";
+import {homedir, tmpdir} from "node:os";
+import {extname, join} from "node:path";
+import {pathToFileURL} from "node:url";
+
+import {openExternal} from "./links.ts";
+
+export interface Attachment {
+	filename: string;
+	mimeType: string;
+	size: number;
+	content: Uint8Array;
+}
+
+const RISKY = new Set([
+	".app",
+	".applescript",
+	".bat",
+	".cmd",
+	".com",
+	".command",
+	".cpl",
+	".dmg",
+	".exe",
+	".hta",
+	".jar",
+	".js",
+	".jse",
+	".lnk",
+	".msi",
+	".pkg",
+	".ps1",
+	".scpt",
+	".scr",
+	".sh",
+	".terminal",
+	".tool",
+	".vbe",
+	".vbs",
+	".workflow",
+	".wsf",
+]);
+
+const EXTENSIONS: Record<string, string> = {
+	"application/pdf": ".pdf",
+	"application/zip": ".zip",
+	"application/ics": ".ics",
+	"text/calendar": ".ics",
+	"text/plain": ".txt",
+	"text/html": ".html",
+	"text/csv": ".csv",
+	"image/png": ".png",
+	"image/jpeg": ".jpg",
+	"image/gif": ".gif",
+	"message/rfc822": ".eml",
+};
+
+export function safeName(
+	attachment: Pick<Attachment, "filename" | "mimeType">,
+): string {
+	const base = attachment.filename
+		.replace(/[\u0000-\u001f\u007f/\\:]/g, "_")
+		.replace(/[*?"<>|]/g, "")
+		.replace(/^[.\s]+|[.\s]+$/g, "")
+		.slice(0, 200);
+	return base || `attachment${EXTENSIONS[attachment.mimeType] ?? ""}`;
+}
+
+export function isRisky(name: string): boolean {
+	return RISKY.has(extname(name).toLowerCase());
+}
+
+export function formatSize(bytes: number): string {
+	if (bytes < 1000) {
+		return `${bytes} B`;
+	}
+
+	const units = ["KB", "MB", "GB"];
+	let value = bytes / 1000;
+	let unit = 0;
+	while (value >= 1000 && unit < units.length - 1) {
+		value /= 1000;
+		unit++;
+	}
+
+	return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+}
+
+function quarantine(path: string): Promise<void> {
+	if (process.platform !== "darwin") {
+		return Promise.resolve();
+	}
+
+	const stamp = Math.floor(Date.now() / 1000).toString(16);
+	return new Promise((resolve) => {
+		execFile(
+			"xattr",
+			["-w", "com.apple.quarantine", `0081;${stamp};riposte;`, path],
+			() => resolve(),
+		);
+	});
+}
+
+export function downloadsDirectory(home = homedir()): string {
+	const downloads = join(home, "Downloads");
+	return existsSync(downloads) ? downloads : home;
+}
+
+export function freePath(directory: string, name: string): string {
+	const extension = extname(name);
+	const stem = name.slice(0, name.length - extension.length);
+	let path = join(directory, name);
+	for (let n = 1; existsSync(path); n++) {
+		path = join(directory, `${stem} (${n})${extension}`);
+	}
+
+	return path;
+}
+
+export async function saveAttachment(
+	attachment: Attachment,
+	directory = downloadsDirectory(),
+): Promise<string> {
+	await mkdir(directory, {recursive: true});
+	const path = freePath(directory, safeName(attachment));
+	await writeFile(path, attachment.content, {flag: "wx", mode: 0o644});
+	await quarantine(path);
+	return path;
+}
+
+let scratch: Promise<string> | null = null;
+
+export async function openAttachment(
+	attachment: Attachment,
+	open: (url: URL) => unknown = openExternal,
+): Promise<string> {
+	const name = safeName(attachment);
+	if (isRisky(name)) {
+		throw new Error(`riposte won't open ${extname(name)} files. s saves it.`);
+	}
+
+	scratch ??= mkdtemp(join(tmpdir(), "riposte-attachments-"));
+	const directory = await scratch;
+	const path = freePath(directory, name);
+	await writeFile(path, attachment.content, {flag: "wx", mode: 0o600});
+	await quarantine(path);
+	open(pathToFileURL(path));
+	return path;
+}
+
+export function typeOf(attachment: Attachment): string {
+	const extension = extname(safeName(attachment)).slice(1);
+	if (extension && extension.length <= 5) {
+		return extension.toUpperCase();
+	}
+
+	return attachment.mimeType.split("/")[1]?.toUpperCase() ?? "";
+}
+
+export function tildePath(path: string, home = homedir()): string {
+	return path.startsWith(home + "/") ? `~${path.slice(home.length)}` : path;
+}
+
+export type AttachmentAction = "open" | "save";
+
+export async function actOnAttachment(
+	attachment: Attachment,
+	action: AttachmentAction,
+	open?: (url: URL) => unknown,
+): Promise<string> {
+	if (action === "open") {
+		await openAttachment(attachment, open);
+		return `Opened ${safeName(attachment)}.`;
+	}
+
+	return `Saved to ${tildePath(await saveAttachment(attachment))}.`;
+}

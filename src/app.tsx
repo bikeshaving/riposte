@@ -145,6 +145,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Tab  next link   Enter  open it",
 		"/  find   n N  next, previous match   Esc  stop finding",
 		"t  switch between HTML and plain text (remembered)",
+		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
 		"h u Esc q  back to the list   ?  close this",
