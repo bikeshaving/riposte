@@ -22,6 +22,14 @@ export interface SearchResult {
 	results: Summary[];
 }
 
+export interface Sighting {
+	name: string;
+	address: string;
+	date: Date | null;
+	sent: boolean;
+	bulk?: boolean;
+}
+
 export interface Store {
 	readonly name: string;
 	readonly counts?: Record<string, number>;
@@ -40,6 +48,7 @@ export interface Store {
 	sync?(folder: Folder, limit: number): Promise<boolean>;
 	search?(query: string, folder: Folder): Promise<SearchResult>;
 	watch?(folder: Folder, onchange: () => unknown): () => void;
+	sightings?(): Promise<Sighting[]>;
 	close(): Promise<void>;
 }
 

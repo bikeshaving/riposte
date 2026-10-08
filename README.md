@@ -47,6 +47,13 @@ are marked as downloaded, so macOS checks them as it does browser downloads,
 and riposte won't open programs or scripts, only save them. Images that are
 part of the email's design aren't listed.
 
+An email with a calendar invitation shows a card under the headers: when
+(in your time zone, and in the event's own when it differs), what, where and
+who else is invited. `iy`, `in` and `im` answer yes, no or maybe by sending
+the organizer the standard reply, which their calendar understands; no
+calendar access is needed. `ic` opens the event in your calendar app.
+Cancellations and other people's answers get the same card.
+
 `t` switches between HTML and plain text, here or in the list. riposte
 remembers the choice for every email, including next time; the title bar says
 "plain text" while it's on. `/` finds text in the message; while a search is showing, `n`/`N` go to the
@@ -57,7 +64,11 @@ one line until you move into them (`Shift+Tab`, or click the line); `Tab`
 moves through From, To, Cc and Subject and back to the body. `Ctrl+S` sends
 (`Ctrl+Enter` too, in terminals that report it; Terminal.app doesn't), `Esc`
 closes and keeps the draft, `Ctrl+P` switches between the editor and a
-preview, and `Ctrl+Z`/`Ctrl+Y` undo and redo. In a reply, the quoted
+preview, and `Ctrl+Z`/`Ctrl+Y` undo and redo. In To and Cc, riposte suggests
+people from your mail as you type: those you've written to first, then
+those who've written to you, newest first; mailing lists and automated
+senders are left out. `Ctrl+N`/`Ctrl+P` (or the arrows) choose, `Tab` or
+`Enter` takes one, and `Esc` hides them. In a reply, the quoted
 original is folded under one line; `Ctrl+O` (or a click) shows or folds it,
 and it's sent in full either way. The title bar shows the draft's subject
 and when it was last saved. The body is Markdown;

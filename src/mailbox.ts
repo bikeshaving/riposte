@@ -14,10 +14,12 @@ import {basename, join} from "node:path";
 
 import PostalMime from "postal-mime";
 
+import {isBulk} from "./contacts.ts";
 import {
 	type Folder,
 	type Role,
 	type SearchResult,
+	type Sighting,
 	sortFolders,
 	type Store,
 	type Summary,
@@ -162,6 +164,43 @@ export class LocalStore implements Store {
 		return saved;
 	}
 
+	async sightings(): Promise<Sighting[]> {
+		const found: Sighting[] = [];
+		for (const folder of await this.folders()) {
+			if (
+				folder.role === "junk" ||
+				folder.role === "trash" ||
+				folder.role === "drafts"
+			) {
+				continue;
+			}
+
+			const sent = folder.role === "sent";
+			for (const file of await messageFiles(folder.path)) {
+				const email = await PostalMime.parse(headerOf(await readFile(file)));
+				const date = email.date ? new Date(email.date) : null;
+				const when = date && !Number.isNaN(date.getTime()) ? date : null;
+				const people = sent
+					? [...email.to ?? [], ...email.cc ?? [], ...email.bcc ?? []]
+					: email.from ? [email.from] : [];
+				const bulk = isBulk(
+					email.headers.map((header) => `${header.key}: ${header.value}`)
+						.join("\n"),
+				);
+				for (const person of people.flatMap((entry) =>
+					"group" in entry && entry.group ? entry.group : [entry],
+				)) {
+					const {name, address} = person as {name: string; address?: string};
+					if (address) {
+						found.push({name, address, date: when, sent, bulk});
+					}
+				}
+			}
+		}
+
+		return found;
+	}
+
 	async unread(folder: Folder): Promise<number> {
 		return (await this.list(folder)).filter((summary) => !summary.seen).length;
 	}
@@ -250,6 +289,12 @@ function isSeen(file: string): boolean {
 
 	const info = basename(file).split(":")[1] ?? "";
 	return info.startsWith("2,") && info.includes("S");
+}
+
+function headerOf(raw: Uint8Array): Uint8Array {
+	const text = Buffer.from(raw.subarray(0, 65536)).toString("latin1");
+	const end = text.search(/\r?\n\r?\n/);
+	return end < 0 ? raw : raw.subarray(0, end + 2);
 }
 
 function messageIdOf(raw: Uint8Array): string {

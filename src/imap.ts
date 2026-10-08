@@ -1,11 +1,13 @@
 import {ImapFlow, type ListResponse} from "imapflow";
 
 import {Cache, type CachedMessage} from "./cache.ts";
+import {isBulk} from "./contacts.ts";
 import {password} from "./smtp.ts";
 import {
 	type Folder,
 	type Role,
 	type SearchResult,
+	type Sighting,
 	sortFolders,
 	type Store,
 	type Summary,
@@ -31,6 +33,13 @@ const SPECIAL_USE: Record<string, Role> = {
 };
 
 const PAGE = 200;
+const SIGHTINGS = 500;
+const BULK_HEADERS = [
+	"list-id",
+	"list-unsubscribe",
+	"precedence",
+	"auto-submitted",
+];
 const SYNC_INTERVAL = 60_000;
 
 const RETRY_DELAYS = [1000, 2000, 5000, 15000, 30000, 60000];
@@ -393,6 +402,66 @@ export class IMAPStore implements Store {
 				listener.onchange();
 			}
 		}
+	}
+
+	async sightings(): Promise<Sighting[]> {
+		const folders = this.known.length ? this.known : await this.folders();
+		const found: Sighting[] = [];
+		const client = await this.connect();
+		for (const role of ["sent", "inbox"] as const) {
+			const folder = folders.find((each) => each.role === role);
+			if (!folder) {
+				continue;
+			}
+
+			const lock = await client.getMailboxLock(folder.path);
+			try {
+				const exists = client.mailbox ? client.mailbox.exists : 0;
+				if (!exists) {
+					continue;
+				}
+
+				const range = `${Math.max(1, exists - SIGHTINGS + 1)}:*`;
+				for await (const message of client.fetch(range, {
+					envelope: true,
+					headers: BULK_HEADERS,
+				})) {
+					const bulk = isBulk(
+						message.headers ? message.headers.toString("latin1") : "",
+					);
+					const envelope = message.envelope ?? {};
+					const date = envelope.date ? new Date(envelope.date) : null;
+					const people = role === "sent"
+						? [
+							...envelope.to ?? [],
+							...envelope.cc ?? [],
+							...envelope.bcc ?? [],
+						]
+						: envelope.from ?? [];
+					for (const person of people) {
+						if (person.address) {
+							found.push({
+								name: person.name ?? "",
+								address: person.address,
+								date,
+								sent: role === "sent",
+								bulk,
+							});
+						}
+					}
+				}
+			} finally {
+				lock.release();
+			}
+		}
+
+		const watched = [...this.listeners].at(-1);
+		if (watched) {
+			const lock = await client.getMailboxLock(watched.path);
+			lock.release();
+		}
+
+		return found;
 	}
 
 	async read(id: string): Promise<Uint8Array> {

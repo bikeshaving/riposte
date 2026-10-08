@@ -8,6 +8,7 @@ import type {Context, Element} from "@b9g/crank";
 import {type Answer, ANSWER_WORDS, type CalendarEvent} from "./calendar.ts";
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import {type Config, saveState} from "./config.ts";
+import {type Contact, rankContacts} from "./contacts.ts";
 import {
 	FOLDER_BINDINGS,
 	isTyping,
@@ -163,6 +164,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Esc  close and keep the draft   Ctrl+P  switch to the preview and back",
 		"Ctrl+O  show or fold the quoted reply   Shift+Tab  to the recipients",
 		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
+		"In To and Cc: Ctrl+N Ctrl+P  choose a suggestion   Tab Enter  take it   Esc  hide",
 	],
 };
 
@@ -501,7 +503,22 @@ export function *App(
 		return {id, summary, message, mail, plainMail, blocked: blocked.length};
 	};
 
+	let contacts = null as Contact[] | null;
+	let gathering = false;
+	const gatherContacts = () => {
+		if (contacts || gathering || !store.sightings) {
+			return;
+		}
+
+		gathering = true;
+		store.sightings().then((sightings) => refresh(
+			() =>
+			contacts = rankContacts(sightings, [addressOf(config.from)]),
+		), () => gathering = false);
+	};
+
 	const compose = (next: Draft) => {
+		gatherContacts();
 		refresh(() => {
 			draft = next;
 			view = "compose";
@@ -1471,6 +1488,7 @@ export function *App(
 								from={config.from}
 								window={window}
 								keys={document}
+								contacts={contacts}
 								onsend={() => send().catch(fail)}
 								onclose={() => draftIsEmpty() ? back() : save(true).catch(fail)}
 							/>
