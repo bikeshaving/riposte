@@ -226,6 +226,10 @@ function shiftDate(raw: Uint8Array, years: number): Uint8Array {
 		.replace(
 			/^(Date:[^\n]*?\b)(\d{4})\b/m,
 			(_, head: string, year: string) => head + (Number(year) + years),
+		)
+		.replace(
+			/^((?:DTSTART|DTEND|DTSTAMP|RECURRENCE-ID)[^:\n]*:)(\d{4})/gm,
+			(_, head: string, year: string) => head + (Number(year) + years),
 		);
 	return Buffer.from(text, "latin1");
 }

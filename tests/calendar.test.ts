@@ -213,3 +213,89 @@ test("iy answers an invitation by email and the card shows the answer", async ()
 	await session.closed;
 	await new Promise<void>((resolve) => server.close(() => resolve()));
 });
+
+test("l shows upcoming invitations on the right; Enter opens one, h comes back", async () => {
+	const root = await mkdtemp(join(tmpdir(), "riposte-agenda-"));
+	const store = new LocalStore(root);
+	const day = 86400_000;
+	const invite = async (summary: string, start: number, method = "REQUEST") =>
+		new MailComposer({
+			from: "Charles Babbage <babbage@example.com>",
+			to: "Ada Lovelace <ada@example.com>",
+			subject: `Invitation: ${summary}`,
+			text: "Do come.",
+			icalEvent: {
+				method,
+				content: writeCalendar({
+					uid: summary,
+					method,
+					summary,
+					start: new Date(start),
+					end: new Date(start + 3600_000),
+					organizer: {name: "Charles Babbage", address: "babbage@example.com"},
+					attendees: [{name: "Ada Lovelace", address: "ada@example.com"}],
+				}),
+			},
+		}).compile().build();
+	const now = Date.now();
+	await store.saveTo(".", await invite("Last week's tea", now - 7 * day));
+	await store.saveTo(".", await invite("The soirée", now + 3 * day));
+	await store.saveTo(".", await invite("The lecture", now + 1 * day));
+	await store.saveTo(".", await invite("The lecture", now + 1 * day, "CANCEL"));
+	const config: Config = {
+		from: "Ada Lovelace <ada@example.com>",
+		maildir: root,
+		remote: false,
+		smtp: null,
+		imap: null,
+		bindings: {mailbox: {}, message: {}},
+		statePath: join(root, "state.json"),
+	};
+	const terminal = new FakeTerminal({cols: 120, rows: 30});
+	const session = await openApp(store, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 300 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	const titles = () => [...document.querySelectorAll(".agenda .item .title")]
+		.map((el: any) => el.textContent);
+	await until(() => document.querySelectorAll(".row").length === 4);
+	expect(document.querySelector(".agenda")).toBe(null);
+	await press("l");
+	await until(() => titles().length === 2);
+	expect(titles()).toEqual(["The lecture", "The soirée"]);
+	expect(document.querySelector(".agenda .item.canceled .title").textContent)
+		.toBe("The lecture");
+	expect(document.querySelector(".agenda .day").textContent).toBe("Tomorrow");
+	expect(document.querySelector(".agenda .item.cursor .title").textContent)
+		.toBe("The lecture");
+	await press("j");
+	expect(document.querySelector(".agenda .item.cursor .title").textContent)
+		.toBe("The soirée");
+	expect(document.querySelector(".agenda .item.cursor .mark").textContent)
+		.toBe("●");
+	await press("iy");
+	await until(() => document.querySelector(".list-status .notice")
+		.textContent === "Not sent: No SMTP server set up.");
+	await press("\r");
+	await until(() => document.querySelector(".invite"));
+	expect(document.querySelector(".invite .title").textContent)
+		.toBe("The soirée");
+	await press("h");
+	await until(() => document.querySelector(".agenda"));
+	expect(document.querySelector(".agenda .item.cursor .title").textContent)
+		.toBe("The soirée");
+	await press("h");
+	expect(document.querySelector(".agenda")).toBe(null);
+	expect(document.querySelector(".list")).not.toBe(null);
+	terminal.send("q");
+	await session.closed;
+});

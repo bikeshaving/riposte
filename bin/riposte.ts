@@ -76,7 +76,11 @@ async function main(argv: string[]): Promise<number> {
 	let path = positionals[0] ?? config.maildir;
 	if (values.demo) {
 		path = await mkdtemp(join(tmpdir(), "riposte-demo-"));
-		await writeDemo(new LocalStore(path), Date.now(), {ada: true, year: 1843});
+		const now = Date.now();
+		const then = new Date(now);
+		then.setFullYear(1843);
+		await writeDemo(new LocalStore(path), now, {ada: true, year: 1843});
+		config.offset = then.getTime() - now;
 		config.from = "Ada Lovelace <ada@lace.love>";
 		config.smtp = null;
 		config.imap = null;

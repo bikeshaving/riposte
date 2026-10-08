@@ -173,6 +173,29 @@ export const FOLDER_BINDINGS: Bindings = {
 	q: "quit",
 };
 
+export const CALENDAR_BINDINGS: Bindings = {
+	j: "down",
+	"<Down>": "down",
+	k: "up",
+	"<Up>": "up",
+	"<Home>": "top",
+	"<End>": "bottom",
+	l: "open",
+	"<CR>": "open",
+	o: "open",
+	h: "focus-list",
+	"<Left>": "focus-list",
+	"<Esc>": "focus-list",
+	iy: "invite-yes",
+	in: "invite-no",
+	im: "invite-maybe",
+	R: "refresh",
+	c: "compose",
+	":": "command",
+	"?": "help",
+	q: "quit",
+};
+
 export const MAILBOX_BINDINGS: Bindings = {
 	j: "down",
 	"<Down>": "down",
@@ -180,8 +203,8 @@ export const MAILBOX_BINDINGS: Bindings = {
 	"<Up>": "up",
 	h: "focus-folders",
 	"<Left>": "focus-folders",
-	l: "open",
-	"<Right>": "open",
+	l: "focus-calendar",
+	"<Right>": "focus-calendar",
 	"<C-d>": "half-down",
 	"<C-u>": "half-up",
 	"<C-e>": "scroll-down",

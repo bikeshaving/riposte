@@ -30,6 +30,14 @@ export interface Sighting {
 	bulk?: boolean;
 }
 
+export interface MailEvent {
+	id: string;
+	from: string;
+	subject: string;
+	date: Date | null;
+	calendar: string;
+}
+
 export interface Store {
 	readonly name: string;
 	readonly counts?: Record<string, number>;
@@ -49,6 +57,7 @@ export interface Store {
 	search?(query: string, folder: Folder): Promise<SearchResult>;
 	watch?(folder: Folder, onchange: () => unknown): () => void;
 	sightings?(): Promise<Sighting[]>;
+	events?(): Promise<MailEvent[]>;
 	close(): Promise<void>;
 }
 

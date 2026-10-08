@@ -15,6 +15,7 @@ export interface Config {
 	bindings: {mailbox: Bindings; message: Bindings; folders?: Bindings};
 	plain?: boolean;
 	statePath?: string | null;
+	offset?: number;
 }
 
 export interface State {

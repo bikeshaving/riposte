@@ -557,3 +557,59 @@ test("contacts come from Sent recipients and Inbox senders", async () => {
 		await server.close();
 	}
 });
+
+test("events come from Inbox messages that carry a calendar part", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const client = new ImapFlow({
+			host: "127.0.0.1",
+			port: server.port,
+			secure: false,
+			auth: {user: "testuser", pass: "testpass"},
+			logger: false,
+		});
+		await client.connect();
+		await client.append(
+			"INBOX",
+			[
+				"From: Charles Babbage <babbage@example.com>",
+				"To: you@example.com",
+				"Subject: Invitation: Tea",
+				"Date: Wed, 30 Sep 2026 10:00:00 +0000",
+				'Content-Type: multipart/alternative; boundary="b"',
+				"",
+				"--b",
+				"Content-Type: text/plain",
+				"",
+				"Do come.",
+				"--b",
+				"Content-Type: text/calendar; method=REQUEST; charset=utf-8",
+				"",
+				"BEGIN:VCALENDAR",
+				"METHOD:REQUEST",
+				"BEGIN:VEVENT",
+				"UID:tea@example.com",
+				"DTSTART:20261015T150000Z",
+				"SUMMARY:Tea",
+				"END:VEVENT",
+				"END:VCALENDAR",
+				"--b--",
+				"",
+			].join("\r\n"),
+		);
+		await client.logout();
+		const events = await store.events();
+		expect(events.map((event) => [event.subject, event.from])).toEqual([
+			["Invitation: Tea", "Charles Babbage <babbage@example.com>"],
+		]);
+		expect(events[0].calendar).toContain("UID:tea@example.com");
+		const [inbox] = await store.folders();
+		const list = await store.list(inbox);
+		expect(list.find((summary) => summary.subject === "Invitation: Tea")?.seen)
+			.toBe(false);
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});

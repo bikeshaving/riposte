@@ -87,6 +87,8 @@ export interface PagerProps {
 		action: AttachmentAction,
 	): Promise<string>;
 	me?: string;
+	answered?: Answer | null;
+	now?: Date;
 	onanswer?(event: CalendarEvent, answer: Answer): Promise<string>;
 	oncalendar?(event: CalendarEvent, text: string): Promise<URL>;
 }
@@ -179,7 +181,9 @@ export function *Pager(
 	const event = calendar ? parseCalendar(calendar) : null;
 	const me = (props.me ?? "").toLowerCase();
 	const mine = event && me ? find(event, me) : null;
-	let said = mine && mine.status in ANSWER_WORDS ? mine.status as Answer : null;
+	let said =
+		props.answered ??
+		(mine && mine.status in ANSWER_WORDS ? mine.status as Answer : null);
 	let answering = false;
 
 	const respond = (value: Answer) => {
@@ -652,6 +656,7 @@ export function *Pager(
 							answer={said}
 							me={me}
 							sender={addressOf(message.from)}
+							now={props.now}
 						/>
 					</div>
 				)}

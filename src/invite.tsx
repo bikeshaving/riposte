@@ -34,6 +34,7 @@ export interface InviteProps {
 	answer: Answer | null;
 	me: string;
 	sender?: string;
+	now?: Date;
 }
 
 function nameOf(person: Person): string {
@@ -42,7 +43,7 @@ function nameOf(person: Person): string {
 		: person.address;
 }
 
-export function Invite({event, answer, me, sender}: InviteProps): Element {
+export function Invite({event, answer, me, sender, now}: InviteProps): Element {
 	const canceled = event.method === "CANCEL" || event.status === "CANCELLED";
 	const others = event.attendees.filter(
 		(person) => person.address !== me &&
@@ -86,7 +87,7 @@ export function Invite({event, answer, me, sender}: InviteProps): Element {
 		<div class={canceled ? "invite canceled" : "invite"}>
 			<div>
 				<span class={labelClass}>{label}</span>
-				<span>{formatWhen(event)}</span>
+				<span>{formatWhen(event, now)}</span>
 			</div>
 			<div class="title">{event.summary || "(no title)"}</div>
 			{meta && <div class="meta">{meta}</div>}

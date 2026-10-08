@@ -15,8 +15,10 @@ import {basename, join} from "node:path";
 import PostalMime from "postal-mime";
 
 import {isBulk} from "./contacts.ts";
+import {readMessage} from "./message.ts";
 import {
 	type Folder,
+	type MailEvent,
 	type Role,
 	type SearchResult,
 	type Sighting,
@@ -26,6 +28,8 @@ import {
 } from "./store.ts";
 
 export type {Folder, Summary};
+
+const CALENDAR_PART = /content-type:\s*(text\/calendar|application\/ics)/i;
 
 const FOLDER_NAMES: Record<Role, string> = {
 	inbox: "Inbox",
@@ -194,6 +198,36 @@ export class LocalStore implements Store {
 					if (address) {
 						found.push({name, address, date: when, sent, bulk});
 					}
+				}
+			}
+		}
+
+		return found;
+	}
+
+	async events(): Promise<MailEvent[]> {
+		const found: MailEvent[] = [];
+		for (const folder of await this.folders()) {
+			if (["junk", "trash", "drafts", "sent"].includes(folder.role ?? "")) {
+				continue;
+			}
+
+			for (const file of await messageFiles(folder.path)) {
+				const raw = await readFile(file);
+				if (!CALENDAR_PART.test(raw.toString("latin1"))) {
+					continue;
+				}
+
+				const message = await readMessage(raw);
+				if (message.calendar) {
+					const date = new Date(message.date);
+					found.push({
+						id: file,
+						from: message.from,
+						subject: message.subject,
+						date: Number.isNaN(date.getTime()) ? null : date,
+						calendar: message.calendar,
+					});
 				}
 			}
 		}

@@ -1,10 +1,16 @@
-import {ImapFlow, type ListResponse} from "imapflow";
+import {
+	ImapFlow,
+	type ListResponse,
+	type MessageStructureObject,
+} from "imapflow";
 
 import {Cache, type CachedMessage} from "./cache.ts";
 import {isBulk} from "./contacts.ts";
+import {readMessage} from "./message.ts";
 import {password} from "./smtp.ts";
 import {
 	type Folder,
+	type MailEvent,
 	type Role,
 	type SearchResult,
 	type Sighting,
@@ -34,6 +40,7 @@ const SPECIAL_USE: Record<string, Role> = {
 
 const PAGE = 200;
 const SIGHTINGS = 500;
+const EVENT_SCAN = 300;
 const BULK_HEADERS = [
 	"list-id",
 	"list-unsubscribe",
@@ -464,6 +471,52 @@ export class IMAPStore implements Store {
 		return found;
 	}
 
+	async events(): Promise<MailEvent[]> {
+		const folders = this.known.length ? this.known : await this.folders();
+		const inbox = folders.find((folder) => folder.role === "inbox");
+		if (!inbox) {
+			return [];
+		}
+
+		const client = await this.connect();
+		const uids: number[] = [];
+		const lock = await client.getMailboxLock(inbox.path);
+		try {
+			const exists = client.mailbox ? client.mailbox.exists : 0;
+			if (exists) {
+				const range = `${Math.max(1, exists - EVENT_SCAN + 1)}:*`;
+				for await (const message of client.fetch(range, {
+					uid: true,
+					bodyStructure: true,
+				})) {
+					if (message.bodyStructure && hasCalendar(message.bodyStructure)) {
+						uids.push(message.uid);
+					}
+				}
+			}
+		} finally {
+			lock.release();
+		}
+
+		const found: MailEvent[] = [];
+		for (const uid of uids) {
+			const id = encodeId(inbox.path, uid);
+			const message = await readMessage(await this.read(id));
+			if (message.calendar) {
+				const date = new Date(message.date);
+				found.push({
+					id,
+					from: message.from,
+					subject: message.subject,
+					date: Number.isNaN(date.getTime()) ? null : date,
+					calendar: message.calendar,
+				});
+			}
+		}
+
+		return found;
+	}
+
 	async read(id: string): Promise<Uint8Array> {
 		this.counts.reads++;
 		let timer: ReturnType<typeof setTimeout> | undefined;
@@ -724,4 +777,11 @@ function encodeId(path: string, uid: number): string {
 
 function decodeId(id: string): [string, number] {
 	return JSON.parse(id) as [string, number];
+}
+
+function hasCalendar(node: MessageStructureObject): boolean {
+	const type = node.type.toLowerCase();
+	return type === "text/calendar" ||
+		type === "application/ics" ||
+		(node.childNodes ?? []).some(hasCalendar);
 }

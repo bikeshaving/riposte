@@ -5,11 +5,25 @@ import {pathToFileURL} from "node:url";
 
 import type {Context, Element} from "@b9g/crank";
 
-import {type Answer, ANSWER_WORDS, type CalendarEvent} from "./calendar.ts";
+import {
+	Agenda,
+	AGENDA_STYLE,
+	type AgendaItem,
+	buildAgenda,
+	isCanceled,
+} from "./agenda.tsx";
+import {
+	type Answer,
+	ANSWER_WORDS,
+	type CalendarEvent,
+	formatWhen,
+	parseCalendar,
+} from "./calendar.ts";
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import {type Config, saveState} from "./config.ts";
 import {type Contact, rankContacts} from "./contacts.ts";
 import {
+	CALENDAR_BINDINGS,
 	FOLDER_BINDINGS,
 	isTyping,
 	keyName,
@@ -117,6 +131,7 @@ export const APP_STYLE = `
 	.prompt input { flex: 1; border: none; background-color: transparent; color: inherit; }
 	${PAGER_STYLE}
 	${COMPOSE_STYLE}
+	${AGENDA_STYLE}
 `;
 
 type View = "list" | "message" | "compose";
@@ -136,7 +151,9 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	list: [
 		"j k  down, up   Ctrl+E Ctrl+Y  scroll   Ctrl+D Ctrl+U  half page",
-		"h g  folders   l Enter o  open",
+		"h g  folders   l  calendar   Enter o  open",
+		"In the calendar: j k  choose   l Enter  open the invitation",
+		"  iy in im  answer yes, no, maybe   h Esc  back to the list",
 		"In folders: j k  choose   l Enter g Esc  back to the list",
 		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   !  spam",
 		"  /  go to a folder by name",
@@ -169,6 +186,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 };
 
 interface Opened {
+	fromAgenda?: boolean;
 	id: string;
 	summary: Summary;
 	message: Message;
@@ -227,7 +245,15 @@ export function *App(
 	let opened = null as Opened | null;
 	let draft = null as Draft | null;
 	let loading = true;
-	let focus = "list" as "folders" | "list";
+	let focus = "list" as "folders" | "list" | "calendar";
+	const now = () => new Date(Date.now() + (config.offset ?? 0));
+	const me = addressOf(config.from);
+	const calendarReader = new KeyReader({...CALENDAR_BINDINGS});
+	let agenda = null as AgendaItem[] | null;
+	let agendaError = "";
+	let agendaCursor = 0;
+	let agendaLoading = false;
+	const answers = new Map<string, Answer>();
 	let cursor = 0;
 	const counts = new Map<string, number>();
 	let browseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -479,12 +505,7 @@ export function *App(
 		}, 150);
 	};
 
-	const readSelected = async (): Promise<Opened | null> => {
-		const summary = visible()[selected];
-		if (!summary) {
-			return null;
-		}
-
+	const readSummary = async (summary: Summary): Promise<Opened> => {
 		const id = summary.id;
 		const message = await readMessage(await source(id));
 		if (!summary.seen) {
@@ -501,6 +522,11 @@ export function *App(
 		});
 		const plainMail = preparePlain(window, message);
 		return {id, summary, message, mail, plainMail, blocked: blocked.length};
+	};
+
+	const readSelected = async (): Promise<Opened | null> => {
+		const summary = visible()[selected];
+		return summary ? readSummary(summary) : null;
 	};
 
 	let contacts = null as Contact[] | null;
@@ -562,6 +588,175 @@ export function *App(
 				? replyAllDraft(source.message, config.from)
 				: replyDraft(source.message),
 		);
+	};
+
+	const answerInvite = async (
+		event: CalendarEvent,
+		answer: Answer,
+	): Promise<string> => {
+		if (!config.smtp) {
+			throw new Error("No SMTP server set up.");
+		}
+
+		const outgoing = await buildAnswer(event, answer, config.from);
+		await deliver(config.smtp, outgoing);
+		answers.set(event.uid, answer);
+		const who = event.organizer?.name || event.organizer?.address || "";
+		return `Told ${who} you said ${ANSWER_WORDS[answer].said}.`;
+	};
+
+	const writeEvent =
+		async (event: CalendarEvent, text: string): Promise<URL> => {
+			const directory = join(tmpdir(), "riposte-events");
+			await mkdir(directory, {recursive: true, mode: 0o700});
+			const name = (event.uid || String(Date.now())).replace(/[^\w.-]/g, "_");
+			const path = join(directory, `${name.slice(0, 80)}.ics`);
+			await writeFile(path, text, {mode: 0o600});
+			return pathToFileURL(path);
+		};
+
+	const loadAgenda = () => {
+		if (agendaLoading) {
+			return;
+		}
+
+		if (!store.events) {
+			agendaError = "This mailbox can't look for invitations.";
+			return;
+		}
+
+		agendaLoading = true;
+		store.events().then((mails) => refresh(() => {
+			agenda = buildAgenda(mails, now());
+			agendaError = "";
+			agendaCursor = Math.min(agendaCursor, Math.max(0, agenda.length - 1));
+		}), (error: unknown) => refresh(() => {
+			agendaError = error instanceof Error ? error.message : String(error);
+		})).finally(() => agendaLoading = false);
+	};
+
+	const openAgendaItem = async (index: number) => {
+		const item = agenda ? agenda[index] : undefined;
+		if (!item) {
+			return;
+		}
+
+		agendaCursor = index;
+		clearTimeout(openTimer);
+		openTimer = setTimeout(() => say("Opening…"), 200);
+		const next = await readSummary({
+			id: item.mail.id,
+			from: item.mail.from.replace(/\s*<[^>]*>$/, ""),
+			subject: item.mail.subject,
+			date: item.mail.date,
+			seen: true,
+		}).finally(() => clearTimeout(openTimer));
+		refresh(() => {
+			opened = {...next, fromAgenda: true};
+			view = "message";
+			notice = "";
+		});
+	};
+
+	const answerAgendaItem = (answer: Answer) => {
+		const item = agenda ? agenda[agendaCursor] : undefined;
+		if (!item) {
+			return;
+		}
+
+		if (item.event.method !== "REQUEST" || isCanceled(item.event)) {
+			say("That isn't an invitation you can answer.");
+			return;
+		}
+
+		say(`Saying ${ANSWER_WORDS[answer].said}…`);
+		answerInvite(item.event, answer).then(
+			(text) => refresh(() => {
+				answers.set(item.key, answer);
+				notice = text;
+			}),
+			(error: unknown) =>
+				say(`Not sent: ${error instanceof Error ? error.message : error}`),
+		);
+	};
+
+	const agendaDetail = () => {
+		const item = agenda ? agenda[agendaCursor] : undefined;
+		if (!item) {
+			return "";
+		}
+
+		return [formatWhen(item.event, now()), item.event.location]
+			.filter(Boolean)
+			.join(" · ");
+	};
+
+	const answerFor = (message: Message): Answer | null => {
+		const event = message.calendar ? parseCalendar(message.calendar) : null;
+		return event ? answers.get(event.uid) ?? null : null;
+	};
+
+	const agendaIndex = (ev: Event) => {
+		const item =
+			(ev.target as HTMLElement).closest<HTMLElement>(".agenda .item");
+		return item && item.dataset.index ? Number(item.dataset.index) : -1;
+	};
+
+	const onagendaclick = (ev: Event) => {
+		const index = agendaIndex(ev);
+		if (index >= 0) {
+			refresh(() => {
+				focus = "calendar";
+				agendaCursor = index;
+			});
+		}
+	};
+
+	const onagendadblclick = (ev: Event) => {
+		const index = agendaIndex(ev);
+		if (index >= 0) {
+			void openAgendaItem(index).catch(fail);
+		}
+	};
+
+	const runInCalendar = (name: string, count: number | null): boolean => {
+		const last = agenda ? agenda.length - 1 : 0;
+		const n = count ?? 1;
+		switch (name) {
+			case "down":
+				agendaCursor = Math.min(last, agendaCursor + n);
+				return true;
+			case "up":
+				agendaCursor = Math.max(0, agendaCursor - n);
+				return true;
+			case "top":
+				agendaCursor = 0;
+				return true;
+			case "bottom":
+				agendaCursor = Math.max(0, last);
+				return true;
+			case "open":
+				void openAgendaItem(agendaCursor).catch(fail);
+				return true;
+			case "focus-list":
+				focus = "list";
+				return true;
+			case "invite-yes":
+				answerAgendaItem("ACCEPTED");
+				return true;
+			case "invite-no":
+				answerAgendaItem("DECLINED");
+				return true;
+			case "invite-maybe":
+				answerAgendaItem("TENTATIVE");
+				return true;
+			case "refresh":
+				agenda = null;
+				loadAgenda();
+				return true;
+		}
+
+		return false;
 	};
 
 	const back = () => {
@@ -847,30 +1042,6 @@ export function *App(
 		});
 	};
 
-	const answerInvite = async (
-		event: CalendarEvent,
-		answer: Answer,
-	): Promise<string> => {
-		if (!config.smtp) {
-			throw new Error("No SMTP server set up.");
-		}
-
-		const outgoing = await buildAnswer(event, answer, config.from);
-		await deliver(config.smtp, outgoing);
-		const who = event.organizer?.name || event.organizer?.address || "";
-		return `Told ${who} you said ${ANSWER_WORDS[answer].said}.`;
-	};
-
-	const writeEvent =
-		async (event: CalendarEvent, text: string): Promise<URL> => {
-			const directory = join(tmpdir(), "riposte-events");
-			await mkdir(directory, {recursive: true, mode: 0o700});
-			const name = (event.uid || String(Date.now())).replace(/[^\w.-]/g, "_");
-			const path = join(directory, `${name.slice(0, 80)}.ics`);
-			await writeFile(path, text, {mode: 0o600});
-			return pathToFileURL(path);
-		};
-
 	const draftIsEmpty = () =>
 		!draft || (!draft.to && !draft.subject && !draft.body.trim());
 
@@ -1026,6 +1197,19 @@ export function *App(
 			return;
 		}
 
+		if (focus === "calendar" && runInCalendar(name, count)) {
+			return;
+		}
+
+		if (name === "focus-calendar") {
+			focus = "calendar";
+			if (!agenda) {
+				loadAgenda();
+			}
+
+			return;
+		}
+
 		if (name === "focus-folders" || name === "toggle-folders") {
 			focus = "folders";
 			cursor = folder;
@@ -1175,7 +1359,9 @@ export function *App(
 			return;
 		}
 
-		reader = focus === "folders" ? folderReader : listReader;
+		reader = focus === "folders"
+			? folderReader
+			: focus === "calendar" ? calendarReader : listReader;
 		const command = reader.feed(key);
 		if (!command && !reader.buffer) {
 			return;
@@ -1258,6 +1444,17 @@ export function *App(
 			refresh(() => prompt = {kind: "move", value: ""});
 		} else if (name === "help") {
 			refresh(() => help = true);
+		} else if (
+			opened?.fromAgenda &&
+			(name === "next-message" || name === "previous-message")
+		) {
+			const next = agendaCursor + (name === "next-message" ? 1 : -1);
+			if (!agenda || next < 0 || next >= agenda.length) {
+				say(next < 0 ? "No earlier events." : "No later events.");
+				return;
+			}
+
+			void openAgendaItem(next).catch(fail);
 		} else if (name === "next-message" || name === "previous-message") {
 			const step = name === "next-message" ? 1 : -1;
 			const index = opened ? visible().indexOf(opened.summary) : selected;
@@ -1339,6 +1536,7 @@ export function *App(
 			drawnList = list;
 		}
 		const unread = summaries.filter((summary) => !summary.seen).length;
+		const today = now();
 		this.after(revealCursor);
 		this.after(prefetch);
 		this.after(revealSelected);
@@ -1446,12 +1644,20 @@ export function *App(
 										const same = drawn.get(key) === shape;
 										drawn.set(key, shape);
 										return (
-											<Rows key={key} copy={same} rows={rows} selected={at} />
+											<Rows
+												key={key}
+												copy={same}
+												rows={rows}
+												selected={at}
+												now={today}
+											/>
 										);
 									})}
 								</div>
 								<div class="list-status">
-									<span class="notice">{notice}</span>
+									<span class="notice">
+										{notice || (focus === "calendar" ? agendaDetail() : "")}
+									</span>
 									<span class="spacer" />
 									{filter && (<span class="pending">/{filter}</span>)}
 									{reader.buffer &&
@@ -1480,6 +1686,8 @@ export function *App(
 								me={addressOf(config.from)}
 								onanswer={answerInvite}
 								oncalendar={writeEvent}
+								answered={answerFor(opened.message)}
+								now={now()}
 							/>
 						)}
 						{view === "compose" && draft && (
@@ -1494,6 +1702,19 @@ export function *App(
 							/>
 						)}
 					</div>
+					{view === "list" && focus === "calendar" && (
+						<div onclick={onagendaclick} ondblclick={onagendadblclick}>
+							<Agenda
+								items={agenda}
+								cursor={agendaCursor}
+								focused={focus === "calendar"}
+								me={me}
+								answers={answers}
+								now={now()}
+								error={agendaError}
+							/>
+						</div>
+					)}
 				</div>
 				{view !== "list" &&
 					notice &&
@@ -1528,18 +1749,25 @@ function chunksOf(list: Summary[]): Summary[][] {
 	return chunks;
 }
 
-function Rows({rows, selected}: {rows: Summary[]; selected: number}): Element {
+function Rows(
+	{rows, selected, now}: {rows: Summary[]; selected: number; now: Date},
+): Element {
 	return (
 		<>
 			{rows.map((summary, i) => (
-				<Row key={summary.id} summary={summary} selected={i === selected} />
+				<Row
+					key={summary.id}
+					summary={summary}
+					selected={i === selected}
+					now={now}
+				/>
 			))}
 		</>
 	);
 }
 
 function Row(
-	{summary, selected}: {summary: Summary; selected: boolean},
+	{summary, selected, now}: {summary: Summary; selected: boolean; now: Date},
 ): Element {
 	const classes = ["row"];
 	if (!summary.seen) {
@@ -1553,7 +1781,7 @@ function Row(
 	return (
 		<div class={classes.join(" ")}>
 			<span class="flag">{summary.seen ? "" : "●"}</span>
-			<span class="date">{formatDate(summary.date)}</span>
+			<span class="date">{formatDate(summary.date, now)}</span>
 			<span class="from">{summary.from}</span>
 			<span class="subject">
 				{summary.draft && <span class="draft">Draft </span>}

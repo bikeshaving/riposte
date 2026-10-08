@@ -17,7 +17,8 @@ The keys follow Gmail's, with `h`/`j`/`k`/`l` for moving around. `?` shows
 them all.
 
 In the mailbox: `j`/`k` to move, `Ctrl+D`/`Ctrl+U` for half a page,
-`Ctrl+E`/`Ctrl+Y` to scroll a line, `l`, `Enter` or `o` to open, `c` to write,
+`Ctrl+E`/`Ctrl+Y` to scroll a line, `Enter` or `o` to open, `l` for the
+calendar, `c` to write,
 `r`/`a`/`f` to reply, reply all and forward, `e` to archive, `#` to delete,
 `!` for spam, `v` to move to a folder, `U`/`I` to mark unread or read, `z` to
 undo, `R` to check for new mail now, `/` to filter and `q` to quit. `/` filters the loaded messages as you
@@ -28,6 +29,15 @@ folder.
 The mouse works too: click an email to select it, double-click to open it,
 click a folder to open it, and click the folder name in the title bar to show
 or hide the folders (in a message, it goes back to the list).
+
+The calendar sits on the right, the way the folders sit on the left: `l`
+shows the upcoming events from invitations in your mail, by day, with a mark
+for your answer (`✓` yes, `✗` no, `?` maybe, `●` not answered yet).
+Canceled events are struck through. `j`/`k` choose, and the status line
+shows the time and place; `l` or `Enter` opens the invitation, `iy`, `in`
+and `im` answer it right there, and `h` or `Esc` go back to the list. In an
+invitation opened from the calendar, `n`/`p` step through the events. Over
+IMAP, riposte looks through the newest 300 emails in the Inbox.
 
 The folders, with unread counts, stay hidden until you press `h` or `g`.
 There, `j`/`k` pick a folder, `l`, `Enter`, `g` or `Esc` go back to the list,
