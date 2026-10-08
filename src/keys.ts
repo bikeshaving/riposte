@@ -137,6 +137,7 @@ export const PAGER_BINDINGS: Bindings = {
 	v: "move",
 	"/": "find",
 	t: "toggle-plain",
+	A: "attachments",
 	"?": "help",
 };
 

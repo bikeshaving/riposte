@@ -15,6 +15,7 @@ interface DemoMessage {
 	messageId?: string;
 	inReplyTo?: string;
 	folder?: "inbox" | "spam";
+	attachments?: string[];
 }
 
 const ADA = "Ada Lovelace <ada@lace.love>";
@@ -148,6 +149,14 @@ export async function writeDemo(
 			references: referencesOf(message.inReplyTo),
 			text: message.markdown ?? message.text,
 			html,
+			attachments: await Promise.all(
+				(message.attachments ?? []).map(async (filename) => ({
+					filename,
+					content: Buffer.from(
+						await readFixture(`demo/attachments/${filename}`),
+					),
+				})),
+			),
 		}).compile().build();
 		const folder = message.folder === "spam" ? "Junk" : fromAda ? "Sent" : ".";
 		await store.saveTo(folder, raw, {

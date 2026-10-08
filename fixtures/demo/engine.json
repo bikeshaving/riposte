@@ -21,7 +21,10 @@
     "hoursAgo": 300,
     "seen": true,
     "messageId": "<engine-preface-1@example.com>",
-    "markdown": "Ada,\n\nI have written a short preface to go in front of your translation. It is only four pages. It explains how shamefully the Government has treated me, and the engine, and science generally. I would like it printed **unsigned**, so that readers take it for the voice of the Notes.\n\nThe key points:\n\n1. The Government has lost patience, and a great deal of my money\n2. The Treasury clerks have been *rude* in three separate letters\n3. Posterity will be embarrassed\n\nPlease agree by Friday. The printer is waiting and has already begun to look at his watch.\n\nC.B.\n"
+    "markdown": "Ada,\n\nI have written a short preface to go in front of your translation. It is only four pages. It explains how shamefully the Government has treated me, and the engine, and science generally. I would like it printed **unsigned**, so that readers take it for the voice of the Notes.\n\nThe key points:\n\n1. The Government has lost patience, and a great deal of my money\n2. The Treasury clerks have been *rude* in three separate letters\n3. Posterity will be embarrassed\n\nPlease agree by Friday. The printer is waiting and has already begun to look at his watch.\n\nC.B.\n",
+    "attachments": [
+      "preface-draft.txt"
+    ]
   },
   {
     "from": "Ada Lovelace <ada@lace.love>",
@@ -38,7 +41,10 @@
     "hoursAgo": 240,
     "seen": true,
     "messageId": "<engine-jacquard-1@example.com>",
-    "markdown": "Ada,\n\nI am sending over the woven **portrait of Jacquard**, as I promised. It is made of silk, and it took some twenty thousand cards to weave. A machine that can be told to make a *face* can surely be told to make a sum.\n\nI keep it on the wall by the engine, where it looks at me like a small and well-dressed conscience.\n\nI have thought for years about how the loom reads its cards, and I have taken the idea gladly. Do tell me what you make of it:\n\n- the loom reads cards, and weaves *flowers and leaves*\n- the engine will read cards, and weave *algebraic patterns*\n\nThe second sentence is yours. I only wish I had said it first.\n\nC.B.\n"
+    "markdown": "Ada,\n\nI am sending over the woven **portrait of Jacquard**, as I promised. It is made of silk, and it took some twenty thousand cards to weave. A machine that can be told to make a *face* can surely be told to make a sum.\n\nI keep it on the wall by the engine, where it looks at me like a small and well-dressed conscience.\n\nI have thought for years about how the loom reads its cards, and I have taken the idea gladly. Do tell me what you make of it:\n\n- the loom reads cards, and weaves *flowers and leaves*\n- the engine will read cards, and weave *algebraic patterns*\n\nThe second sentence is yours. I only wish I had said it first.\n\nC.B.\n",
+    "attachments": [
+      "jacquard-weave.png"
+    ]
   },
   {
     "from": "William, Earl of Lovelace <william@lace.love>",
@@ -46,7 +52,10 @@
     "hoursAgo": 200,
     "seen": true,
     "messageId": "<engine-king-1@example.com>",
-    "markdown": "My dear Ada,\n\nI have spent the evening with your Note G and a pot of ink. I do not claim to understand it, but I **can** say that I followed the first half, which I consider a triumph for a man with a country estate to run.\n\nHere is my copy of the opening of your table, in case I have the sense of it:\n\n| Operation | Variables acted on | Result variables | Comment |\n|-----------|--------------------|------------------|---------|\n| × | 1V2 × 1V3 | 1V4, 1V5, 1V6 | makes 2n |\n| − | 1V4 − 1V1 | 2V4 | makes 2n−1 |\n| + | 1V5 + 1V1 | 2V5 | makes 2n+1 |\n| ÷ | 2V4 ÷ 2V5 | 1V11 | (2n−1)/(2n+1) |\n| ÷ | 1V11 ÷ 1V2 | 2V11 | halves it |\n| − | 0V13 − 2V11 | 1V13 | gives the first Bernoulli term |\n\nIf the engine can do all this *without you in the room*, then I am proud of it, and slightly afraid of it. Is there any chance of a rest on Sunday? Not for the engine; for you.\n\nYours always,\nWilliam\n"
+    "markdown": "My dear Ada,\n\nI have spent the evening with your Note G and a pot of ink. I do not claim to understand it, but I **can** say that I followed the first half, which I consider a triumph for a man with a country estate to run.\n\nHere is my copy of the opening of your table, in case I have the sense of it:\n\n| Operation | Variables acted on | Result variables | Comment |\n|-----------|--------------------|------------------|---------|\n| × | 1V2 × 1V3 | 1V4, 1V5, 1V6 | makes 2n |\n| − | 1V4 − 1V1 | 2V4 | makes 2n−1 |\n| + | 1V5 + 1V1 | 2V5 | makes 2n+1 |\n| ÷ | 2V4 ÷ 2V5 | 1V11 | (2n−1)/(2n+1) |\n| ÷ | 1V11 ÷ 1V2 | 2V11 | halves it |\n| − | 0V13 − 2V11 | 1V13 | gives the first Bernoulli term |\n\nIf the engine can do all this *without you in the room*, then I am proud of it, and slightly afraid of it. Is there any chance of a rest on Sunday? Not for the engine; for you.\n\nYours always,\nWilliam\n",
+    "attachments": [
+      "note-g-operations.csv"
+    ]
   },
   {
     "from": "Charles Babbage <babbage@lace.love>",

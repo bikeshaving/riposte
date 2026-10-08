@@ -40,6 +40,13 @@ In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
 previous message, `Tab` moves between links, `Enter` opens the focused one, and `h`, `u`, `Esc` or
 `q` go back.
 
+Attachments are listed under the headers with their sizes. `A` moves into
+the list: `j`/`k` choose, `o` or `Enter` opens one in its app, `s` saves it
+to Downloads (never over a file already there), and `Esc` goes back. Files
+are marked as downloaded, so macOS checks them as it does browser downloads,
+and riposte won't open programs or scripts, only save them. Images that are
+part of the email's design aren't listed.
+
 `t` switches between HTML and plain text, here or in the list. riposte
 remembers the choice for every email, including next time; the title bar says
 "plain text" while it's on. `/` finds text in the message; while a search is showing, `n`/`N` go to the

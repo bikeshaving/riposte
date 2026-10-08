@@ -1,4 +1,6 @@
-import PostalMime, {type Address, type Attachment} from "postal-mime";
+import PostalMime, {type Address, type Attachment as Part} from "postal-mime";
+
+import type {Attachment} from "./attachments.ts";
 
 export interface InlinePart {
 	contentId: string;
@@ -19,6 +21,7 @@ export interface Message {
 	references: string;
 	inReplyTo?: string;
 	inline?: InlinePart[];
+	attachments?: Attachment[];
 }
 
 export interface ReadOptions {
@@ -58,16 +61,41 @@ export async function readMessage(
 		references: email.references ?? "",
 		inReplyTo: email.inReplyTo ?? "",
 		inline: email.attachments.filter((part) => part.contentId).map(toInline),
+		attachments: email.attachments.filter(isShown).map(toAttachment),
 	};
 }
 
-function toInline(part: Attachment): InlinePart {
+function bytesOf(part: Part): Uint8Array<ArrayBuffer> {
+	return typeof part.content === "string"
+		? new TextEncoder().encode(part.content)
+		: new Uint8Array(part.content);
+}
+
+function toInline(part: Part): InlinePart {
 	return {
 		contentId: part.contentId!.replace(/^<|>$/g, ""),
 		mimeType: part.mimeType,
-		content: typeof part.content === "string"
-			? new TextEncoder().encode(part.content)
-			: new Uint8Array(part.content),
+		content: bytesOf(part),
+	};
+}
+
+function isShown(part: Part): boolean {
+	if (part.related) {
+		return false;
+	}
+
+	return !!part.filename ||
+		part.disposition === "attachment" ||
+		!part.mimeType.startsWith("text/");
+}
+
+function toAttachment(part: Part): Attachment {
+	const content = bytesOf(part);
+	return {
+		filename: part.filename ?? "",
+		mimeType: part.mimeType,
+		size: content.byteLength,
+		content,
 	};
 }
 
