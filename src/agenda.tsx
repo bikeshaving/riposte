@@ -22,6 +22,7 @@ export const AGENDA_STYLE = `
 	.agenda .item .mark.ask { color: #ffaf00; }
 	.agenda .item.canceled .title { text-decoration: line-through; color: #6c6c6c; }
 	.agenda .item.cursor { background-color: #303030; color: #ffffff; }
+	.agenda .item.linked { background-color: #262626; }
 	.agenda .item.cursor .time { color: #bcbcbc; }
 	.agenda .empty { padding: 0 1ch; color: #808080; white-space: normal; }
 `;
@@ -34,6 +35,19 @@ export interface AgendaItem {
 
 const KINDS: Record<string, number> = {REPLY: 0, COUNTER: 0};
 
+const MARKS: Record<string, [string, string]> = {
+	ACCEPTED: ["✓", "mark yes"],
+	DECLINED: ["✗", "mark no"],
+	TENTATIVE: ["?", "mark maybe"],
+	"NEEDS-ACTION": ["●", "mark ask"],
+};
+
+const CLOCK = new Intl.DateTimeFormat("en-GB", {
+	hour: "2-digit",
+	minute: "2-digit",
+	hourCycle: "h23",
+});
+
 function startOf(item: AgendaItem): number {
 	return item.event.start ? item.event.start.date.getTime() : 0;
 }
@@ -45,6 +59,59 @@ function endOf(item: AgendaItem): number {
 	}
 
 	return start ? start.date.getTime() + (start.allDay ? 86400_000 : 0) : 0;
+}
+
+export function indexEvents(mails: MailEvent[]): Map<string, AgendaItem> {
+	const byId = new Map<string, AgendaItem>();
+	for (const mail of mails) {
+		const event = parseCalendar(mail.calendar);
+		if (event && event.start) {
+			byId.set(mail.id, {key: event.uid || mail.id, event, mail});
+		}
+	}
+
+	return byId;
+}
+
+export function isUpcoming(item: AgendaItem, now: Date): boolean {
+	return endOf(item) > now.getTime();
+}
+
+export interface RowEvent {
+	text: string;
+	mark: string;
+	markClass: string;
+	canceled: boolean;
+}
+
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", {weekday: "short"});
+const DAY_MONTH = new Intl.DateTimeFormat("en-GB", {
+	day: "numeric",
+	month: "short",
+});
+
+export function rowEvent(
+	item: AgendaItem,
+	now: Date,
+	me: string,
+	answers: Map<string, Answer>,
+): RowEvent | null {
+	if (!isUpcoming(item, now)) {
+		return null;
+	}
+
+	const start = item.event.start!.date;
+	const days = Math.round(
+		(new Date(start).setHours(0, 0, 0, 0) -
+			new Date(now).setHours(0, 0, 0, 0)) /
+		86400_000,
+	);
+	const when = days <= 0
+		? item.event.start!.allDay ? "today" : CLOCK.format(start)
+		: days < 7 ? WEEKDAY.format(start) : DAY_MONTH.format(start);
+	const answer = answerOf(item, me, answers);
+	const [mark, markClass] = answer ? MARKS[answer] : ["", "mark"];
+	return {text: `→ ${when}`, mark, markClass, canceled: isCanceled(item.event)};
 }
 
 export function buildAgenda(mails: MailEvent[], now: Date): AgendaItem[] {
@@ -107,13 +174,6 @@ export function answerOf(
 	return item.event.method === "REQUEST" ? "NEEDS-ACTION" : null;
 }
 
-const MARKS: Record<string, [string, string]> = {
-	ACCEPTED: ["✓", "mark yes"],
-	DECLINED: ["✗", "mark no"],
-	TENTATIVE: ["?", "mark maybe"],
-	"NEEDS-ACTION": ["●", "mark ask"],
-};
-
 function dayKey(date: Date): string {
 	return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
@@ -137,16 +197,11 @@ export function dayLabel(date: Date, now: Date): string {
 	}).format(date);
 }
 
-const CLOCK = new Intl.DateTimeFormat("en-GB", {
-	hour: "2-digit",
-	minute: "2-digit",
-	hourCycle: "h23",
-});
-
 export interface AgendaProps {
 	items: AgendaItem[] | null;
 	cursor: number;
 	focused: boolean;
+	linked?: string | null;
 	me: string;
 	answers: Map<string, Answer>;
 	now: Date;
@@ -157,6 +212,7 @@ export function Agenda({
 	items,
 	cursor,
 	focused,
+	linked,
 	me,
 	answers,
 	now,
@@ -182,6 +238,8 @@ export function Agenda({
 
 		if (focused && i === cursor) {
 			classes.push("cursor");
+		} else if (!focused && linked === item.key) {
+			classes.push("linked");
 		}
 
 		const answer = answerOf(item, me, answers);

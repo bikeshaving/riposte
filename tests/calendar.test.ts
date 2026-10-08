@@ -294,6 +294,24 @@ test("l shows upcoming invitations on the right; Enter opens one, h comes back",
 	expect(document.querySelector(".agenda .item.cursor .title").textContent)
 		.toBe("The soirée");
 	await press("h");
+	expect(document.querySelector(".agenda")).not.toBe(null);
+	const selectedRow = () =>
+		document.querySelector(".row.selected .subject").textContent;
+	expect(selectedRow()).toBe("Invitation: The soirée");
+	expect(document.querySelector(".agenda .item.linked .title").textContent)
+		.toBe("The soirée");
+	const labels = [...document.querySelectorAll(".row")].map((row: any) => [
+		row.querySelector(".subject").textContent,
+		row.querySelector(".date").className,
+	]);
+	expect(labels.filter(([, name]) => name.includes("upcoming")).length)
+		.toBe(3);
+	expect(
+		labels.filter(([, name]) => name.includes("canceled"))
+			.map(([subject]) => subject),
+	).toEqual(["Invitation: The lecture", "Invitation: The lecture"]);
+	await press("l");
+	await press("\x1b");
 	expect(document.querySelector(".agenda")).toBe(null);
 	expect(document.querySelector(".list")).not.toBe(null);
 	terminal.send("q");

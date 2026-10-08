@@ -30,14 +30,21 @@ The mouse works too: click an email to select it, double-click to open it,
 click a folder to open it, and click the folder name in the title bar to show
 or hide the folders (in a message, it goes back to the list).
 
-The calendar sits on the right, the way the folders sit on the left: `l`
-shows the upcoming events from invitations in your mail, by day, with a mark
-for your answer (`✓` yes, `✗` no, `?` maybe, `●` not answered yet).
-Canceled events are struck through. `j`/`k` choose, and the status line
-shows the time and place; `l` or `Enter` opens the invitation, `iy`, `in`
-and `im` answer it right there, and `h` or `Esc` go back to the list. In an
-invitation opened from the calendar, `n`/`p` step through the events. Over
-IMAP, riposte looks through the newest 300 emails in the Inbox.
+The list reads left to right through time: the date is on the right edge,
+and the calendar opens next to it. An invitation shows when its event is
+instead of when it arrived (`→ 21:00` today, `→ Sat` this week, `→ 14 Oct`
+later), in blue, with a mark for your answer: `✓` yes, `✗` no, `?` maybe,
+`●` not answered yet. Canceled ones are struck through.
+
+`l` opens the calendar on the right, the way `h` opens the folders on the
+left: upcoming events from invitations in your mail, by day. `j`/`k` choose
+an event; the list follows to its email, and the status line shows the time
+and place. `l` or `Enter` opens the invitation, and `iy`, `in` and `im`
+answer it right there. `h` goes back to the list and leaves the calendar
+open, where it follows the list: moving onto an invitation highlights its
+event. `Esc` closes it. In an invitation opened from the calendar, `n`/`p`
+step through the events. Over IMAP, riposte looks through the newest 300
+emails in the Inbox, once at startup and again on `R`.
 
 The folders, with unread counts, stay hidden until you press `h` or `g`.
 There, `j`/`k` pick a folder, `l`, `Enter`, `g` or `Esc` go back to the list,

@@ -185,7 +185,7 @@ export const CALENDAR_BINDINGS: Bindings = {
 	o: "open",
 	h: "focus-list",
 	"<Left>": "focus-list",
-	"<Esc>": "focus-list",
+	"<Esc>": "close-calendar",
 	iy: "invite-yes",
 	in: "invite-no",
 	im: "invite-maybe",

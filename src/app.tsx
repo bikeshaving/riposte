@@ -10,7 +10,10 @@ import {
 	AGENDA_STYLE,
 	type AgendaItem,
 	buildAgenda,
+	indexEvents,
 	isCanceled,
+	type RowEvent,
+	rowEvent,
 } from "./agenda.tsx";
 import {
 	type Answer,
@@ -95,13 +98,23 @@ export const APP_STYLE = `
 	.row.unread { font-weight: bold; }
 	.row.selected { background-color: #d0d0d0; color: #000000; }
 	.row .flag { width: 2ch; color: #ffaf00; }
-	.row .date { width: 10ch; color: #8a8a8a; }
+	.row .date { width: 11ch; flex: none; margin-left: 2ch; text-align: right; color: #8a8a8a; }
+	.row .date.upcoming { color: #5fafd7; }
+	.row .date.canceled { color: #6c6c6c; text-decoration: line-through; }
+	.row .date .mark { margin-left: 1ch; }
+	.row .date .mark.yes { color: #87d787; }
+	.row .date .mark.no { color: #ff5f5f; }
+	.row .date .mark.maybe { color: #ffd75f; }
+	.row .date .mark.ask { color: #ffaf00; }
+	.row.selected .date.upcoming { color: #005f87; }
+	.row.selected .date .mark.yes { color: #008700; }
+	.row.selected .date .mark.ask { color: #af5f00; }
 	.row.selected .flag { color: #af5f00; }
 	.row.selected .date { color: #444444; }
 	.row .from { width: 22ch; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
 	.row .draft { color: #ff5f5f; }
 	.row.selected .draft { color: #af0000; }
-	.row .subject { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+	.row .subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.empty { padding: 1lh 2ch; color: #808080; }
 	.list-status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
 	.list-status .spacer { flex: 1; }
@@ -153,7 +166,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"j k  down, up   Ctrl+E Ctrl+Y  scroll   Ctrl+D Ctrl+U  half page",
 		"h g  folders   l  calendar   Enter o  open",
 		"In the calendar: j k  choose   l Enter  open the invitation",
-		"  iy in im  answer yes, no, maybe   h Esc  back to the list",
+		"  iy in im  answer yes, no, maybe   h  back to the list   Esc  close it",
 		"In folders: j k  choose   l Enter g Esc  back to the list",
 		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   !  spam",
 		"  /  go to a folder by name",
@@ -253,6 +266,17 @@ export function *App(
 	let agendaError = "";
 	let agendaCursor = 0;
 	let agendaLoading = false;
+	let calendarOpen = false;
+	let eventsById = new Map<string, AgendaItem>();
+	const rekey = (old: string, next: string) => {
+		const item = eventsById.get(old);
+		if (item && old !== next) {
+			item.mail = {...item.mail, id: next};
+			eventsById.delete(old);
+			eventsById.set(next, item);
+		}
+	};
+
 	const answers = new Map<string, Answer>();
 	let cursor = 0;
 	const counts = new Map<string, number>();
@@ -280,6 +304,7 @@ export function *App(
 	let more = false;
 	let fetching = false;
 	let loadMore = () => {};
+	let reloadEvents = () => {};
 	const move = (to: number) => {
 		const count = visible().length;
 		selected = Math.max(0, Math.min(count - 1, to));
@@ -384,6 +409,7 @@ export function *App(
 			const before = new Set(summaries.map((summary) => summary.id));
 			await store.sync?.(where, limit);
 			await refreshList();
+			reloadEvents();
 			const fresh = summaries.filter((summary) => !before.has(summary.id));
 			say(
 				fresh.length === 0
@@ -512,6 +538,7 @@ export function *App(
 			summary.seen = true;
 			const where = here();
 			void store.setSeen(id, true).then((next) => {
+				rekey(summary.id, next);
 				summary.id = next;
 				return updateCount(where);
 			}).catch(fail);
@@ -615,6 +642,39 @@ export function *App(
 			return pathToFileURL(path);
 		};
 
+	const selectedEvent = () => {
+		const summary = visible()[selected];
+		return summary ? eventsById.get(summary.id) : undefined;
+	};
+
+	const followSelection = () => {
+		const item = selectedEvent();
+		const index = item && agenda
+			? agenda.findIndex((each) => each.key === item.key)
+			: -1;
+		if (index >= 0) {
+			agendaCursor = index;
+		}
+	};
+
+	const followAgenda = () => {
+		const item = agenda ? agenda[agendaCursor] : undefined;
+		if (!item) {
+			return;
+		}
+
+		const list = visible();
+		let index = list.findIndex((summary) => summary.id === item.mail.id);
+		if (index < 0) {
+			index = list.findIndex((summary) =>
+				eventsById.get(summary.id)?.key === item.key);
+		}
+
+		if (index >= 0) {
+			move(index);
+		}
+	};
+
 	const loadAgenda = () => {
 		if (agendaLoading) {
 			return;
@@ -627,13 +687,19 @@ export function *App(
 
 		agendaLoading = true;
 		store.events().then((mails) => refresh(() => {
+			eventsById = indexEvents(mails);
 			agenda = buildAgenda(mails, now());
+			if (focus !== "calendar") {
+				followSelection();
+			}
 			agendaError = "";
 			agendaCursor = Math.min(agendaCursor, Math.max(0, agenda.length - 1));
 		}), (error: unknown) => refresh(() => {
 			agendaError = error instanceof Error ? error.message : String(error);
 		})).finally(() => agendaLoading = false);
 	};
+
+	reloadEvents = loadAgenda;
 
 	const openAgendaItem = async (index: number) => {
 		const item = agenda ? agenda[index] : undefined;
@@ -725,21 +791,29 @@ export function *App(
 		switch (name) {
 			case "down":
 				agendaCursor = Math.min(last, agendaCursor + n);
+				followAgenda();
 				return true;
 			case "up":
 				agendaCursor = Math.max(0, agendaCursor - n);
+				followAgenda();
 				return true;
 			case "top":
 				agendaCursor = 0;
+				followAgenda();
 				return true;
 			case "bottom":
 				agendaCursor = Math.max(0, last);
+				followAgenda();
 				return true;
 			case "open":
 				void openAgendaItem(agendaCursor).catch(fail);
 				return true;
 			case "focus-list":
 				focus = "list";
+				return true;
+			case "close-calendar":
+				focus = "list";
+				calendarOpen = false;
 				return true;
 			case "invite-yes":
 				answerAgendaItem("ACCEPTED");
@@ -751,7 +825,6 @@ export function *App(
 				answerAgendaItem("TENTATIVE");
 				return true;
 			case "refresh":
-				agenda = null;
 				loadAgenda();
 				return true;
 		}
@@ -845,7 +918,9 @@ export function *App(
 				const seen = action === "read";
 				undos.push({kind: "seen", summary, seen: summary.seen});
 				summary.seen = seen;
-				summary.id = await store.setSeen(summary.id, seen);
+				const next = await store.setSeen(summary.id, seen);
+				rekey(summary.id, next);
+				summary.id = next;
 				if (view === "message") {
 					back();
 				}
@@ -904,7 +979,9 @@ export function *App(
 
 		if (last.kind === "seen") {
 			last.summary.seen = last.seen;
-			last.summary.id = await store.setSeen(last.summary.id, last.seen);
+			const next = await store.setSeen(last.summary.id, last.seen);
+			rekey(last.summary.id, next);
+			last.summary.id = next;
 			say(last.seen ? "Marked read again." : "Marked unread again.");
 			return;
 		}
@@ -1203,6 +1280,8 @@ export function *App(
 
 		if (name === "focus-calendar") {
 			focus = "calendar";
+			calendarOpen = true;
+			followSelection();
 			if (!agenda) {
 				loadAgenda();
 			}
@@ -1487,6 +1566,7 @@ export function *App(
 		folders = await store.folders();
 		if (folders.length) {
 			await loadFolder(0);
+			loadAgenda();
 			for (const each of folders) {
 				await updateCount(each);
 			}
@@ -1537,6 +1617,13 @@ export function *App(
 		}
 		const unread = summaries.filter((summary) => !summary.seen).length;
 		const today = now();
+		const eventOf = (summary: Summary) => {
+			const own = eventsById.get(summary.id);
+			const item = own && agenda
+				? agenda.find((each) => each.key === own.key) ?? own
+				: own;
+			return item ? rowEvent(item, today, me, answers) : null;
+		};
 		this.after(revealCursor);
 		this.after(prefetch);
 		this.after(revealSelected);
@@ -1637,7 +1724,7 @@ export function *App(
 											.map((summary, i) =>
 												`${summary.id}${summary.seen ? "" : "*"}${summary.draft ? "d" : ""}${
 													i === at ? "<" : ""
-												}`,
+												}${eventLabel(eventOf(summary))}`,
 											)
 											.join(" ");
 										const key = rows[0].id;
@@ -1650,6 +1737,7 @@ export function *App(
 												rows={rows}
 												selected={at}
 												now={today}
+												eventOf={eventOf}
 											/>
 										);
 									})}
@@ -1702,12 +1790,13 @@ export function *App(
 							/>
 						)}
 					</div>
-					{view === "list" && focus === "calendar" && (
+					{view === "list" && calendarOpen && (
 						<div onclick={onagendaclick} ondblclick={onagendadblclick}>
 							<Agenda
 								items={agenda}
 								cursor={agendaCursor}
 								focused={focus === "calendar"}
+								linked={focus === "calendar" ? null : selectedEvent()?.key}
 								me={me}
 								answers={answers}
 								now={now()}
@@ -1749,9 +1838,14 @@ function chunksOf(list: Summary[]): Summary[][] {
 	return chunks;
 }
 
-function Rows(
-	{rows, selected, now}: {rows: Summary[]; selected: number; now: Date},
-): Element {
+interface RowsProps {
+	rows: Summary[];
+	selected: number;
+	now: Date;
+	eventOf(summary: Summary): RowEvent | null;
+}
+
+function Rows({rows, selected, now, eventOf}: RowsProps): Element {
 	return (
 		<>
 			{rows.map((summary, i) => (
@@ -1760,15 +1854,25 @@ function Rows(
 					summary={summary}
 					selected={i === selected}
 					now={now}
+					event={eventOf(summary)}
 				/>
 			))}
 		</>
 	);
 }
 
-function Row(
-	{summary, selected, now}: {summary: Summary; selected: boolean; now: Date},
-): Element {
+function eventLabel(event: RowEvent | null): string {
+	return event ? ` ${event.text}${event.mark}${event.canceled ? "x" : ""}` : "";
+}
+
+interface RowProps {
+	summary: Summary;
+	selected: boolean;
+	now: Date;
+	event: RowEvent | null;
+}
+
+function Row({summary, selected, now, event}: RowProps): Element {
 	const classes = ["row"];
 	if (!summary.seen) {
 		classes.push("unread");
@@ -1778,14 +1882,22 @@ function Row(
 		classes.push("selected");
 	}
 
+	const dateClass = !event
+		? "date"
+		: event.canceled ? "date upcoming canceled" : "date upcoming";
 	return (
 		<div class={classes.join(" ")}>
 			<span class="flag">{summary.seen ? "" : "●"}</span>
-			<span class="date">{formatDate(summary.date, now)}</span>
 			<span class="from">{summary.from}</span>
 			<span class="subject">
 				{summary.draft && <span class="draft">Draft </span>}
 				{summary.subject}
+			</span>
+			<span class={dateClass}>
+				{event ? event.text : formatDate(summary.date, now)}
+				{event && event.mark && (
+					<span class={event.markClass}>{event.mark}</span>
+				)}
 			</span>
 		</div>
 	);
