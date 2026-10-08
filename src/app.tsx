@@ -19,7 +19,6 @@ import {
 	type Answer,
 	ANSWER_WORDS,
 	type CalendarEvent,
-	formatWhen,
 	parseCalendar,
 } from "./calendar.ts";
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
@@ -164,9 +163,7 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	list: [
 		"j k  down, up   Ctrl+E Ctrl+Y  scroll   Ctrl+D Ctrl+U  half page",
-		"h g  folders   l  calendar   Enter o  open",
-		"In the calendar: j k  choose   l Enter  open the invitation",
-		"  iy in im  answer yes, no, maybe   h  back to the list   Esc  close it",
+		"h g  folders   l Enter o  open",
 		"In folders: j k  choose   l Enter g Esc  back to the list",
 		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   !  spam",
 		"  /  go to a folder by name",
@@ -187,6 +184,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"iy in im  answer an invitation yes, no, maybe   ic  add it to your calendar",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
+		"l  the calendar beside it: j k  choose an event (its invitation shows here)",
+		"  iy in im  answer   h Enter  back to the message   Esc  close it",
 		"h u Esc q  back to the list   ?  close this",
 	],
 	compose: [
@@ -269,11 +268,20 @@ export function *App(
 	let calendarOpen = false;
 	let eventsById = new Map<string, AgendaItem>();
 	const rekey = (old: string, next: string) => {
+		if (old === next) {
+			return;
+		}
+
 		const item = eventsById.get(old);
-		if (item && old !== next) {
-			item.mail = {...item.mail, id: next};
+		if (item) {
 			eventsById.delete(old);
 			eventsById.set(next, item);
+		}
+
+		for (const each of [...eventsById.values(), ...agenda ?? []]) {
+			if (each.mail.id === old) {
+				each.mail = {...each.mail, id: next};
+			}
 		}
 	};
 
@@ -642,36 +650,13 @@ export function *App(
 			return pathToFileURL(path);
 		};
 
-	const selectedEvent = () => {
-		const summary = visible()[selected];
-		return summary ? eventsById.get(summary.id) : undefined;
-	};
-
-	const followSelection = () => {
-		const item = selectedEvent();
+	const followOpened = () => {
+		const item = opened ? eventsById.get(opened.summary.id) : undefined;
 		const index = item && agenda
 			? agenda.findIndex((each) => each.key === item.key)
 			: -1;
 		if (index >= 0) {
 			agendaCursor = index;
-		}
-	};
-
-	const followAgenda = () => {
-		const item = agenda ? agenda[agendaCursor] : undefined;
-		if (!item) {
-			return;
-		}
-
-		const list = visible();
-		let index = list.findIndex((summary) => summary.id === item.mail.id);
-		if (index < 0) {
-			index = list.findIndex((summary) =>
-				eventsById.get(summary.id)?.key === item.key);
-		}
-
-		if (index >= 0) {
-			move(index);
 		}
 	};
 
@@ -690,7 +675,7 @@ export function *App(
 			eventsById = indexEvents(mails);
 			agenda = buildAgenda(mails, now());
 			if (focus !== "calendar") {
-				followSelection();
+				followOpened();
 			}
 			agendaError = "";
 			agendaCursor = Math.min(agendaCursor, Math.max(0, agenda.length - 1));
@@ -724,6 +709,14 @@ export function *App(
 		});
 	};
 
+	let followTimer: ReturnType<typeof setTimeout> | undefined;
+	const followAgenda = () => {
+		clearTimeout(followTimer);
+		followTimer = setTimeout(() => {
+			void openAgendaItem(agendaCursor).catch(fail);
+		}, 120);
+	};
+
 	const answerAgendaItem = (answer: Answer) => {
 		const item = agenda ? agenda[agendaCursor] : undefined;
 		if (!item) {
@@ -744,17 +737,6 @@ export function *App(
 			(error: unknown) =>
 				say(`Not sent: ${error instanceof Error ? error.message : error}`),
 		);
-	};
-
-	const agendaDetail = () => {
-		const item = agenda ? agenda[agendaCursor] : undefined;
-		if (!item) {
-			return "";
-		}
-
-		return [formatWhen(item.event, now()), item.event.location]
-			.filter(Boolean)
-			.join(" · ");
 	};
 
 	const answerFor = (message: Message): Answer | null => {
@@ -805,10 +787,7 @@ export function *App(
 				agendaCursor = Math.max(0, last);
 				followAgenda();
 				return true;
-			case "open":
-				void openAgendaItem(agendaCursor).catch(fail);
-				return true;
-			case "focus-list":
+			case "focus-message":
 				focus = "list";
 				return true;
 			case "close-calendar":
@@ -834,6 +813,20 @@ export function *App(
 
 	const back = () => {
 		refresh(() => {
+			if (opened?.fromAgenda) {
+				const index = visible().findIndex(
+					(summary) => summary.id === opened!.summary.id,
+				);
+				if (index >= 0) {
+					move(index);
+				}
+			}
+
+			calendarOpen = false;
+			if (focus === "calendar") {
+				focus = "list";
+			}
+
 			view = "list";
 			opened = null;
 			draft = null;
@@ -1274,21 +1267,6 @@ export function *App(
 			return;
 		}
 
-		if (focus === "calendar" && runInCalendar(name, count)) {
-			return;
-		}
-
-		if (name === "focus-calendar") {
-			focus = "calendar";
-			calendarOpen = true;
-			followSelection();
-			if (!agenda) {
-				loadAgenda();
-			}
-
-			return;
-		}
-
 		if (name === "focus-folders" || name === "toggle-folders") {
 			focus = "folders";
 			cursor = folder;
@@ -1421,6 +1399,30 @@ export function *App(
 			return;
 		}
 
+		if (view === "message" && calendarOpen && focus === "calendar") {
+			if (isTyping(ev)) {
+				return;
+			}
+
+			const command = calendarReader.feed(key);
+			if (!command && !calendarReader.buffer) {
+				return;
+			}
+
+			ev.preventDefault();
+			refresh(() => {
+				notice = "";
+				if (!command) {
+					return;
+				}
+
+				if (!runInCalendar(command.name, command.count)) {
+					run(command.name, command.count);
+				}
+			});
+			return;
+		}
+
 		if (view !== "list") {
 			if (notice) {
 				say("");
@@ -1438,9 +1440,7 @@ export function *App(
 			return;
 		}
 
-		reader = focus === "folders"
-			? folderReader
-			: focus === "calendar" ? calendarReader : listReader;
+		reader = focus === "folders" ? folderReader : listReader;
 		const command = reader.feed(key);
 		if (!command && !reader.buffer) {
 			return;
@@ -1523,6 +1523,15 @@ export function *App(
 			refresh(() => prompt = {kind: "move", value: ""});
 		} else if (name === "help") {
 			refresh(() => help = true);
+		} else if (name === "calendar") {
+			refresh(() => {
+				calendarOpen = true;
+				focus = "calendar";
+				followOpened();
+				if (!agenda) {
+					loadAgenda();
+				}
+			});
 		} else if (
 			opened?.fromAgenda &&
 			(name === "next-message" || name === "previous-message")
@@ -1558,6 +1567,7 @@ export function *App(
 		clearTimeout(prefetchTimer);
 		clearTimeout(openTimer);
 		clearTimeout(browseTimer);
+		clearTimeout(followTimer);
 		document.removeEventListener("keydown", onkeydown);
 		window.removeEventListener("resize", onresize);
 	});
@@ -1743,9 +1753,7 @@ export function *App(
 									})}
 								</div>
 								<div class="list-status">
-									<span class="notice">
-										{notice || (focus === "calendar" ? agendaDetail() : "")}
-									</span>
+									<span class="notice">{notice}</span>
 									<span class="spacer" />
 									{filter && (<span class="pending">/{filter}</span>)}
 									{reader.buffer &&
@@ -1790,13 +1798,13 @@ export function *App(
 							/>
 						)}
 					</div>
-					{view === "list" && calendarOpen && (
+					{view === "message" && calendarOpen && (
 						<div onclick={onagendaclick} ondblclick={onagendadblclick}>
 							<Agenda
 								items={agenda}
 								cursor={agendaCursor}
 								focused={focus === "calendar"}
-								linked={focus === "calendar" ? null : selectedEvent()?.key}
+								linked={opened ? eventsById.get(opened.summary.id)?.key : null}
 								me={me}
 								answers={answers}
 								now={now()}

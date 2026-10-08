@@ -214,7 +214,7 @@ test("iy answers an invitation by email and the card shows the answer", async ()
 	await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
-test("l shows upcoming invitations on the right; Enter opens one, h comes back", async () => {
+test("l from an email opens the calendar beside it, and moving shows each invitation", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-agenda-"));
 	const store = new LocalStore(root);
 	const day = 86400_000;
@@ -268,52 +268,65 @@ test("l shows upcoming invitations on the right; Enter opens one, h comes back",
 	const titles = () => [...document.querySelectorAll(".agenda .item .title")]
 		.map((el: any) => el.textContent);
 	await until(() => document.querySelectorAll(".row").length === 4);
-	expect(document.querySelector(".agenda")).toBe(null);
-	await press("l");
-	await until(() => titles().length === 2);
-	expect(titles()).toEqual(["The lecture", "The soirée"]);
-	expect(document.querySelector(".agenda .item.canceled .title").textContent)
-		.toBe("The lecture");
-	expect(document.querySelector(".agenda .day").textContent).toBe("Tomorrow");
-	expect(document.querySelector(".agenda .item.cursor .title").textContent)
-		.toBe("The lecture");
-	await press("j");
-	expect(document.querySelector(".agenda .item.cursor .title").textContent)
-		.toBe("The soirée");
-	expect(document.querySelector(".agenda .item.cursor .mark").textContent)
-		.toBe("●");
-	await press("iy");
-	await until(() => document.querySelector(".list-status .notice")
-		.textContent === "Not sent: No SMTP server set up.");
-	await press("\r");
-	await until(() => document.querySelector(".invite"));
-	expect(document.querySelector(".invite .title").textContent)
-		.toBe("The soirée");
-	await press("h");
-	await until(() => document.querySelector(".agenda"));
-	expect(document.querySelector(".agenda .item.cursor .title").textContent)
-		.toBe("The soirée");
-	await press("h");
-	expect(document.querySelector(".agenda")).not.toBe(null);
-	const selectedRow = () =>
-		document.querySelector(".row.selected .subject").textContent;
-	expect(selectedRow()).toBe("Invitation: The soirée");
-	expect(document.querySelector(".agenda .item.linked .title").textContent)
-		.toBe("The soirée");
+	await until(
+		() => document.querySelectorAll(".row .date.upcoming").length === 3,
+	);
+	const rowSubjects = () => [...document.querySelectorAll(".row .subject")]
+		.map((el: any) => el.textContent);
 	const labels = [...document.querySelectorAll(".row")].map((row: any) => [
 		row.querySelector(".subject").textContent,
 		row.querySelector(".date").className,
 	]);
-	expect(labels.filter(([, name]) => name.includes("upcoming")).length)
-		.toBe(3);
 	expect(
 		labels.filter(([, name]) => name.includes("canceled"))
 			.map(([subject]) => subject),
 	).toEqual(["Invitation: The lecture", "Invitation: The lecture"]);
+	const soiree = rowSubjects().indexOf("Invitation: The soirée");
+	await press("\x1b[H");
+	for (let i = 0; i < soiree; i++) {
+		await press("j");
+	}
+
+	expect(document.querySelector(".row.selected .subject").textContent)
+		.toBe("Invitation: The soirée");
+	await press("l");
+	await until(() => document.querySelector(".invite"));
+	expect(document.querySelector(".agenda")).toBe(null);
+	await press("l");
+	await until(() => titles().length === 2);
+	expect(titles()).toEqual(["The lecture", "The soirée"]);
+	expect(document.querySelector(".agenda .day").textContent).toBe("Tomorrow");
+	expect(document.querySelector(".agenda .item.canceled .title").textContent)
+		.toBe("The lecture");
+	const cursor = () =>
+		document.querySelector(".agenda .item.cursor .title").textContent;
+	expect(cursor()).toBe("The soirée");
+	expect(document.querySelector(".agenda .item.cursor .mark").textContent)
+		.toBe("●");
+	const card = () => document.querySelector(".invite .title").textContent;
+	await press("k");
+	expect(cursor()).toBe("The lecture");
+	await until(() => card() === "The lecture");
+	expect(document.querySelector(".invite .label").textContent).toBe("Canceled");
+	await press("j");
+	await until(() => card() === "The soirée");
+	await press("iy");
+	await until(
+		() => document.querySelector(".prompt.notice")?.textContent ===
+		"Not sent: No SMTP server set up.",
+	);
+	await press("h");
+	expect(document.querySelector(".agenda .item.cursor")).toBe(null);
+	expect(document.querySelector(".agenda .item.linked .title").textContent)
+		.toBe("The soirée");
 	await press("l");
 	await press("\x1b");
 	expect(document.querySelector(".agenda")).toBe(null);
-	expect(document.querySelector(".list")).not.toBe(null);
+	expect(document.querySelector(".invite")).not.toBe(null);
+	await press("h");
+	await until(() => document.querySelector(".list"));
+	expect(document.querySelector(".row.selected .subject").textContent)
+		.toBe("Invitation: The soirée");
 	terminal.send("q");
 	await session.closed;
 });

@@ -578,6 +578,10 @@ export function *Pager(
 	});
 
 	for (props of this) {
+		if (props.answered) {
+			said = props.answered;
+		}
+
 		const {message, blocked, plainMail} = props;
 		const wanted = props.ontoggleplain ? !!props.plain : localPlain;
 		if (!!plainMail && wanted !== showPlain) {

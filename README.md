@@ -17,8 +17,7 @@ The keys follow Gmail's, with `h`/`j`/`k`/`l` for moving around. `?` shows
 them all.
 
 In the mailbox: `j`/`k` to move, `Ctrl+D`/`Ctrl+U` for half a page,
-`Ctrl+E`/`Ctrl+Y` to scroll a line, `Enter` or `o` to open, `l` for the
-calendar, `c` to write,
+`Ctrl+E`/`Ctrl+Y` to scroll a line, `l`, `Enter` or `o` to open, `c` to write,
 `r`/`a`/`f` to reply, reply all and forward, `e` to archive, `#` to delete,
 `!` for spam, `v` to move to a folder, `U`/`I` to mark unread or read, `z` to
 undo, `R` to check for new mail now, `/` to filter and `q` to quit. `/` filters the loaded messages as you
@@ -36,15 +35,16 @@ instead of when it arrived (`→ 21:00` today, `→ Sat` this week, `→ 14 Oct`
 later), in blue, with a mark for your answer: `✓` yes, `✗` no, `?` maybe,
 `●` not answered yet. Canceled ones are struck through.
 
-`l` opens the calendar on the right, the way `h` opens the folders on the
-left: upcoming events from invitations in your mail, by day. `j`/`k` choose
-an event; the list follows to its email, and the status line shows the time
-and place. `l` or `Enter` opens the invitation, and `iy`, `in` and `im`
-answer it right there. `h` goes back to the list and leaves the calendar
-open, where it follows the list: moving onto an invitation highlights its
-event. `Esc` closes it. In an invitation opened from the calendar, `n`/`p`
-step through the events. Over IMAP, riposte looks through the newest 300
-emails in the Inbox, once at startup and again on `R`.
+`h` and `l` move through one row of columns: folders ← list → message →
+calendar. `l` on an email opens it, and `l` in an email opens the calendar
+beside it: upcoming events from invitations in your mail, by day, starting
+at this email's event when it's an invitation. `j`/`k` choose an event, and
+the message beside it shows that event's invitation. `iy`, `in` and `im`
+answer it. `h` or `Enter` go back to the message with the calendar still
+open, `Esc` closes the calendar, and `h` from the message goes back to the
+list, where the selection is on the last invitation you looked at. Over
+IMAP, riposte looks through the newest 300 emails in the Inbox, once at
+startup and again on `R`.
 
 The folders, with unread counts, stay hidden until you press `h` or `g`.
 There, `j`/`k` pick a folder, `l`, `Enter`, `g` or `Esc` go back to the list,
