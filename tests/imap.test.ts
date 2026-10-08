@@ -521,3 +521,39 @@ test("listing again soon does not sync again until new mail arrives", async () =
 		await rm(dir, {recursive: true, force: true});
 	}
 });
+
+test("contacts come from Sent recipients and Inbox senders", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		await store.save(
+			"sent",
+			new TextEncoder().encode(
+				[
+					"From: You <you@example.com>",
+					"To: Charles Babbage <babbage@example.com>",
+					"Cc: mary@example.com",
+					"Subject: Cards",
+					"Date: Wed, 30 Sep 2026 10:00:00 +0000",
+					"",
+					"Hello.",
+					"",
+				].join("\r\n"),
+			),
+		);
+		const sightings = await store.sightings();
+		expect(
+			sightings
+				.map((sighting) => [sighting.address, sighting.name, sighting.sent])
+				.sort(),
+		).toEqual([
+			["ada@example.com", "Ada", false],
+			["ada@example.com", "Ada", false],
+			["babbage@example.com", "Charles Babbage", true],
+			["mary@example.com", "", true],
+		]);
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
