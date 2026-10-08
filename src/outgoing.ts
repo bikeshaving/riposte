@@ -3,6 +3,12 @@ import {randomUUID} from "node:crypto";
 import {marked} from "marked";
 import MailComposer from "nodemailer/lib/mail-composer";
 
+import {
+	type Answer,
+	ANSWER_WORDS,
+	type CalendarEvent,
+	replyCalendar,
+} from "./calendar.ts";
 import type {Message} from "./message.ts";
 
 export interface Draft {
@@ -189,4 +195,45 @@ export async function buildMessage(
 function domainOf(from: string): string {
 	const match = /@([^\s>]+)>?\s*$/.exec(from);
 	return match ? match[1] : "riposte.invalid";
+}
+
+export function nameOf(entry: string): string {
+	const match = entry.match(/^\s*"?([^"<]*?)"?\s*<[^>]+>\s*$/);
+	return match ? match[1].trim() : "";
+}
+
+export async function buildAnswer(
+	event: CalendarEvent,
+	answer: Answer,
+	from: string,
+	now = new Date(),
+): Promise<Outgoing> {
+	if (!event.organizer) {
+		throw new Error("The invitation doesn't say who sent it.");
+	}
+
+	const name = nameOf(from);
+	const address = addressOf(from);
+	const words = ANSWER_WORDS[answer];
+	const messageId = `<${randomUUID()}@${domainOf(from)}>`;
+	const node = new MailComposer({
+		from,
+		to: event.organizer.name
+			? {name: event.organizer.name, address: event.organizer.address}
+			: event.organizer.address,
+		subject: `${words.subject}: ${event.summary}`,
+		text: `${name || address} said ${words.said}.\n`,
+		icalEvent: {
+			method: "REPLY",
+			content: replyCalendar(event, {name, address}, answer, now),
+		},
+		messageId,
+	}).compile();
+	const envelope = node.getEnvelope();
+	return {
+		raw: await node.build(),
+		from: envelope.from || "",
+		recipients: envelope.to,
+		messageId,
+	};
 }

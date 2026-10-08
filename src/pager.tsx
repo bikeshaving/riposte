@@ -8,7 +8,15 @@ import {
 	safeName,
 	typeOf,
 } from "./attachments.ts";
+import {
+	type Answer,
+	ANSWER_WORDS,
+	type CalendarEvent,
+	find,
+	parseCalendar,
+} from "./calendar.ts";
 import {findText} from "./find.ts";
+import {Invite, INVITE_STYLE} from "./invite.tsx";
 import {
 	type Bindings,
 	isTyping,
@@ -24,10 +32,12 @@ import {
 } from "./links.ts";
 import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
 import type {Message} from "./message.ts";
+import {addressOf} from "./outgoing.ts";
 import {lineHeight} from "./units.ts";
 
 export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
+	${INVITE_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; }
 	.headers { padding: 0 1ch; border-bottom: 1px solid #444444; }
 	.headers dt { display: inline; color: #808080; }
@@ -40,6 +50,7 @@ export const PAGER_STYLE = `
 	.headers .attachment .size { color: #8a8a8a; }
 	.headers .attachment.selected { background-color: #d0d0d0; color: #000000; }
 	.headers .attachment.selected .type, .headers .attachment.selected .size { color: #444444; }
+	.event { border-bottom: 1px solid #444444; }
 	.scroller { flex: 1; overflow: auto; }
 	.version.hidden { display: none; }
 	.status {
@@ -75,6 +86,9 @@ export interface PagerProps {
 		attachment: Attachment,
 		action: AttachmentAction,
 	): Promise<string>;
+	me?: string;
+	onanswer?(event: CalendarEvent, answer: Answer): Promise<string>;
+	oncalendar?(event: CalendarEvent, text: string): Promise<URL>;
 }
 
 export function *Pager(
@@ -159,6 +173,57 @@ export function *Pager(
 		}
 
 		return true;
+	};
+
+	const calendar = props.message.calendar;
+	const event = calendar ? parseCalendar(calendar) : null;
+	const me = (props.me ?? "").toLowerCase();
+	const mine = event && me ? find(event, me) : null;
+	let said = mine && mine.status in ANSWER_WORDS ? mine.status as Answer : null;
+	let answering = false;
+
+	const respond = (value: Answer) => {
+		if (!event || event.method !== "REQUEST") {
+			notice = "This isn't an invitation.";
+			return;
+		}
+
+		if (!props.onanswer) {
+			notice = "Open a mailbox with riposte to answer.";
+			return;
+		}
+
+		if (answering) {
+			return;
+		}
+
+		answering = true;
+		notice = `Saying ${ANSWER_WORDS[value].said}…`;
+		props.onanswer(event, value).then((text) => this.refresh(() => {
+			said = value;
+			notice = text;
+		}), (error: unknown) => this.refresh(() => {
+			notice = `Not sent: ${error instanceof Error ? error.message : error}`;
+		})).finally(() => answering = false);
+	};
+
+	const addToCalendar = () => {
+		if (!event || !calendar) {
+			notice = "This message has no event.";
+			return;
+		}
+
+		if (!props.oncalendar) {
+			notice = "Open a mailbox with riposte to add events.";
+			return;
+		}
+
+		props.oncalendar(event, calendar).then((url) => {
+			(props.onopen ?? openExternal)(url);
+			this.refresh(() => notice = "Opened the event in your calendar app.");
+		}, (error: unknown) => this.refresh(() => {
+			notice = error instanceof Error ? error.message : String(error);
+		}));
 	};
 
 	const view = () => {
@@ -372,6 +437,18 @@ export function *Pager(
 				}
 
 				break;
+			case "invite-yes":
+				respond("ACCEPTED");
+				break;
+			case "invite-no":
+				respond("DECLINED");
+				break;
+			case "invite-maybe":
+				respond("TENTATIVE");
+				break;
+			case "invite-calendar":
+				addToCalendar();
+				break;
 			case "find":
 				finding = true;
 				needle = "";
@@ -568,6 +645,16 @@ export function *Pager(
 						</div>
 					))}
 				</dl>
+				{event && (
+					<div class="event">
+						<Invite
+							event={event}
+							answer={said}
+							me={me}
+							sender={addressOf(message.from)}
+						/>
+					</div>
+				)}
 				<div class="scroller" ref={attachScroller} onscroll={onscroll}>
 					<div class={showPlain ? "version hidden" : "version"}>
 						<MessageView mail={props.mail} onmount={onmount} />

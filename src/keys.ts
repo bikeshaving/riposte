@@ -138,6 +138,10 @@ export const PAGER_BINDINGS: Bindings = {
 	"/": "find",
 	t: "toggle-plain",
 	A: "attachments",
+	iy: "invite-yes",
+	in: "invite-no",
+	im: "invite-maybe",
+	ic: "invite-calendar",
 	"?": "help",
 };
 

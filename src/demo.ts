@@ -1,5 +1,6 @@
 import MailComposer from "nodemailer/lib/mail-composer";
 
+import {writeCalendar} from "./calendar.ts";
 import {listFixtures, readFixture, readFixtureText} from "./fixtures.ts";
 import type {LocalStore} from "./mailbox.ts";
 import {renderMarkdown} from "./outgoing.ts";
@@ -16,6 +17,19 @@ interface DemoMessage {
 	inReplyTo?: string;
 	folder?: "inbox" | "spam";
 	attachments?: string[];
+	event?: DemoEvent;
+}
+
+interface DemoEvent {
+	method?: string;
+	organizer?: string;
+	days?: number;
+	weekday?: number;
+	weeks?: number;
+	time: string;
+	hours: number;
+	location?: string;
+	attendees?: string[];
 }
 
 const ADA = "Ada Lovelace <ada@lace.love>";
@@ -23,6 +37,7 @@ const ADA_SETS = [
 	"correspondence.json",
 	"engine.json",
 	"threads.json",
+	"invitations.json",
 	"wild.json",
 	"international.json",
 ];
@@ -157,6 +172,12 @@ export async function writeDemo(
 					),
 				})),
 			),
+			icalEvent:
+				message.event &&
+				{
+					method: message.event.method ?? "REQUEST",
+					content: eventOf(message, message.event, now),
+				},
 		}).compile().build();
 		const folder = message.folder === "spam" ? "Junk" : fromAda ? "Sent" : ".";
 		await store.saveTo(folder, raw, {
@@ -170,6 +191,33 @@ export async function writeDemo(
 			await store.saveTo(".", shift ? shiftDate(raw, shift) : raw);
 		}
 	}
+}
+
+function eventOf(message: DemoMessage, event: DemoEvent, now: number): string {
+	const start = new Date(now);
+	const [hour, minute] = event.time.split(":").map(Number);
+	const ahead = event.weekday === undefined
+		? event.days ?? 0
+		: (event.weekday - start.getDay() + 7) % 7 || 7;
+	start.setDate(start.getDate() + ahead + 7 * (event.weeks ?? 0));
+	start.setHours(hour, minute, 0, 0);
+	const person = (entry: string) => {
+		const match = entry.match(/^(.*?)\s*<([^>]+)>(?:\s+([A-Z-]+))?$/);
+		return match
+			? {name: match[1], address: match[2], status: match[3]}
+			: {name: "", address: entry};
+	};
+	return writeCalendar({
+		uid: message.messageId?.replace(/[<>]/g, "") ?? message.subject,
+		method: event.method ?? "REQUEST",
+		summary: message.subject.replace(/^(Invitation|Canceled|Accepted): /, ""),
+		start,
+		end: new Date(start.getTime() + event.hours * 3600_000),
+		location: event.location,
+		organizer: person(event.organizer ?? message.from),
+		attendees: (event.attendees ?? []).map(person),
+		floating: true,
+	}, new Date(now - message.hoursAgo * 3600_000));
 }
 
 function shiftDate(raw: Uint8Array, years: number): Uint8Array {

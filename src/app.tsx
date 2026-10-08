@@ -1,5 +1,11 @@
+import {mkdir, writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {pathToFileURL} from "node:url";
+
 import type {Context, Element} from "@b9g/crank";
 
+import {type Answer, ANSWER_WORDS, type CalendarEvent} from "./calendar.ts";
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import {type Config, saveState} from "./config.ts";
 import {
@@ -13,6 +19,7 @@ import type {MailtoFields} from "./links.ts";
 import {type Message, readMessage} from "./message.ts";
 import {
 	addressOf,
+	buildAnswer,
 	buildMessage,
 	type Draft,
 	draftFrom,
@@ -146,6 +153,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"/  find   n N  next, previous match   Esc  stop finding",
 		"t  switch between HTML and plain text (remembered)",
 		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
+		"iy in im  answer an invitation yes, no, maybe   ic  add it to your calendar",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
 		"h u Esc q  back to the list   ?  close this",
@@ -822,6 +830,30 @@ export function *App(
 		});
 	};
 
+	const answerInvite = async (
+		event: CalendarEvent,
+		answer: Answer,
+	): Promise<string> => {
+		if (!config.smtp) {
+			throw new Error("No SMTP server set up.");
+		}
+
+		const outgoing = await buildAnswer(event, answer, config.from);
+		await deliver(config.smtp, outgoing);
+		const who = event.organizer?.name || event.organizer?.address || "";
+		return `Told ${who} you said ${ANSWER_WORDS[answer].said}.`;
+	};
+
+	const writeEvent =
+		async (event: CalendarEvent, text: string): Promise<URL> => {
+			const directory = join(tmpdir(), "riposte-events");
+			await mkdir(directory, {recursive: true, mode: 0o700});
+			const name = (event.uid || String(Date.now())).replace(/[^\w.-]/g, "_");
+			const path = join(directory, `${name.slice(0, 80)}.ics`);
+			await writeFile(path, text, {mode: 0o600});
+			return pathToFileURL(path);
+		};
+
 	const draftIsEmpty = () =>
 		!draft || (!draft.to && !draft.subject && !draft.body.trim());
 
@@ -1428,6 +1460,9 @@ export function *App(
 								oncommand={onpagercommand}
 								onmailto={(fields: MailtoFields) =>
 									compose({...emptyDraft(), ...fields})}
+								me={addressOf(config.from)}
+								onanswer={answerInvite}
+								oncalendar={writeEvent}
 							/>
 						)}
 						{view === "compose" && draft && (

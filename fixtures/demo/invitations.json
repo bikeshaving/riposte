@@ -1,0 +1,90 @@
+[
+	{
+		"from": "Charles Babbage <babbage@lace.love>",
+		"subject": "Invitation: Saturday evening at Dorset Street",
+		"hoursAgo": 6,
+		"seen": false,
+		"messageId": "<babbage-soiree-1@example.com>",
+		"event": {
+			"weekday": 6,
+			"time": "21:00",
+			"hours": 2.5,
+			"location": "1 Dorset Street, Marylebone",
+			"attendees": [
+				"Ada Lovelace <ada@lace.love>",
+				"Mary Somerville <mary@lace.love>",
+				"Charles Dickens <dickens@lace.love>",
+				"Charles Wheatstone <wheatstone@lace.love>",
+				"Michael Faraday <faraday@lace.love>"
+			]
+		},
+		"markdown": "Dear Ada,\n\nThe usual Saturday crowd, and a few unusual ones. Dickens has promised not to read aloud.\n\nI have moved the **Silver Lady** to the drawing room, which leaves the Difference Engine fragment with the dining room to itself. If you stand by it, people will ask you how it works, and you will explain it better than I do. I mean this as a compliment and also as a plan.\n\nAnswer with the card at the top of this letter, or not at all and simply come.\n\nC.B.\n"
+	},
+	{
+		"from": "Michael Faraday <faraday@lace.love>",
+		"subject": "Friday Evening Discourse: the magnetic condition of all matter",
+		"hoursAgo": 30,
+		"seen": false,
+		"messageId": "<faraday-discourse-1@example.com>",
+		"event": {
+			"method": "PUBLISH",
+			"weekday": 5,
+			"weeks": 1,
+			"time": "21:00",
+			"hours": 1,
+			"location": "The Royal Institution, Albemarle Street"
+		},
+		"markdown": "Dear Lady Lovelace,\n\nYou asked to be told of the next Discourse. It is on Friday week, at nine o'clock, and the lecture theatre will be warm and full.\n\nI shall show that **every** substance answers to a magnet, though most of them answer quietly. Bring the question you asked me last time; I have not forgotten it, and I have not yet answered it either.\n\nThe event is attached, if you keep a calendar of such things.\n\nM. Faraday\n"
+	},
+	{
+		"from": "Augustus De Morgan <demorgan@lace.love>",
+		"subject": "Canceled: Thursday's lesson on functional equations",
+		"hoursAgo": 50,
+		"seen": true,
+		"messageId": "<demorgan-lesson-cancel@example.com>",
+		"event": {
+			"method": "CANCEL",
+			"weekday": 4,
+			"time": "11:00",
+			"hours": 2,
+			"location": "By letter, as usual",
+			"attendees": ["Ada Lovelace <ada@lace.love>"]
+		},
+		"markdown": "Dear Lady Lovelace,\n\nI must put off Thursday. The University has discovered that I have a lecture to give, which is fair, since I wrote it.\n\nIn the meantime, try the exercises on page 41 again. Your answer to the third was right for a reason that was wrong, which is the most interesting kind of right, and we should talk about it.\n\nYours ever,\nA. De Morgan\n"
+	},
+	{
+		"from": "Mary Somerville <mary@lace.love>",
+		"subject": "Accepted: A walk at Kew, and the Notes",
+		"hoursAgo": 70,
+		"seen": true,
+		"messageId": "<somerville-kew-reply@example.com>",
+		"event": {
+			"method": "REPLY",
+			"organizer": "Ada Lovelace <ada@lace.love>",
+			"days": 4,
+			"time": "14:00",
+			"hours": 2,
+			"location": "Royal Botanic Gardens, Kew",
+			"attendees": ["Mary Somerville <mary@lace.love> ACCEPTED"]
+		},
+		"text": "Mary Somerville said yes.\n"
+	},
+	{
+		"from": "Charles Wheatstone <wheatstone@lace.love>",
+		"subject": "Invitation: The concertina, demonstrated (and defended)",
+		"hoursAgo": 120,
+		"seen": true,
+		"messageId": "<wheatstone-concertina-1@example.com>",
+		"event": {
+			"days": 6,
+			"time": "19:30",
+			"hours": 1.5,
+			"location": "King's College, the Strand",
+			"attendees": [
+				"Ada Lovelace <ada@lace.love> ACCEPTED",
+				"Charles Babbage <babbage@lace.love> TENTATIVE"
+			]
+		},
+		"markdown": "Ada,\n\nThank you for saying yes. Babbage says maybe, which from Babbage means he will come late and argue about the reeds.\n\nI shall play three pieces and explain why the instrument is a scientific one. If the explanation runs long, I shall play a fourth to cover it.\n\nC.W.\n"
+	}
+]

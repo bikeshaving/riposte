@@ -15,6 +15,7 @@ export interface Message {
 	references: string;
 	inReplyTo?: string;
 	attachments?: Attachment[];
+	calendar?: string;
 }
 
 export interface ReadOptions {
@@ -54,6 +55,7 @@ export async function readMessage(
 		references: email.references ?? "",
 		inReplyTo: email.inReplyTo ?? "",
 		attachments: email.attachments.filter(isShown).map(toAttachment),
+		calendar: calendarOf(email.attachments),
 	};
 }
 
@@ -77,6 +79,22 @@ function toAttachment(part: Part): Attachment {
 		size: content.byteLength,
 		content,
 	};
+}
+
+function calendarOf(attachments: Part[]): string | undefined {
+	const parts = attachments.filter((attachment) =>
+		attachment.mimeType === "text/calendar" ||
+		attachment.mimeType === "application/ics",
+	);
+	const part = parts.find((attachment) => attachment.method) ?? parts[0];
+	if (!part) {
+		return undefined;
+	}
+
+	const content = part.content;
+	return typeof content === "string"
+		? content
+		: new TextDecoder().decode(content);
 }
 
 function isBareHTML(input: Uint8Array): boolean {
