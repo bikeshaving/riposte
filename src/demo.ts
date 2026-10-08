@@ -1,11 +1,8 @@
-import {readdir, readFile} from "node:fs/promises";
-
 import MailComposer from "nodemailer/lib/mail-composer";
 
+import {listFixtures, readFixture, readFixtureText} from "./fixtures.ts";
 import type {LocalStore} from "./mailbox.ts";
 import {renderMarkdown} from "./outgoing.ts";
-
-const FIXTURES = new URL("../fixtures/", import.meta.url);
 
 interface DemoMessage {
 	from: string;
@@ -136,7 +133,7 @@ export async function writeDemo(
 	};
 	for (const message of messages) {
 		const html = message.fixture
-			? await readFile(new URL(message.fixture, FIXTURES), "utf8")
+			? await readFixtureText(message.fixture)
 			: message.markdown ? renderMarkdown(message.markdown) : undefined;
 		const fromAda = ada && message.from.includes("ada@lace.love");
 		const raw = await new MailComposer({
@@ -158,10 +155,9 @@ export async function writeDemo(
 		});
 	}
 
-	const eml = new URL("eml/", FIXTURES);
-	for (const name of (await readdir(eml)).sort()) {
+	for (const name of (await listFixtures("eml/")).sort()) {
 		if (name.endsWith(".eml")) {
-			const raw = await readFile(new URL(name, eml));
+			const raw = await readFixture(`eml/${name}`);
 			await store.saveTo(".", shift ? shiftDate(raw, shift) : raw);
 		}
 	}
@@ -180,9 +176,7 @@ function shiftDate(raw: Uint8Array, years: number): Uint8Array {
 async function adaMessages(): Promise<DemoMessage[]> {
 	const sets = await Promise.all(
 		ADA_SETS.map(async (name) =>
-			JSON.parse(
-				await readFile(new URL(`demo/${name}`, FIXTURES), "utf8"),
-			) as DemoMessage[],
+			JSON.parse(await readFixtureText(`demo/${name}`)) as DemoMessage[],
 		),
 	);
 	const classics = MESSAGES.filter((message) => message.fixture);
