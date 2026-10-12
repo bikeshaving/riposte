@@ -5,6 +5,7 @@ import {
 	buildMessage,
 	emptyDraft,
 	forwardDraft,
+	renderMarkdown,
 	replyAllDraft,
 	replyDraft,
 } from "../src/outgoing.ts";
@@ -108,4 +109,18 @@ test("a draft keeps one Message-ID however often it is built", async () => {
 	expect(second.messageId).toBe(first.messageId);
 	const parsed = await readMessage(second.raw);
 	expect(parsed.messageId).toBe(first.messageId);
+});
+
+test("tasks, tables and footnotes render for mail clients", () => {
+	const html = renderMarkdown(
+		"- [ ] todo\n- [x] done\n\n| a | b |\n| - | -: |\n| 1 | 2 |\n\n" +
+			"Note[^a] and [^none].\n\n[^a]: The *note*\n  goes on.\n",
+	);
+	expect(html).toContain("<li>☐ todo</li>");
+	expect(html).toContain("<li>☑ done</li>");
+	expect(html).not.toContain("<input");
+	expect(html).toContain('<table style="border-collapse: collapse">');
+	expect(html).toContain("padding: 4px 8px; text-align: right\">2</td>");
+	expect(html).toContain("Note<sup>1</sup> and [^none].");
+	expect(html).toContain("<li>The <em>note</em> goes on.</li></ol>");
 });

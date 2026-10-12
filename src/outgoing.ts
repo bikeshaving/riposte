@@ -1,6 +1,6 @@
 import {randomUUID} from "node:crypto";
 
-import {marked} from "marked";
+import {Marked, type Tokens} from "marked";
 import MailComposer from "nodemailer/lib/mail-composer";
 
 import type {Message} from "./message.ts";
@@ -153,8 +153,90 @@ export function messageHTML(markdown: string): string {
 	);
 }
 
+const TABLE_STYLE = "border-collapse: collapse";
+const CELL_STYLE = "border: 1px solid #d0d0d0; padding: 4px 8px";
+const NOTES_STYLE = "font-size: smaller; color: #555555";
+
 export function renderMarkdown(markdown: string): string {
-	return marked.parse(markdown, {async: false}) as string;
+	const definitions = new Map<string, string>();
+	const order: string[] = [];
+	const renderer = new Marked({
+		gfm: true,
+		async: false,
+		renderer: {
+			checkbox({checked}: Tokens.Checkbox) {
+				return checked ? "☑ " : "☐ ";
+			},
+		},
+		extensions: [
+			{
+				name: "footnoteDefinition",
+				level: "block",
+				start: (src: string) => {
+					const at = src.search(/^\[\^[^\]\s]+\]:/m);
+					return at < 0 ? undefined : at;
+				},
+				tokenizer(src: string) {
+					const match = src.match(
+						/^\[\^([^\]\s]+)\]:[ \t]*([^\n]*(?:\n(?: {2,}|\t)[^\n]*)*)(?:\n|$)/,
+					);
+					if (!match) {
+						return undefined;
+					}
+
+					definitions.set(match[1], match[2].replace(/\n\s+/g, " ").trim());
+					return {type: "footnoteDefinition", raw: match[0]};
+				},
+				renderer: () => "",
+			},
+			{
+				name: "footnoteReference",
+				level: "inline",
+				start: (src: string) => {
+					const at = src.indexOf("[^");
+					return at < 0 ? undefined : at;
+				},
+				tokenizer(src: string) {
+					const match = src.match(/^\[\^([^\]\s]+)\](?!:)/);
+					return match
+						? {type: "footnoteReference", raw: match[0], id: match[1]}
+						: undefined;
+				},
+				renderer(token: Tokens.Generic) {
+					if (!definitions.has(token.id)) {
+						return escapeHTML(token.raw);
+					}
+
+					if (!order.includes(token.id)) {
+						order.push(token.id);
+					}
+
+					return `<sup>${order.indexOf(token.id) + 1}</sup>`;
+				},
+			},
+		],
+	});
+	const body = (renderer.parse(markdown) as string)
+		.replace(/<table>/g, `<table style="${TABLE_STYLE}">`)
+		.replace(/<(th|td)( align="(\w+)")?>/g, (_, cell, _align, align) =>
+			`<${cell} style="${CELL_STYLE}${
+				align ? `; text-align: ${align}` : ""
+			}">`);
+	if (!order.length) {
+		return body;
+	}
+
+	const notes = order.map((id) =>
+		`<li>${renderer.parseInline(definitions.get(id) ?? "") as string}</li>`,
+	);
+	return `${body}<hr><ol style="${NOTES_STYLE}">${notes.join("")}</ol>`;
+}
+
+function escapeHTML(text: string): string {
+	return text
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;");
 }
 
 export interface Outgoing {
