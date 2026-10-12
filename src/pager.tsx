@@ -18,6 +18,8 @@ import {
 } from "./keys.ts";
 import {
 	decideLink,
+	describeLink,
+	type LinkReport,
 	type MailtoFields,
 	openExternal,
 	parseMailto,
@@ -50,7 +52,8 @@ export const PAGER_STYLE = `
 	}
 	.status .notice { color: #ffaf00; }
 	.status .link { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-	.status .confirm { color: #000000; background-color: #ffd75f; overflow: hidden; }
+	.status .confirm { color: #000000; background-color: #ffd75f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.status .warning { color: #ff5f5f; flex: none; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 2ch; }
 	.status .spacer { flex: 1; }
 	.status .pending { color: #ffd700; margin-right: 2ch; }
 	.status .find { flex: 1; display: flex; color: #ffffff; }
@@ -88,7 +91,9 @@ export function *Pager(
 	const onresize = () => line = 0;
 	let position = "";
 	let focusedLink = "";
+	let focusedReport = null as LinkReport | null;
 	let pending = null as URL | null;
+	let pendingReport = null as LinkReport | null;
 	let notice = "";
 	let localPlain = false;
 	let showPlain = false;
@@ -326,6 +331,7 @@ export function *Pager(
 				}
 			} else {
 				pending = decision.url;
+				pendingReport = describeLink(href, link.textContent ?? "");
 			}
 		});
 	};
@@ -477,7 +483,12 @@ export function *Pager(
 		const link = active && active.closest("a[href]");
 		const next = link ? link.getAttribute("href") ?? "" : "";
 		if (next !== focusedLink) {
-			this.refresh(() => focusedLink = next);
+			this.refresh(() => {
+				focusedLink = next;
+				focusedReport = link
+					? describeLink(next, link.textContent ?? "")
+					: null;
+			});
 		}
 	};
 
@@ -633,8 +644,19 @@ export function *Pager(
 							{`/${needle}  ${current + 1}/${matches.length}`}
 						</span>
 					)}
+					{!finding &&
+						pending &&
+						pendingReport &&
+						pendingReport.warnings.length > 0 &&
+						(
+							<span class="warning">
+								{`⚠ ${pendingReport.warnings.join(" · ")}`}
+							</span>
+						)}
 					{!finding && pending && (
-						<span class="confirm">{`Open ${pending.href} ? y/n`}</span>
+						<span class="confirm">
+							{`Open ${pendingReport ? pendingReport.shown : pending.href} ? y/n`}
+						</span>
 					)}
 					{!finding && !pending && notice && (
 						<span class="notice">{notice}</span>
@@ -648,8 +670,23 @@ export function *Pager(
 						!pending &&
 						!notice &&
 						focusedLink &&
+						focusedReport &&
+						focusedReport.warnings.length > 0 &&
 						(
-							<span class="link">{focusedLink}</span>
+							<span class="warning">
+								{`⚠ ${focusedReport.warnings.join(" · ")}`}
+							</span>
+						)}
+					{!attaching &&
+						!finding &&
+						!needle &&
+						!pending &&
+						!notice &&
+						focusedLink &&
+						(
+							<span class="link">
+								{focusedReport ? focusedReport.shown : focusedLink}
+							</span>
 						)}
 					{!finding &&
 						!needle &&

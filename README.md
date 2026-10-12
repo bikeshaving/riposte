@@ -40,6 +40,13 @@ In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
 previous message, `Tab` moves between links, `Enter` opens the focused one, and `h`, `u`, `Esc` or
 `q` go back.
 
+The status line shows where the focused link goes, and riposte asks before
+opening it. When a link passes through a known redirect (Google, Outlook
+Safe Links and others that carry the address in the link), the real
+destination is shown first. riposte warns when the link's text names one
+site but the link goes to another, and when an address uses international
+characters that can imitate another name (`аpple.com` with a Cyrillic а).
+
 Attachments are listed under the headers with their sizes. `A` moves into
 the list: `j`/`k` choose, `o` or `Enter` opens one in its app, `s` saves it
 to Downloads (never over a file already there), and `Esc` goes back. Files

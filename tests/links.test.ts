@@ -1,6 +1,6 @@
 import {expect, test} from "@b9g/libuild/test";
 
-import {decideLink, parseMailto} from "../src/links.ts";
+import {decideLink, describeLink, parseMailto} from "../src/links.ts";
 
 test("web links open and mail links compose", () => {
 	expect(decideLink("https://example.com/a").action).toBe("open");
@@ -39,4 +39,35 @@ test("mailto fields become a draft", () => {
 		subject: "Hi there",
 		body: "Hello\nworld",
 	});
+});
+
+test("a link shows where it really goes and warns about mismatches", () => {
+	expect(
+		describeLink(
+			"https://www.google.com/url?q=https://evil.example/login&sa=D",
+			"paypal.com",
+		),
+	).toEqual({
+		shown: "https://evil.example/login  (through www.google.com)",
+		warnings: ["The text says paypal.com, but the link goes to evil.example"],
+	});
+	expect(describeLink("https://xn--pple-43d.com/", "Apple").warnings).toEqual([
+		"xn--pple-43d.com is written аpple.com",
+	]);
+	expect(
+		describeLink(
+			"https://nam12.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fa",
+			"https://example.com/a",
+		),
+	).toEqual({
+		shown: "https://example.com/a  (through nam12.safelinks.protection.outlook.com)",
+		warnings: [],
+	});
+	expect(describeLink("https://mail.example.co.uk/x", "example.co.uk").warnings)
+		.toEqual([]);
+	expect(
+		describeLink("https://shop.example/", "Shop now").warnings,
+	).toEqual([]);
+	expect(describeLink("https://evil.example/", "Write support@paypal.com"))
+		.toEqual({shown: "https://evil.example/", warnings: []});
 });
