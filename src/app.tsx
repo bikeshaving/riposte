@@ -1,8 +1,9 @@
 import type {Context, Element} from "@b9g/crank";
 
+import {readAddressBook} from "./addressbook.ts";
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import {type Config, saveState} from "./config.ts";
-import {type Contact, rankContacts} from "./contacts.ts";
+import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
 import {
 	FOLDER_BINDINGS,
 	isTyping,
@@ -567,10 +568,16 @@ export function *App(
 		}
 
 		gathering = true;
-		store.sightings().then((sightings) => refresh(
-			() =>
-			contacts = rankContacts(sightings, [addressOf(config.from)]),
-		), () => gathering = false);
+		const me = [addressOf(config.from)];
+		Promise.all([store.sightings(), readAddressBook(config)])
+			.then(([sightings, book]) =>
+				refresh(
+					() => contacts = addAddressBook(
+						rankContacts(sightings, me),
+						book,
+						me,
+					),
+				), () => gathering = false);
 	};
 
 	const compose = (next: Draft) => {

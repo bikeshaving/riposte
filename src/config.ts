@@ -2,6 +2,7 @@ import {mkdir, readFile, writeFile} from "node:fs/promises";
 import {homedir, hostname, userInfo} from "node:os";
 import {dirname, join} from "node:path";
 
+import type {CardDAVConfig} from "./addressbook.ts";
 import type {IMAPConfig} from "./imap.ts";
 import type {Bindings} from "./keys.ts";
 import type {SMTPConfig} from "./smtp.ts";
@@ -14,6 +15,7 @@ export interface Config {
 	imap: IMAPConfig | null;
 	bindings: {mailbox: Bindings; message: Bindings; folders?: Bindings};
 	plain?: boolean;
+	carddav?: CardDAVConfig | false | null;
 	statePath?: string | null;
 }
 
@@ -74,6 +76,7 @@ export async function loadConfig(
 			message: file.bindings?.message ?? {},
 			folders: file.bindings?.folders ?? {},
 		},
+		carddav: file.carddav ?? null,
 		plain: (await readState(statePath(env))).plain ?? false,
 		statePath: statePath(env),
 	};

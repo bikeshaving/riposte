@@ -1,3 +1,4 @@
+import type {Entry} from "./addressbook.ts";
 import type {Sighting} from "./store.ts";
 
 export interface Contact {
@@ -136,4 +137,38 @@ export function formatContact(contact: Contact): string {
 		? `"${contact.name.replace(/["\\]/g, "")}"`
 		: contact.name;
 	return `${name} <${contact.address}>`;
+}
+
+export function addAddressBook(
+	contacts: Contact[],
+	book: Entry[],
+	me: string[],
+): Contact[] {
+	const mine = new Set(me.map((address) => address.toLowerCase()));
+	const known = new Map(contacts.map((contact) => [contact.address, contact]));
+	const added: Contact[] = [];
+	for (const entry of book) {
+		const address = entry.address.trim().toLowerCase();
+		const name = entry.name.trim();
+		const contact = known.get(address);
+		if (contact) {
+			if (!contact.name && name && !name.includes("@")) {
+				contact.name = name;
+			}
+		} else if (address.includes("@") && !mine.has(address)) {
+			const next = {
+				name: name.includes("@") ? "" : name,
+				address,
+				score: 0,
+				last: null,
+			};
+			known.set(address, next);
+			added.push(next);
+		}
+	}
+
+	added.sort((a, b) =>
+		(a.name || a.address).localeCompare(b.name || b.address),
+	);
+	return [...contacts, ...added];
 }
