@@ -557,3 +557,52 @@ test("contacts come from Sent recipients and Inbox senders", async () => {
 		await server.close();
 	}
 });
+
+test("mail moved away by another client leaves the list on the next sync", async () => {
+	const server = await serve();
+	const dir = await mkdtemp(join(tmpdir(), "riposte-sync-"));
+	const store = new IMAPStore(
+		{
+			host: "127.0.0.1",
+			port: server.port,
+			secure: false,
+			user: "testuser",
+			passwordCommand: "printf testpass",
+		},
+		{cache: join(dir, "cache.db")},
+	);
+	try {
+		const [inbox] = await store.folders();
+		expect((await store.list(inbox)).map((each) => each.subject)).toEqual([
+			"Newer",
+			"Older",
+		]);
+		const stop = store.watch(inbox, () => undefined);
+		const other = new ImapFlow({
+			host: "127.0.0.1",
+			port: server.port,
+			secure: false,
+			auth: {user: "testuser", pass: "testpass"},
+			logger: false,
+		});
+		await other.connect();
+		const lock = await other.getMailboxLock("INBOX");
+		try {
+			const [newer] = await other.search({subject: "Newer"}, {uid: true}) || [];
+			await other.messageMove(String(newer), "Archive", {uid: true});
+		} finally {
+			lock.release();
+		}
+
+		await other.logout();
+		await store.sync(inbox, 200);
+		expect((await store.list(inbox)).map((each) => each.subject)).toEqual([
+			"Older",
+		]);
+		stop();
+	} finally {
+		await store.close();
+		await server.close();
+		await rm(dir, {recursive: true, force: true});
+	}
+});
