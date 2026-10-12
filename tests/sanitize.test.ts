@@ -49,6 +49,24 @@ test("remote images are blocked and counted", () => {
 	);
 });
 
+test("a blocked icon too narrow for its alt text shows nothing", () => {
+	const document = parse(
+		`
+		<img src="https://example.com/fb.png" width="20" alt="SuitShop on Facebook">
+		<img src="https://example.com/i.png" style="width:42px" alt="Find Your Fit">
+		<img src="https://example.com/x.png" width="42" alt="X">
+		<img src="https://example.com/hero.png" width="600" alt="Trick or suit">
+		<img src="https://example.com/a.png" alt="No size given">
+	`,
+	);
+	sanitize(document);
+	expect(
+		Array.from(document.querySelectorAll("img"), (img) => img.alt),
+	).toEqual(
+		["", "", "X", "Trick or suit", "No size given"],
+	);
+});
+
 test("remote loads in CSS are blocked", () => {
 	const document = parse(
 		`

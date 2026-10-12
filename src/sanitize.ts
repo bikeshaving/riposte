@@ -31,6 +31,9 @@ const LOADING_ATTRIBUTES = [
 
 const NAVIGATING_ATTRIBUTES = ["href", "action", "formaction", "xlink:href"];
 
+const ICON_WIDTH = 64;
+const CHARACTER_WIDTH = 8;
+
 export function sanitize(
 	root: ParentNode,
 	options: SanitizeOptions = {},
@@ -88,10 +91,27 @@ function scrubAttributes(
 			if (!options.remote && !isEmbedded(value)) {
 				result.blocked.push(value);
 				element.removeAttribute(name);
+				hideCrampedAlt(element);
 			}
 		} else if (NAVIGATING_ATTRIBUTES.includes(lower) && isScriptURL(value)) {
 			element.removeAttribute(name);
 		}
+	}
+}
+
+function hideCrampedAlt(element: Element): void {
+	const alt = element.getAttribute("alt");
+	if (element.localName !== "img" || !alt) {
+		return;
+	}
+
+	const style = element.getAttribute("style") ?? "";
+	const styled = style.match(/(?:^|;)\s*width\s*:\s*([\d.]+)px/i);
+	const width = parseFloat(
+		element.getAttribute("width") ?? (styled ? styled[1] : ""),
+	);
+	if (width <= ICON_WIDTH && alt.trim().length * CHARACTER_WIDTH > width) {
+		element.setAttribute("alt", "");
 	}
 }
 
