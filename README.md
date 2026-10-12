@@ -178,8 +178,8 @@ Keys: `j`/`k` to scroll, `Space`/`PageUp`/`PageDown`, `Home`/`End`, arrows,
 
 Mail comes from strangers, so Riposte never runs a message's scripts and
 loads nothing from the web until you ask: the status line counts the
-blocked images, and `i` shows them for mail from that sender from then on
-(`i` again turns them off). `"remote": true` in `config.json` shows them in
+blocked images, and `i` shows them in that email (`i` again hides them;
+nothing is remembered, so the email opens without them next time). `"remote": true` in `config.json` shows them in
 all mail. Images sent inside the message are always shown. A message's styles are kept inside a shadow root, away
 from the client's own interface.
 

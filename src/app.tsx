@@ -155,7 +155,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Tab  next link   Enter  open it",
 		"/  find   n N  next, previous match   Esc  stop finding",
 		"t  switch between HTML and plain text for this sender (remembered)",
-		"i  show or hide images for this sender (remembered)",
+		"i  show or hide images in this email",
 		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
 		"gh  headers   gr  delivery route   gm  parts   gs  source",
 		"r  reply   a  reply all   f  forward",
@@ -177,6 +177,7 @@ interface Opened {
 	message: Message;
 	mail: Document;
 	plainMail: Document | null;
+	images?: boolean;
 }
 
 export interface AppProps {
@@ -356,23 +357,19 @@ export function *App(
 
 	let plain = config.plain ?? false;
 	let senders = {...config.senders};
-	let images = new Set(config.images ?? []);
 	const remember = () => {
 		if (config.statePath) {
-			void saveState(config.statePath, {plain, senders, images: [...images]})
-				.catch(fail);
+			void saveState(config.statePath, {plain, senders}).catch(fail);
 		}
 	};
-	const imagesFor = (message: Message) =>
-		config.remote || images.has(addressOf(message.from));
 	let blocked = new Set<string>();
 	let blockedTimer: ReturnType<typeof setTimeout> | undefined;
-	const showLoads = (message: Message) => {
+	const showLoads = (message: Message, remote = config.remote) => {
 		const seen = new Set<string>();
 		blocked = seen;
 		props.onshown?.({
 			parts: message.inline ?? [],
-			remote: imagesFor(message),
+			remote,
 			onblocked: (url: string) => {
 				if (!seen.has(url)) {
 					seen.add(url);
@@ -683,29 +680,17 @@ export function *App(
 			return;
 		}
 
-		const {message} = opened;
-		const address = addressOf(message.from);
 		if (config.remote) {
 			say("Images are on for all mail in config.json.");
 			return;
 		}
 
-		images = new Set(images);
-		if (images.has(address)) {
-			images.delete(address);
-		} else {
-			images.add(address);
-		}
-
-		remember();
-		showLoads(message);
+		const {message} = opened;
+		const images = !opened.images;
+		showLoads(message, images);
 		const {document: mail} = prepare(window, message.html, {remote: true});
-		refresh(() => opened = {...opened!, mail});
-		say(
-			images.has(address)
-				? `Images on for mail from ${address}.`
-				: `Images off for mail from ${address}.`,
-		);
+		refresh(() => opened = {...opened!, mail, images});
+		say(images ? "Images on for this email." : "Images off.");
 	};
 
 	const draftReplyingTo = async (messageId: string) => {
