@@ -1,10 +1,16 @@
-import {mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
+import {mkdir, mkdtemp, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
 import {expect, test} from "@b9g/libuild/test";
 
-import {loadConfig, saveAccount, saveState} from "../src/config.ts";
+import {
+	loadConfig,
+	readState,
+	saveAccount,
+	saveState,
+	statePath,
+} from "../src/config.ts";
 
 const account = {
 	from: "Ada <ada@example.com>",
@@ -12,7 +18,7 @@ const account = {
 	smtp: {host: "smtp.example.com", port: 465, secure: true},
 };
 
-test("an old config.json account moves into riposte's state once", async () => {
+test("an old config.json and state.json move into riposte.db once", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-config-"));
 	const env = {
 		XDG_CONFIG_HOME: join(root, "config"),
@@ -24,38 +30,40 @@ test("an old config.json account moves into riposte's state once", async () => {
 			join(root, "config", "riposte", "config.json"),
 			JSON.stringify({...account, remote: true, bindings: {mailbox: {}}}),
 		);
-		await saveState(join(
-			root,
-			"state",
-			"riposte",
-			"state.json",
-		), {plain: true});
+		await mkdir(join(root, "state", "riposte"), {recursive: true});
+		await writeFile(
+			join(root, "state", "riposte", "state.json"),
+			JSON.stringify({plain: true, senders: {"x@example.com": "html"}}),
+		);
 		const config = await loadConfig(env);
 		expect(config.from).toBe(account.from);
 		expect(config.imap).toEqual(account.imap);
 		expect(config.plain).toBe(true);
-		const state = JSON.parse(
-			await readFile(join(root, "state", "riposte", "state.json"), "utf8"),
-		);
-		expect(state).toEqual({plain: true, account});
+		expect(config.senders).toEqual({"x@example.com": "html"});
+		expect(statePath(env)).toBe(join(root, "state", "riposte", "riposte.db"));
 		await rm(join(root, "config"), {recursive: true});
+		await rm(join(root, "state", "riposte", "state.json"));
 		expect((await loadConfig(env)).smtp).toEqual(account.smtp);
 	} finally {
 		await rm(root, {recursive: true, force: true});
 	}
 });
 
-test("setup saves the account into state, keeping what else is there", async () => {
+test("saving keeps what else is stored", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-config-"));
 	const env = {XDG_STATE_HOME: root, XDG_CONFIG_HOME: join(root, "none")};
+	const path = statePath(env);
 	try {
-		await saveState(join(root, "riposte", "state.json"), {
+		await saveState(path, {senders: {"x@example.com": "plain"}});
+		await saveAccount(account, env);
+		await saveState(path, {plain: true});
+		expect(await readState(path)).toEqual({
+			account,
+			plain: true,
 			senders: {"x@example.com": "plain"},
 		});
-		await saveAccount(account, env);
-		const config = await loadConfig(env);
-		expect(config.imap).toEqual(account.imap);
-		expect(config.senders).toEqual({"x@example.com": "plain"});
+		await saveState(path, {senders: {}});
+		expect((await readState(path)).senders).toBe(undefined);
 	} finally {
 		await rm(root, {recursive: true, force: true});
 	}

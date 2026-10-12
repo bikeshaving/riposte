@@ -1,6 +1,10 @@
-import {mkdir, readFile, writeFile} from "node:fs/promises";
+import {existsSync} from "node:fs";
+import {chmod, mkdir, readFile} from "node:fs/promises";
 import {homedir, hostname, userInfo} from "node:os";
 import {dirname, join} from "node:path";
+
+import {Database, table, z} from "@b9g/zen";
+import BunDriver from "@b9g/zen/bun";
 
 import type {IMAPConfig} from "./imap.ts";
 import type {SMTPConfig} from "./smtp.ts";
@@ -26,9 +30,21 @@ export interface State {
 	senders?: Record<string, "plain" | "html">;
 }
 
+const VERSION = 1;
+
+const Settings = table("settings", {
+	key: z.string().db.primary(),
+	value: z.string(),
+});
+
+const Senders = table("senders", {
+	address: z.string().db.primary(),
+	view: z.string(),
+});
+
 export function statePath(env: Record<string, string | undefined>): string {
 	const base = env.XDG_STATE_HOME || join(homedir(), ".local", "state");
-	return join(base, "riposte", "state.json");
+	return join(base, "riposte", "riposte.db");
 }
 
 export function legacyConfigPath(
@@ -53,18 +69,78 @@ async function readJSON(path: string): Promise<Record<string, unknown>> {
 	}
 }
 
-export async function readState(path: string): Promise<State> {
-	return await readJSON(path) as State;
+async function withState<T>(
+	path: string,
+	use: (db: Database) => Promise<T>,
+): Promise<T> {
+	await mkdir(dirname(path), {recursive: true, mode: 0o700});
+	const driver = new BunDriver(`sqlite://${path}`);
+	const db = new Database(driver);
+	db.addEventListener("upgradeneeded", (ev) => {
+		(ev as Event & {waitUntil(promise: Promise<unknown>): void}).waitUntil(
+			(async () => {
+				await db.ensureTable(Settings);
+				await db.ensureTable(Senders);
+			})(),
+		);
+	});
+	try {
+		await db.open(VERSION);
+		await chmod(path, 0o600);
+		return await use(db);
+	} finally {
+		await driver.close();
+	}
 }
 
-export async function saveState(path: string, state: State): Promise<void> {
-	const current = await readState(path);
-	await mkdir(dirname(path), {recursive: true});
-	await writeFile(
-		path,
-		JSON.stringify({...current, ...state}, null, "\t") + "\n",
-		{mode: 0o600},
-	);
+export function readState(path: string): Promise<State> {
+	return withState(path, async (db) => {
+		const state: State = {};
+		for (const row of await db.all(Settings)``) {
+			if (row.key === "account") {
+				state.account = JSON.parse(row.value) as AccountConfig;
+			} else if (row.key === "plain") {
+				state.plain = row.value === "true";
+			}
+		}
+
+		const senders = await db.all(Senders)``;
+		if (senders.length) {
+			state.senders = Object.fromEntries(
+				senders.map((row) => [row.address, row.view as "plain" | "html"]),
+			);
+		}
+
+		return state;
+	});
+}
+
+export function saveState(path: string, state: State): Promise<void> {
+	return withState(path, async (db) => {
+		const settings = [
+			...state.account
+				? [{key: "account", value: JSON.stringify(state.account)}]
+				: [],
+			...state.plain === undefined
+				? []
+				: [{key: "plain", value: String(state.plain)}],
+		];
+		if (settings.length) {
+			await db.exec`
+				INSERT INTO ${Settings} ${Settings.values(settings)}
+				ON CONFLICT(key) DO UPDATE SET value = excluded.value
+			`;
+		}
+
+		if (state.senders) {
+			await db.exec`DELETE FROM ${Senders}`;
+			const rows = Object.entries(state.senders)
+				.map(([address, view]) => ({address, view}));
+			if (rows.length) {
+				await db.exec`INSERT INTO ${Senders} ${Senders.values(rows)}`;
+			}
+		}
+	});
 }
 
 function accountFrom(file: Record<string, unknown>): AccountConfig | null {
@@ -76,15 +152,16 @@ export async function loadConfig(
 	env: Record<string, string | undefined> = process.env,
 ): Promise<Config> {
 	const path = statePath(env);
-	let state = await readState(path);
-	if (!state.account) {
-		const legacy = accountFrom(await readJSON(legacyConfigPath(env)));
-		if (legacy) {
-			await saveState(path, {account: legacy});
-			state = {...state, account: legacy};
-		}
+	if (!existsSync(path)) {
+		const old = await readJSON(join(dirname(path), "state.json")) as State;
+		const account =
+			old.account ??
+			accountFrom(await readJSON(legacyConfigPath(env))) ??
+			undefined;
+		await saveState(path, {...old, account});
 	}
 
+	const state = await readState(path);
 	const {account} = state;
 	return {
 		from: account ? account.from : `${userInfo().username}@${hostname()}`,

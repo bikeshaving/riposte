@@ -139,7 +139,7 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 		from: "Ada Lovelace <ada@example.com>",
 		smtp: null,
 		imap: null,
-		statePath: join(root, "state.json"),
+		statePath: join(root, "riposte.db"),
 	};
 	const terminal = new FakeTerminal({cols: 100, rows: 30});
 	const session = await openApp(store, config, {

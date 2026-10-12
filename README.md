@@ -116,7 +116,9 @@ account, and opens your inbox. `riposte setup` runs it again.
 
 There is no settings file to edit. `riposte setup` asks for your account
 and keeps it, with what you choose as you go (plain text or HTML), in
-riposte's own state file; the password stays in your keychain. Gmail,
+riposte's database at `~/.local/state/riposte/riposte.db`; the password
+stays in your keychain. The message lists cached from the server live in
+separate databases under `~/.cache/riposte`, which are safe to delete. Gmail,
 iCloud and Yahoo need an app password (with two-step verification on), not
 your normal one. Without an account, `riposte` opens a Maildir at `~/Mail`
 if there is one, or any Maildir you name.

@@ -1,11 +1,11 @@
-import {mkdtemp, readFile} from "node:fs/promises";
+import {mkdtemp} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
 import {expect, test} from "@b9g/libuild/test";
 import {SMTPServer} from "smtp-server";
 
-import type {Config} from "../src/config.ts";
+import {type Config, readState} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
 import {LocalStore} from "../src/mailbox.ts";
 import {openApp} from "../src/start.tsx";
@@ -37,7 +37,7 @@ const config: Config = {
 	from: "You <you@example.com>",
 	smtp: null,
 	imap: null,
-	statePath: join(root, "state", "state.json"),
+	statePath: join(root, "state", "riposte.db"),
 };
 const terminal = new FakeTerminal({cols: 100, rows: 30});
 const session = await openApp(store, config, {
@@ -122,8 +122,7 @@ test("t in the list sets plain text for all mail, and t in a message for its sen
 		"plain text",
 	);
 	await until(async () =>
-		JSON.parse(await readFile(config.statePath!, "utf8").catch(() => "{}"))
-			.plain === true,
+		(await readState(config.statePath!)).plain === true,
 	);
 	await press("\r");
 	await until(() => document.querySelector("mail-view"));
@@ -134,9 +133,8 @@ test("t in the list sets plain text for all mail, and t in a message for its sen
 	expect(document.querySelector(".titlebar .mode")).toBe(null);
 	expect(notice()).toContain("for mail from ada@example.com from now on");
 	await until(async () =>
-		JSON.parse(await readFile(config.statePath!, "utf8")).senders?.[
-			"ada@example.com"
-		] === "html",
+		(await readState(config.statePath!)).senders?.["ada@example.com"] ===
+			"html",
 	);
 	await press("h");
 	await until(() => rows().length === 11);
@@ -150,9 +148,9 @@ test("t in the list sets plain text for all mail, and t in a message for its sen
 	await press("h");
 	await press("t");
 	await until(() => rows().length === 11);
-	const state = JSON.parse(await readFile(config.statePath!, "utf8"));
+	const state = await readState(config.statePath!);
 	expect(state.plain).toBe(false);
-	expect(state.senders).toEqual({});
+	expect(state.senders ?? {}).toEqual({});
 });
 
 test("the folders show the key that jumps to each one", async () => {
