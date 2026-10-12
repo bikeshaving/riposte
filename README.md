@@ -119,8 +119,8 @@ Keys: `j`/`k` to scroll, `Space`/`PageUp`/`PageDown`, `Home`/`End`, arrows,
 `q` to quit.
 
 Mail comes from strangers, so Riposte never runs a message's scripts and
-loads nothing remote unless you pass `--remote`. The status line counts
-what was blocked. A message's styles are kept inside a shadow root, away
+loads nothing remote unless you pass `--remote`. Images sent inside the
+message are shown. The status line counts what was blocked. A message's styles are kept inside a shadow root, away
 from the client's own interface.
 
 ## Development

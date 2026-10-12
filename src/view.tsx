@@ -5,6 +5,7 @@ import {
 	type TerminalTransport,
 } from "@b9g/termdom";
 
+import {mailPolicy, serveInline} from "./inline.ts";
 import type {Bindings} from "./keys.ts";
 import type {Message} from "./message.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
@@ -30,7 +31,9 @@ export async function openPager(
 	const term = new TermDOM({
 		transport: options.transport,
 		cellSize: options.cellSize ?? "auto",
+		csp: mailPolicy(options.remote),
 	});
+	serveInline(term, () => message.inline ?? []);
 	const {document, window} = term;
 	const {document: mail, blocked} = prepare(
 		window as unknown as ParserWindow,

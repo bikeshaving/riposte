@@ -10,7 +10,7 @@ import {
 	MAILBOX_BINDINGS,
 } from "./keys.ts";
 import type {MailtoFields} from "./links.ts";
-import {type Message, readMessage} from "./message.ts";
+import {type InlinePart, type Message, readMessage} from "./message.ts";
 import {
 	addressOf,
 	buildMessage,
@@ -171,6 +171,7 @@ export interface AppProps {
 	config: Config;
 	window: ParserWindow & Window;
 	document: Document;
+	oninline?(parts: InlinePart[]): unknown;
 	onquit(): unknown;
 }
 
@@ -485,6 +486,7 @@ export function *App(
 			}).catch(fail);
 		}
 
+		props.oninline?.(message.inline ?? []);
 		const {document: mail, blocked} = prepare(window, message.html, {
 			remote: config.remote,
 		});

@@ -1,4 +1,10 @@
-import PostalMime, {type Address} from "postal-mime";
+import PostalMime, {type Address, type Attachment} from "postal-mime";
+
+export interface InlinePart {
+	contentId: string;
+	mimeType: string;
+	content: Uint8Array<ArrayBuffer>;
+}
 
 export interface Message {
 	from: string;
@@ -12,6 +18,7 @@ export interface Message {
 	messageId: string;
 	references: string;
 	inReplyTo?: string;
+	inline?: InlinePart[];
 }
 
 export interface ReadOptions {
@@ -50,6 +57,17 @@ export async function readMessage(
 		messageId: email.messageId ?? "",
 		references: email.references ?? "",
 		inReplyTo: email.inReplyTo ?? "",
+		inline: email.attachments.filter((part) => part.contentId).map(toInline),
+	};
+}
+
+function toInline(part: Attachment): InlinePart {
+	return {
+		contentId: part.contentId!.replace(/^<|>$/g, ""),
+		mimeType: part.mimeType,
+		content: typeof part.content === "string"
+			? new TextEncoder().encode(part.content)
+			: new Uint8Array(part.content),
 	};
 }
 

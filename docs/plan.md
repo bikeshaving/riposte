@@ -202,8 +202,7 @@ One account, done well.
 - **Unix:** subcommands (`riposte search`, `riposte send`, `riposte
   unread`); hooks on new mail; working with mbsync and notmuch; Sieve.
 - **The terminal:** dark mode that follows the terminal's background (needs
-  TermDOM); copying over SSH with OSC 52; notifications; images (TermDOM's
-  `images` branch).
+  TermDOM); copying over SSH with OSC 52; notifications.
 - **Personalization:** a `user.css` for the whole interface.
 - **Developers and senders:** patch series with `git am` or `b4`; mailing
   list archives as read-only folders; `:set width=375px` to see the phone

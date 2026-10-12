@@ -11,8 +11,10 @@ import {loadEditor} from "./compose.tsx";
 import {type AccountConfig, type Config, saveAccount} from "./config.ts";
 import {installGlobals} from "./globals.ts";
 import {IMAPStore} from "./imap.ts";
+import {mailPolicy, serveInline} from "./inline.ts";
 import {storeSecret} from "./keychain.ts";
 import {openExternal} from "./links.ts";
+import type {InlinePart} from "./message.ts";
 import {
 	Onboarding,
 	ONBOARDING_STYLE,
@@ -47,8 +49,11 @@ export async function openApp(
 	const term = new TermDOM({
 		transport: options.transport,
 		cellSize: options.cellSize ?? "auto",
+		csp: mailPolicy(config.remote),
 	});
 	const {document, window} = term;
+	let inline: InlinePart[] = [];
+	serveInline(term, () => inline);
 	let store = initial;
 	const stopStats = options.transport
 		? () => undefined
@@ -86,6 +91,7 @@ export async function openApp(
 					config={settings}
 					window={window as unknown as AppProps["window"]}
 					document={document}
+					oninline={(parts: InlinePart[]) => inline = parts}
 					onquit={onquit}
 				/>
 			),
