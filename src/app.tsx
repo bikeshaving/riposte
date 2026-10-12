@@ -86,7 +86,9 @@ export const APP_STYLE = `
 	.row .date { width: 10ch; color: #8a8a8a; }
 	.row.selected .flag { color: #af5f00; }
 	.row.selected .date { color: #444444; }
-	.row .from { width: 22ch; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
+	.row .from { width: 22ch; display: flex; margin-right: 2ch; }
+	.row .from .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.row .from .draft { flex: none; margin-left: 1ch; }
 	.row .draft { color: #ff5f5f; }
 	.row.selected .draft { color: #af0000; }
 	.row .subject { flex: 1; overflow: hidden; text-overflow: ellipsis; }
@@ -214,19 +216,12 @@ function messageKey(id = ""): string {
 	return id.trim().replace(/^<|>$/g, "").toLowerCase();
 }
 
-export function withDrafts(summaries: Summary[], drafts: Summary[]): Summary[] {
-	const replies = new Map<string, Summary[]>();
-	for (const draft of drafts) {
-		const key = messageKey(draft.inReplyTo);
-		if (key) {
-			replies.set(key, [...replies.get(key) ?? [], draft]);
-		}
-	}
-
-	return summaries.flatMap((summary) => {
+export function markDrafts(summaries: Summary[], drafts: Summary[]): void {
+	const replied = new Set(drafts.map((draft) => messageKey(draft.inReplyTo)));
+	for (const summary of summaries) {
 		const key = messageKey(summary.messageId);
-		return [...(key && replies.get(key)) || [], summary];
-	});
+		summary.replyDraft = !!key && replied.has(key);
+	}
 }
 
 export function *App(
@@ -279,17 +274,14 @@ export function *App(
 	let search = null as {query: string; folder: Folder} | null;
 	const here = () => search ? search.folder : folders[folder];
 
-	let threaded = {summaries, drafts, listed: summaries};
+	let marked = {summaries, drafts};
 	const listed = () => {
-		if (search || here()?.role !== "inbox" || !drafts.length) {
-			return summaries;
+		if (marked.summaries !== summaries || marked.drafts !== drafts) {
+			marked = {summaries, drafts};
+			markDrafts(summaries, search ? [] : drafts);
 		}
 
-		if (threaded.summaries !== summaries || threaded.drafts !== drafts) {
-			threaded = {summaries, drafts, listed: withDrafts(summaries, drafts)};
-		}
-
-		return threaded.listed;
+		return summaries;
 	};
 
 	const visible = () => {
@@ -410,7 +402,7 @@ export function *App(
 
 	const loadDrafts = async () => {
 		const where = folders.find((each) => each.role === "drafts");
-		if (!where || folders[folder]?.role !== "inbox") {
+		if (!where || folders[folder] === where) {
 			return;
 		}
 
@@ -646,9 +638,8 @@ export function *App(
 	};
 
 	const open = async () => {
-		const chosen = visible()[selected];
-		if (here().role === "drafts" || (chosen && drafts.includes(chosen))) {
-			const summary = chosen;
+		if (here().role === "drafts") {
+			const summary = visible()[selected];
 			if (summary) {
 				const message = await readMessage(await source(summary.id));
 				compose(draftFrom(message, summary.id));
@@ -786,31 +777,11 @@ export function *App(
 		);
 	};
 
-	const actOnDraft = async (summary: Summary, action: string) => {
-		if (action !== "delete") {
-			say("That's a draft. Enter opens it, and d discards it.");
-			return;
-		}
-
-		refresh(() => {
-			drafts = drafts.filter((each) => each !== summary);
-			move(selected);
-		});
-		await store.discard(summary.id);
-		void loadDrafts();
-		say("Draft discarded.");
-	};
-
 	const act = async (
 		action: "archive" | "delete" | "unread" | "read" | "spam",
 		summary = current(),
 	) => {
 		if (!summary) {
-			return;
-		}
-
-		if (drafts.includes(summary)) {
-			await actOnDraft(summary, action);
 			return;
 		}
 
@@ -850,11 +821,6 @@ export function *App(
 
 		if (!target) {
 			say(`No folder named ${name}.`);
-			return;
-		}
-
-		if (drafts.includes(summary)) {
-			await actOnDraft(summary, "move");
 			return;
 		}
 
@@ -1617,6 +1583,8 @@ export function *App(
 										const shape = rows
 											.map((summary, i) =>
 												`${summary.id}${summary.seen ? "" : "*"}${summary.draft ? "d" : ""}${
+													summary.replyDraft ? "r" : ""
+												}${
 													i === at ? "<" : ""
 												}`,
 											)
@@ -1678,9 +1646,7 @@ export function *App(
 					(<div class="prompt notice">{notice}</div>)}
 				{confirming && (
 					<div class="prompt confirm">
-						{drafts.includes(confirming)
-							? `Discard the draft “${confirming.subject || "(no subject)"}”? It can't be undone. y/n`
-							: `Move “${confirming.subject || "(no subject)"}” to Trash? y/n`}
+						{`Move “${confirming.subject || "(no subject)"}” to Trash? y/n`}
 					</div>
 				)}
 				{help && (
@@ -1739,7 +1705,10 @@ function Row(
 		<div class={classes.join(" ")}>
 			<span class="flag">{summary.seen ? "" : "●"}</span>
 			<span class="date">{formatDate(summary.date)}</span>
-			<span class="from">{summary.from}</span>
+			<span class="from">
+				<span class="name">{summary.from}</span>
+				{summary.replyDraft && <span class="draft">Draft</span>}
+			</span>
 			<span class="subject">
 				{summary.draft && <span class="draft">Draft </span>}
 				{summary.subject}

@@ -17,6 +17,7 @@ export interface Summary {
 	draft?: boolean;
 	messageId?: string;
 	inReplyTo?: string;
+	replyDraft?: boolean;
 }
 
 export interface SearchResult {

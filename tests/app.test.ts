@@ -321,13 +321,10 @@ test("Ctrl+S without SMTP refuses, and Esc keeps the draft", async () => {
 	);
 	expect(document.querySelector(".compose")).not.toBe(null);
 	await press("\x1b");
-	await until(() => rows().length === 12 && notice() === "Saved to Drafts.");
-	const subjects = rows().map(
-		(row) => row.querySelector(".subject").textContent,
-	);
-	const at = subjects.findIndex((subject) => subject.startsWith("Draft "));
-	expect(subjects[at]).toBe("Draft Re: Notes on the Analytical Engine");
-	expect(subjects[at + 1]).toBe("Notes on the Analytical Engine");
+	await until(() => rows().length === 11 && notice() === "Saved to Drafts.");
+	const marked = rows().filter((row) => row.querySelector(".from .draft"));
+	expect(marked.map((row) => row.querySelector(".subject").textContent))
+		.toEqual(["Notes on the Analytical Engine"]);
 	await press("h");
 	expect(document.querySelector(".side").textContent).toContain("Drafts");
 	await press("l");
@@ -337,7 +334,7 @@ test("Esc on an empty draft just closes it", async () => {
 	await press("c");
 	await until(() => document.querySelector(".compose"));
 	await press("\x1b");
-	await until(() => rows().length === 12);
+	await until(() => rows().length === 11);
 	expect(notice()).not.toBe("Saved to Drafts.");
 });
 
