@@ -1,6 +1,7 @@
 import PostalMime, {type Address, type Attachment as Part} from "postal-mime";
 
 import type {Attachment} from "./attachments.ts";
+import type {Header} from "./trust.ts";
 
 export interface InlinePart {
 	contentId: string;
@@ -21,6 +22,8 @@ export interface Message {
 	references: string;
 	inReplyTo?: string;
 	inline?: InlinePart[];
+	headers?: Header[];
+	source?: Uint8Array;
 	attachments?: Attachment[];
 }
 
@@ -61,6 +64,8 @@ export async function readMessage(
 		references: email.references ?? "",
 		inReplyTo: email.inReplyTo ?? "",
 		inline: email.attachments.filter((part) => part.contentId).map(toInline),
+		headers: email.headers.map(({key, value}) => ({key, value})),
+		source: input,
 		attachments: email.attachments.filter(isShown).map(toAttachment),
 	};
 }

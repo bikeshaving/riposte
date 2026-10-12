@@ -138,6 +138,10 @@ export const PAGER_BINDINGS: Bindings = {
 	"/": "find",
 	t: "toggle-plain",
 	A: "attachments",
+	gh: "raw-headers",
+	gr: "raw-route",
+	gm: "raw-mime",
+	gs: "raw-source",
 	"?": "help",
 };
 

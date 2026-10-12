@@ -54,6 +54,14 @@ are marked as downloaded, so macOS checks them as it does browser downloads,
 and riposte won't open programs or scripts, only save them. Images that are
 part of the email's design aren't listed.
 
+Under the headers, a "Checked" line shows whether the sender's domain
+vouched for the message: `SPF pass · DKIM pass (example.com, matches From)
+· DMARC pass`, in green, yellow or red. It's read from your provider's own
+`Authentication-Results` header (Gmail's or iCloud's), never from one the
+sender could have added. `gh` shows every header, grouped; `gr` the
+delivery route, one server per line with the delay at each; `gm` the
+message's parts; and `gs` its source. `Esc` goes back to the message.
+
 `t` switches between HTML and plain text. In the list it sets the choice for
 all mail; in a message it sets it for mail from that sender, which then
 opens that way. riposte remembers both, and the title bar says "plain text"

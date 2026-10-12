@@ -69,7 +69,7 @@ const press = (keys: string) => type(terminal, session.term, keys);
 const rows = () => [...document.querySelectorAll(".row")];
 const selected =
 	() => document.querySelector(".row.selected .subject").textContent;
-const notice = () => document.querySelector(".notice").textContent;
+const notice = () => document.querySelector(".notice")?.textContent ?? "";
 
 test("the inbox lists the demo mail, newest first", async () => {
 	await until(() => rows().length === 11);

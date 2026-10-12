@@ -26,6 +26,14 @@ import {
 } from "./links.ts";
 import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
 import {type Message, textToHTML} from "./message.ts";
+import {
+	authVerdict,
+	formatVerdict,
+	RAW_TITLES,
+	rawText,
+	type RawView,
+	type Verdict,
+} from "./trust.ts";
 import {lineHeight} from "./units.ts";
 
 export const PAGER_STYLE = `
@@ -35,6 +43,11 @@ export const PAGER_STYLE = `
 	.headers dt { display: inline; color: #808080; }
 	.headers dd { display: inline; margin: 0; }
 	.headers .subject { font-weight: bold; }
+	.headers .verdict.good dd { color: #87d787; }
+	.headers .verdict.bad dd { color: #ff5f5f; }
+	.headers .verdict.unsure dd { color: #ffd75f; }
+	.headers .verdict .by { color: #6c6c6c; }
+	.raw { margin: 0; padding: 0 1ch; white-space: pre-wrap; overflow-wrap: anywhere; color: #d0d0d0; }
 	.headers .hint { color: #6c6c6c; margin-left: 2ch; }
 	.headers .attachment { display: flex; padding-left: 2ch; white-space: nowrap; }
 	.headers .attachment .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
@@ -67,6 +80,7 @@ export interface PagerProps {
 	plainMail?: Document | null;
 	plain?: boolean;
 	ontoggleplain?(): unknown;
+	trusted?: string[] | null;
 	blocked: number;
 	bindings?: Bindings;
 	keys: EventTarget;
@@ -104,6 +118,21 @@ export function *Pager(
 	let matches: Range[] = [];
 	let current = -1;
 	let attaching = false;
+	let raw = null as RawView | null;
+	let verdictFor = null as Message | null;
+	let verdict = null as Verdict | null;
+	const verdictOf = () => {
+		if (verdictFor !== props.message) {
+			verdictFor = props.message;
+			verdict = authVerdict(
+				props.message.headers ?? [],
+				props.trusted ?? null,
+				props.message.from,
+			);
+		}
+
+		return verdict;
+	};
 	let attachment = 0;
 
 	const attachments = () => props.message.attachments ?? [];
@@ -411,6 +440,17 @@ export function *Pager(
 				}
 
 				break;
+			case "raw-headers":
+			case "raw-route":
+			case "raw-mime":
+			case "raw-source": {
+				const next = name.slice(4) as RawView;
+				raw = raw === next ? null : next;
+				notice = raw ? `${RAW_TITLES[raw]} · Esc back to the message` : "";
+				scroller.scrollTo(0, 0);
+				break;
+			}
+
 			case "attachments":
 				if (attachments().length) {
 					attaching = true;
@@ -472,6 +512,14 @@ export function *Pager(
 		}
 
 		if (command?.name === "quit") {
+			if (raw) {
+				this.refresh(() => {
+					raw = null;
+					notice = "";
+				});
+				return;
+			}
+
 			props.onquit();
 			return;
 		}
@@ -618,6 +666,15 @@ export function *Pager(
 							)}
 						</div>
 					)}
+					{verdictOf() && (
+						<div class={`verdict ${verdictOf()!.level}`}>
+							<dt>Checked: </dt>
+							<dd>
+								{formatVerdict(verdictOf()!)}
+								<span class="by">{` by ${verdictOf()!.server}`}</span>
+							</dd>
+						</div>
+					)}
 					{attaching && attachments().map((each, i) => (
 						<div class={attachmentClass(i)}>
 							<span class="name">{safeName(each)}</span>
@@ -627,11 +684,16 @@ export function *Pager(
 					))}
 				</dl>
 				<div class="scroller" ref={attachScroller} onscroll={onscroll}>
-					<div class={showPlain ? "version hidden" : "version"}>
+					{raw && (
+						<pre class="raw">
+							{rawText(raw, message.headers ?? [], message.source)}
+						</pre>
+					)}
+					<div class={raw || showPlain ? "version hidden" : "version"}>
 						<MessageView mail={props.mail} onmount={onmount} />
 					</div>
 					{plainMail && (
-						<div class={showPlain ? "version" : "version hidden"}>
+						<div class={!raw && showPlain ? "version" : "version hidden"}>
 							<MessageView mail={plainMail} onmount={onmount} />
 						</div>
 					)}

@@ -34,6 +34,7 @@ import {type ParserWindow, prepare, preparePlain} from "./render.ts";
 import {deliver} from "./smtp.ts";
 import type {Folder, Role, Store, Summary} from "./store.ts";
 import {htmlToMarkdown} from "./tomarkdown.ts";
+import {trustedServers} from "./trust.ts";
 import {lineHeight} from "./units.ts";
 
 type Undo =
@@ -156,6 +157,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"/  find   n N  next, previous match   Esc  stop finding",
 		"t  switch between HTML and plain text for this sender (remembered)",
 		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
+		"gh  headers   gr  delivery route   gm  parts   gs  source",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
 		"h u Esc q  back to the list   ?  close this",
@@ -1607,6 +1609,7 @@ export function *App(
 								mail={opened.mail}
 								plainMail={opened.plainMail}
 								plain={plainFor(opened.message)}
+								trusted={trustedServers(config.imap?.host)}
 								ontoggleplain={() => toggleSender(opened!.message)}
 								blocked={opened.blocked}
 								bindings={config.bindings.message}

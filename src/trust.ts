@@ -1,0 +1,382 @@
+import {siteOf} from "./links.ts";
+
+export interface Header {
+	key: string;
+	value: string;
+}
+
+export interface DKIMResult {
+	result: string;
+	domain: string;
+	aligned: boolean;
+}
+
+export interface Verdict {
+	server: string;
+	spf: string;
+	dkim: DKIMResult[];
+	dmarc: string;
+	level: "good" | "bad" | "unsure";
+}
+
+const PROVIDERS: Record<string, string[]> = {
+	"imap.gmail.com": ["google.com"],
+	"imap.mail.me.com": ["icloud.com", "apple.com"],
+};
+
+export function trustedServers(imapHost?: string | null): string[] | null {
+	return imapHost ? PROVIDERS[imapHost.toLowerCase()] ?? null : null;
+}
+
+function domainOf(address: string): string {
+	const match = address.match(/<([^>]+)>/);
+	const bare = (match ? match[1] : address).trim();
+	return bare.slice(bare.lastIndexOf("@") + 1).toLowerCase();
+}
+
+function serverOf(value: string): string {
+	return value.split(";")[0].trim().split(/\s+/)[0].toLowerCase();
+}
+
+function isTrusted(
+	server: string,
+	trusted: string[] | null,
+	first: string,
+): boolean {
+	if (!trusted) {
+		return server === first;
+	}
+
+	return trusted.some((domain) =>
+		server === domain || server.endsWith(`.${domain}`),
+	);
+}
+
+export function authVerdict(
+	headers: Header[],
+	trusted: string[] | null,
+	from: string,
+): Verdict | null {
+	const results = headers.filter((header) =>
+		header.key === "authentication-results",
+	);
+	if (!results.length) {
+		return null;
+	}
+
+	const first = serverOf(results[0].value);
+	const kept = results.filter((header) =>
+		isTrusted(serverOf(header.value), trusted, first),
+	);
+	if (!kept.length) {
+		return null;
+	}
+
+	const fromSite = siteOf(domainOf(from));
+	let spf = "";
+	let dmarc = "";
+	const dkim: DKIMResult[] = [];
+	for (const header of kept) {
+		for (const part of header.value.split(";").slice(1)) {
+			const method = part.trim().match(/^(spf|dkim|dmarc)\s*=\s*([\w-]+)/i);
+			if (!method) {
+				continue;
+			}
+
+			const name = method[1].toLowerCase();
+			const result = method[2].toLowerCase();
+			if (name === "spf" && !spf) {
+				spf = result;
+			} else if (name === "dmarc" && !dmarc) {
+				dmarc = result;
+			} else if (name === "dkim") {
+				const signer = part.match(/header\.(?:d=|i=@?)([^\s;]+)/i);
+				const domain = signer
+					? signer[1].replace(/^.*@/, "").toLowerCase()
+					: "";
+				dkim.push({
+					result,
+					domain,
+					aligned: !!domain && siteOf(domain) === fromSite,
+				});
+			}
+		}
+	}
+
+	const alignedPass = dkim.some((each) =>
+		each.result === "pass" && each.aligned,
+	);
+	const level = dmarc === "pass" || (alignedPass && spf !== "fail")
+		? "good"
+		: dmarc === "fail" ||
+				(spf === "fail" && !dkim.some((each) => each.result === "pass"))
+		? "bad"
+		: "unsure";
+	return {server: serverOf(kept[0].value), spf, dkim, dmarc, level};
+}
+
+export function formatVerdict(verdict: Verdict): string {
+	const parts: string[] = [];
+	if (verdict.spf) {
+		parts.push(`SPF ${verdict.spf}`);
+	}
+
+	const shown = verdict.dkim.find((each) => each.aligned) ?? verdict.dkim[0];
+	if (shown) {
+		const note = shown.domain
+			? ` (${shown.domain}${shown.aligned ? ", matches From" : ", not the From domain"})`
+			: "";
+		parts.push(`DKIM ${shown.result}${note}`);
+	}
+
+	if (verdict.dmarc) {
+		parts.push(`DMARC ${verdict.dmarc}`);
+	}
+
+	return parts.join(" · ");
+}
+
+export interface Hop {
+	from: string;
+	by: string;
+	date: Date | null;
+	delay: number | null;
+}
+
+const DATE =
+	/(?:\w{3},\s*)?\d{1,2}\s+\w{3}\s+\d{4}\s+[\d:.]+(?:\s+[+-]\d{4})?|\d{4}-\d{2}-\d{2}[ T][\d:.]+(?:\s*[+-]\d{4})?/;
+
+function parseDate(text: string): Date | null {
+	const cleaned = text
+		.replace(/\([^)]*\)/g, " ")
+		.replace(/(\d{2}:\d{2}:\d{2})\.(\d{1,3})\d*/, "$1.$2")
+		.replace(/\s+[A-Z]{2,5}\s*$/, "")
+		.trim();
+	const iso = cleaned.replace(
+		/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}(?:\.\d+)?) ([+-]\d{2})(\d{2})$/,
+		"$1T$2$3:$4",
+	);
+	const date = new Date(iso);
+	return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function routeOf(headers: Header[]): Hop[] {
+	const hops = headers
+		.filter((header) => header.key === "received")
+		.reverse()
+		.map((header) => {
+			const value = header.value.replace(/\s+/g, " ");
+			const semicolon = value.lastIndexOf(";");
+			const dated = value.match(DATE);
+			const stamp = semicolon >= 0
+				? parseDate(value.slice(semicolon + 1))
+				: dated ? parseDate(dated[0]) : null;
+			const from = value.match(/\bfrom\s+(\S+)(?:\s+\(([^)]*)\))?/i);
+			const by = value.match(/\bby\s+(\S+)/i);
+			return {
+				from: from ? from[1] : "",
+				by: by ? by[1] : "",
+				date: stamp,
+				delay: null as number | null,
+			};
+		});
+	for (let i = 1; i < hops.length; i++) {
+		const [before, after] = [hops[i - 1].date, hops[i].date];
+		hops[i].delay = before && after
+			? Math.max(0, after.getTime() - before.getTime())
+			: null;
+	}
+
+	return hops;
+}
+
+export function formatDelay(ms: number): string {
+	if (ms < 1000) {
+		return "<1s";
+	}
+
+	const seconds = Math.round(ms / 1000);
+	if (seconds < 120) {
+		return `${seconds}s`;
+	}
+
+	const minutes = Math.round(seconds / 60);
+	return minutes < 120 ? `${minutes}m` : `${Math.round(minutes / 60)}h`;
+}
+
+export interface Part {
+	depth: number;
+	type: string;
+	name: string;
+	encoding: string;
+	size: number;
+}
+
+function splitHead(text: string): [string, string] {
+	const match = text.match(/\r?\n\r?\n/);
+	return match
+		? [text.slice(0, match.index), text.slice(match.index! + match[0].length)]
+		: [text, ""];
+}
+
+function parseHeaders(head: string): Map<string, string> {
+	const headers = new Map<string, string>();
+	for (const line of head.replace(/\r?\n[ \t]+/g, " ").split(/\r?\n/)) {
+		const colon = line.indexOf(":");
+		if (colon > 0) {
+			const key = line.slice(0, colon).trim().toLowerCase();
+			if (!headers.has(key)) {
+				headers.set(key, line.slice(colon + 1).trim());
+			}
+		}
+	}
+
+	return headers;
+}
+
+function parameter(value: string, name: string): string {
+	const match = value.match(
+		new RegExp(`(?:^|;)\\s*${name}\\*?=\\s*(?:"([^"]*)"|([^;\\s]*))`, "i"),
+	);
+	return match ? (match[1] ?? match[2] ?? "").replace(/^utf-8''/i, "") : "";
+}
+
+export function mimeTree(source: Uint8Array): Part[] {
+	const parts: Part[] = [];
+	const walk = (text: string, depth: number) => {
+		const [head, body] = splitHead(text);
+		const headers = parseHeaders(head);
+		const contentType = headers.get("content-type") ?? "text/plain";
+		const type = contentType.split(";")[0].trim().toLowerCase();
+		const disposition = headers.get("content-disposition") ?? "";
+		parts.push({
+			depth,
+			type,
+			name:
+				parameter(disposition, "filename") || parameter(contentType, "name"),
+			encoding: (headers.get("content-transfer-encoding") ?? "").toLowerCase(),
+			size: body.length,
+		});
+		const boundary = parameter(contentType, "boundary");
+		if (type.startsWith("multipart/") && boundary && depth < 20) {
+			const marker = `--${boundary}`;
+			const sections = body.split(marker).slice(1);
+			for (const section of sections) {
+				if (section.startsWith("--")) {
+					break;
+				}
+
+				walk(section.replace(/^[ \t]*\r?\n/, ""), depth + 1);
+			}
+		} else if (type === "message/rfc822" && depth < 20) {
+			walk(body, depth + 1);
+		}
+	};
+
+	walk(new TextDecoder("latin1").decode(source), 0);
+	return parts;
+}
+
+const GROUPS: Array<[string, RegExp]> = [
+	["People", /^(from|to|cc|bcc|reply-to|sender|return-path|delivered-to)$/],
+	[
+		"Message",
+		/^(subject|date|message-id|in-reply-to|references|mime-version)$/,
+	],
+	[
+		"Authentication",
+		/^(authentication-results|arc-.*|dkim-signature|received-spf|x-google-dkim-signature)$/,
+	],
+	["Delivery", /^(received|x-received)$/],
+	["Lists", /^(list-.*|precedence|feedback-id)$/],
+];
+
+export function groupHeaders(headers: Header[]): Array<[string, Header[]]> {
+	const groups = new Map<string, Header[]>(
+		[...GROUPS.map(([name]) => name), "Other"].map((name) => [name, []]),
+	);
+	for (const header of headers) {
+		const group = GROUPS.find(([, pattern]) => pattern.test(header.key));
+		groups.get(group ? group[0] : "Other")!.push(header);
+	}
+
+	return [...groups].filter(([, list]) => list.length > 0);
+}
+
+export type RawView = "headers" | "route" | "mime" | "source";
+
+export const RAW_TITLES: Record<RawView, string> = {
+	headers: "Headers",
+	route: "Delivery route",
+	mime: "Parts",
+	source: "Source",
+};
+
+const SOURCE_LIMIT = 2_000_000;
+
+function headerName(key: string): string {
+	return key.replace(/(^|-)([a-z])/g, (_, dash: string, letter: string) =>
+		dash + letter.toUpperCase());
+}
+
+function sizeOf(bytes: number): string {
+	return bytes < 1024
+		? `${bytes} B`
+		: bytes < 1024 * 1024
+		? `${Math.round(bytes / 1024)} KB`
+		: `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+export function rawText(
+	view: RawView,
+	headers: Header[],
+	source: Uint8Array | undefined,
+): string {
+	if (view === "headers") {
+		return groupHeaders(headers).map(([name, list]) => `${name}\n${
+			list.map((header) => `  ${headerName(header.key)}: ${header.value}`)
+				.join("\n")
+		}`,
+		)
+			.join("\n\n");
+	}
+
+	if (view === "route") {
+		const hops = routeOf(headers);
+		if (!hops.length) {
+			return "This message has no Received headers.";
+		}
+
+		return hops
+			.map((hop, i) => {
+				const when = hop.date
+					? hop.date.toISOString().replace("T", " ").slice(0, 19)
+					: "unknown time";
+				const delay = hop.delay === null ? "" : `  +${formatDelay(hop.delay)}`;
+				const from = hop.from ? `from ${hop.from} ` : "";
+				return `${i + 1}. ${from}by ${hop.by || "?"}\n   ${when} UTC${delay}`;
+			})
+			.join("\n");
+	}
+
+	if (!source) {
+		return "riposte doesn't have this message's source.";
+	}
+
+	if (view === "mime") {
+		return mimeTree(source)
+			.map((part) =>
+				`${"  ".repeat(part.depth)}${part.type}${part.name ? `  ${part.name}` : ""}  ${
+					sizeOf(part.size)
+				}${part.encoding ? `  ${part.encoding}` : ""}`,
+			)
+			.join("\n");
+	}
+
+	const text = new TextDecoder("utf-8").decode(
+		source.subarray(0, SOURCE_LIMIT),
+	);
+	return source.length > SOURCE_LIMIT
+		? `${text}\n\n(${sizeOf(source.length - SOURCE_LIMIT)} more not shown)`
+		: text;
+}
