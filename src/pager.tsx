@@ -23,7 +23,7 @@ import {
 	parseMailto,
 } from "./links.ts";
 import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
-import type {Message} from "./message.ts";
+import {type Message, textToHTML} from "./message.ts";
 import {lineHeight} from "./units.ts";
 
 export const PAGER_STYLE = `
@@ -92,6 +92,8 @@ export function *Pager(
 	let notice = "";
 	let localPlain = false;
 	let showPlain = false;
+	let madePlain: Document | null = null;
+	let madeFor: Message | null = null;
 	let finding = false;
 	let needle = "";
 	let matches: Range[] = [];
@@ -160,6 +162,38 @@ export function *Pager(
 
 		return true;
 	};
+
+	const plainVersion = () => {
+		if (madeFor !== props.message) {
+			madeFor = props.message;
+			madePlain = null;
+		}
+
+		return props.plainMail ?? madePlain;
+	};
+
+	const makePlain = (): Document | null => {
+		const {message} = props;
+		const shown = scroller && scroller.querySelector(".version mail-view");
+		const root = shown && shown.shadowRoot;
+		const body = root && root.querySelector<HTMLElement>("mail-body");
+		if (!body || message.html === textToHTML(message.text)) {
+			return null;
+		}
+
+		const text = body.innerText.replace(/\n{3,}/g, "\n\n").trim();
+		if (!text) {
+			return null;
+		}
+
+		madeFor = message;
+		madePlain = body.ownerDocument.implementation.createHTMLDocument("");
+		madePlain.body.innerHTML = textToHTML(text);
+		return madePlain;
+	};
+
+	const plainNotice = () =>
+		props.plainMail ? "Plain text" : "Plain text, made from the HTML";
 
 	const view = () => {
 		const mail =
@@ -352,14 +386,14 @@ export function *Pager(
 				scroller.scrollTo(0, count === null ? 0 : (count - 1) * line);
 				break;
 			case "toggle-plain":
-				if (!props.plainMail) {
+				if (!plainVersion() && !makePlain()) {
 					notice = "This message has no other version.";
 				} else if (props.ontoggleplain) {
-					notice = props.plain ? "HTML" : "Plain text";
+					notice = props.plain ? "HTML" : plainNotice();
 					props.ontoggleplain();
 				} else {
 					localPlain = !localPlain;
-					notice = localPlain ? "Plain text" : "HTML";
+					notice = localPlain ? plainNotice() : "HTML";
 				}
 
 				break;
@@ -486,6 +520,10 @@ export function *Pager(
 			}
 		}
 
+		if (props.plain && !plainVersion()) {
+			this.refresh(() => makePlain());
+		}
+
 		void Promise.resolve().then(() => this.refresh(updatePosition));
 	};
 
@@ -497,7 +535,8 @@ export function *Pager(
 	});
 
 	for (props of this) {
-		const {message, blocked, plainMail} = props;
+		const {message, blocked} = props;
+		const plainMail = plainVersion();
 		const wanted = props.ontoggleplain ? !!props.plain : localPlain;
 		if (!!plainMail && wanted !== showPlain) {
 			showPlain = wanted;

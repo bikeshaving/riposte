@@ -212,13 +212,38 @@ test("t switches between the HTML and the plain text", async () => {
 	);
 });
 
-test("t on a message with one version says so", async () => {
-	await withPager("<p>hi</p>", async ({document, type}) => {
-		await type("t");
-		expect(document.querySelector(".notice").textContent).toBe(
-			"This message has no other version.",
-		);
-	});
+test("t on HTML-only mail makes a plain version from what is shown", async () => {
+	await withPager(
+		'<style>.pre { display: none; }</style><div class="pre">preheader</div><h1>Sale</h1><p>Two <b>days</b> left</p><table><tr><td>Shirts</td><td>$20</td></tr></table>',
+		async ({document, type}) => {
+			await type("t");
+			expect(document.querySelector(".notice").textContent).toBe(
+				"Plain text, made from the HTML",
+			);
+			const shown =
+				document.querySelector(".version:not(.hidden) mail-view").shadowRoot
+					.textContent;
+			expect(shown).toContain("Sale\n\nTwo days left");
+			expect(shown).toContain("Shirts\t$20");
+			expect(shown).not.toContain("preheader");
+			await type("t");
+			expect(document.querySelector(".notice").textContent).toBe("HTML");
+		},
+	);
+});
+
+test("t on plain text mail says there is no other version", async () => {
+	await withPager(
+		'<pre style="white-space: pre-wrap">hi</pre>',
+		async ({document, type}) => {
+			await type("t");
+			expect(document.querySelector(".notice").textContent).toBe(
+				"This message has no other version.",
+			);
+		},
+		{},
+		"hi",
+	);
 });
 
 test("q closes the pager", async () => {
