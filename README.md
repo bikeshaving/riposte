@@ -57,7 +57,10 @@ one line until you move into them (`Shift+Tab`, or click the line); `Tab`
 moves through From, To, Cc and Subject and back to the body. `Ctrl+S` sends
 (`Ctrl+Enter` too, in terminals that report it; Terminal.app doesn't), `Esc`
 closes and keeps the draft, `Ctrl+P` switches between the editor and a
-preview, and `Ctrl+Z`/`Ctrl+Y` undo and redo. In To and Cc, riposte suggests
+preview, and `Ctrl+Z`/`Ctrl+Y` undo and redo. In a list, `Enter` starts the
+next item (a new unchecked box after a task, the next number after a
+numbered item), `Enter` on an empty item ends the list, and `Tab` and
+`Shift+Tab` nest and unnest items. In To and Cc, riposte suggests
 people from your mail as you type: those you've written to first, then
 those who've written to you, newest first; mailing lists and automated
 senders are left out. People in your address book follow, even if you've

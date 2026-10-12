@@ -4,6 +4,7 @@ import type {Keyer} from "@b9g/revise/keyer.js";
 
 import {type Contact, formatContact, matchContacts} from "./contacts.ts";
 import {keyName} from "./keys.ts";
+import {continueBlock, indentItem} from "./markdown-keys.ts";
 import {
 	type Drawn,
 	type Line,
@@ -461,9 +462,36 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 		}
 	};
 
+	const onkeydown = (ev: Event) => {
+		const key = keyName(ev as KeyboardEvent);
+		const area = text && text.parentElement as ContentArea | null;
+		if (
+			!area ||
+			area.localName !== "content-area" ||
+			(key !== "<CR>" && key !== "<Tab>")
+		) {
+			return;
+		}
+
+		const {start, end} = area.getSelectionRange();
+		const value = props.state.value;
+		const change = key === "<CR>"
+			? continueBlock(value, start, end)
+			: indentItem(value, start, end, (ev as KeyboardEvent).shiftKey);
+		if (!change) {
+			return;
+		}
+
+		ev.preventDefault();
+		props.state.setValue(change.value);
+		this.refresh(() => props.onchange());
+		area.setSelectionRange(change.cursor, change.cursor);
+	};
+
 	const attachText = (el: HTMLElement) => {
 		text = el;
 		el.addEventListener("blur", markCursorLine);
+		el.addEventListener("keydown", onkeydown);
 	};
 
 	this.addEventListener("statechange", () =>
@@ -501,6 +529,11 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 			</Editable>
 		);
 	}
+}
+
+interface ContentArea extends HTMLElement {
+	getSelectionRange(): {start: number; end: number};
+	setSelectionRange(start: number, end: number): void;
 }
 
 interface QuoteRegion {

@@ -20,10 +20,10 @@ export const MARKDOWN_LINES_STYLE = `
 	}
 	.text > .bullet:not(.cursor)::before,
 	.text > details > .bullet:not(.cursor)::before { content: "• "; color: #d7d7af; }
-	.text > .task:not(.cursor)::before,
-	.text > details > .task:not(.cursor)::before { content: "☐ "; color: #d7d7af; }
-	.text > .task.done:not(.cursor)::before,
-	.text > details > .task.done:not(.cursor)::before { content: "☑ "; color: #87af87; }
+	.text > .task:not(.cursor) .box::before,
+	.text > details > .task:not(.cursor) .box::before { content: "☐ "; color: #d7d7af; }
+	.text > .task.done:not(.cursor) .box::before,
+	.text > details > .task.done:not(.cursor) .box::before { content: "☑ "; color: #87af87; }
 	.text .task.done .item { color: #808080; }
 	.text .number { color: #d7d7af; }
 	.text .table-row .pipe { color: #5f5f5f; }
@@ -133,6 +133,7 @@ function renderLine(text: string, key: unknown): Element {
 		return (
 			<div key={key} class={task[3] === " " ? "task" : "task done"}>
 				{task[1]}
+				<span class="box" />
 				<span class="mark">{task[2]}</span>
 				<span class="item">{renderInline(text.slice(task[0].length))}</span>
 			</div>

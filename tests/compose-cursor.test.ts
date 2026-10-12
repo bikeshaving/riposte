@@ -84,3 +84,41 @@ test("a long unbroken word wraps inside the editor", async () => {
 		await session.term.dispose();
 	}
 });
+
+test("Enter continues a list, Tab and Shift+Tab nest it, and Enter on an empty item ends it", async () => {
+	const root = await mkdtemp(join(tmpdir(), "riposte-cursor-"));
+	const terminal = new FakeTerminal({cols: 60, rows: 12});
+	const config = {
+		from: "me@example.com",
+		maildir: root,
+		remote: false,
+		smtp: null,
+		imap: null,
+		bindings: {mailbox: {}, message: {}},
+	};
+	const session = await openApp(new LocalStore(root), config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const press = (keys: string) => type(terminal, session.term, keys);
+	try {
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await press("c");
+		await press("\t\t\t");
+		for (const key of ["- [x] one", "\r", "two", "\r", "\t", "three", "\r"]) {
+			await press(key);
+		}
+
+		await press("\x1b[Z");
+		await press("four");
+		await press("\r");
+		await press("\r");
+		await press("end");
+		const area = (session.term.document as any).querySelector("content-area");
+		expect(area.value).toBe(
+			"- [x] one\n- [ ] two\n  - [ ] three\n- [ ] four\nend\n",
+		);
+	} finally {
+		await session.term.dispose();
+	}
+});
