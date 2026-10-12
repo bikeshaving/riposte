@@ -47,13 +47,6 @@ are marked as downloaded, so macOS checks them as it does browser downloads,
 and riposte won't open programs or scripts, only save them. Images that are
 part of the email's design aren't listed.
 
-An email with a calendar invitation shows a card under the headers: when
-(in your time zone, and in the event's own when it differs), what, where and
-who else is invited. `iy`, `in` and `im` answer yes, no or maybe by sending
-the organizer the standard reply, which their calendar understands; no
-calendar access is needed. `ic` opens the event in your calendar app.
-Cancellations and other people's answers get the same card.
-
 `t` switches between HTML and plain text, here or in the list. riposte
 remembers the choice for every email, including next time; the title bar says
 "plain text" while it's on. `/` finds text in the message; while a search is showing, `n`/`N` go to the

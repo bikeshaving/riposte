@@ -168,12 +168,13 @@ One account, done well.
   places and replace other information. One consistent, quiet indicator
   (one place, never covering content, showing what is being waited on)
   would be clearer.
-- Contacts and a calendar, started. Address suggestions in To and Cc and
-  the invitation card with iTIP answers are in; chips, CardDAV and an agenda
-  view are not. riposte stands apart from
-  webmail-in-a-terminal clients by being terminal-fluent: dense screens
-  designed for the terminal from the ground up, not a web layout ported over.
-  Contacts and calendar must follow that rule too.
+- Contacts and a calendar, started. Address suggestions in To and Cc are
+  in; the invitation card and an agenda view wait on the
+  `contacts-calendar` branch, and chips and CardDAV are not started.
+  riposte stands apart from webmail-in-a-terminal clients by being
+  terminal-fluent: dense screens designed for the terminal from the ground
+  up, not a web layout ported over. Contacts and calendar must follow that
+  rule too.
   - Contacts are built from mail: everyone who has written to the user or
     been written to, ranked by how often and how recently. Recipient fields
     become chips with suggestions (arrows or Ctrl+N/Ctrl+P to choose, Tab or
