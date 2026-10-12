@@ -223,6 +223,7 @@ export class IMAPStore implements Store {
 		} finally {
 			this.syncing.delete(folder.path);
 			this.synced.set(folder.path, Date.now());
+			await this.reselect(folder).catch(() => undefined);
 		}
 	}
 
@@ -379,6 +380,8 @@ export class IMAPStore implements Store {
 				seen: message.flags ? message.flags.has("\\Seen") : false,
 				note: isNote(message.headers),
 				draft: message.flags ? message.flags.has("\\Draft") : false,
+				messageId: envelope.messageId ?? "",
+				inReplyTo: envelope.inReplyTo ?? "",
 			});
 		}
 
@@ -455,13 +458,18 @@ export class IMAPStore implements Store {
 			}
 		}
 
+		await this.reselect();
+		return found;
+	}
+
+	async reselect(left?: Folder): Promise<void> {
 		const watched = [...this.listeners].at(-1);
-		if (watched) {
-			const lock = await client.getMailboxLock(watched.path);
-			lock.release();
+		if (!watched || !this.client || watched.path === left?.path) {
+			return;
 		}
 
-		return found;
+		const lock = await this.client.getMailboxLock(watched.path);
+		lock.release();
 	}
 
 	async read(id: string): Promise<Uint8Array> {

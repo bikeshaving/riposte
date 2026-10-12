@@ -83,6 +83,8 @@ export class LocalStore implements Store {
 					date: date && !Number.isNaN(date.getTime()) ? date : null,
 					seen: isSeen(file),
 					draft: hasFlag(file, "D"),
+					messageId: email.messageId ?? "",
+					inReplyTo: email.inReplyTo ?? "",
 				};
 			}),
 		);

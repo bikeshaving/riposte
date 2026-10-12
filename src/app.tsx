@@ -189,6 +189,25 @@ function fingerprint(draft: Draft): string {
 	]);
 }
 
+function messageKey(id = ""): string {
+	return id.trim().replace(/^<|>$/g, "").toLowerCase();
+}
+
+export function withDrafts(summaries: Summary[], drafts: Summary[]): Summary[] {
+	const replies = new Map<string, Summary[]>();
+	for (const draft of drafts) {
+		const key = messageKey(draft.inReplyTo);
+		if (key) {
+			replies.set(key, [...replies.get(key) ?? [], draft]);
+		}
+	}
+
+	return summaries.flatMap((summary) => {
+		const key = messageKey(summary.messageId);
+		return [...(key && replies.get(key)) || [], summary];
+	});
+}
+
 export function *App(
 	this: Context<AppProps>,
 	props: AppProps,
@@ -220,6 +239,7 @@ export function *App(
 	let folders: Folder[] = [];
 	let folder = 0;
 	let summaries: Summary[] = [];
+	let drafts: Summary[] = [];
 	let selected = 0;
 	let filter = "";
 	let prompt = null as Prompt | null;
@@ -237,13 +257,26 @@ export function *App(
 	let search = null as {query: string; folder: Folder} | null;
 	const here = () => search ? search.folder : folders[folder];
 
-	const visible = () => {
-		if (!filter) {
+	let threaded = {summaries, drafts, listed: summaries};
+	const listed = () => {
+		if (search || here()?.role !== "inbox" || !drafts.length) {
 			return summaries;
 		}
 
+		if (threaded.summaries !== summaries || threaded.drafts !== drafts) {
+			threaded = {summaries, drafts, listed: withDrafts(summaries, drafts)};
+		}
+
+		return threaded.listed;
+	};
+
+	const visible = () => {
+		if (!filter) {
+			return listed();
+		}
+
 		const needle = filter.toLowerCase();
-		return summaries.filter(({from, subject}) =>
+		return listed().filter(({from, subject}) =>
 			`${from} ${subject}`.toLowerCase().includes(needle),
 		);
 	};
@@ -324,6 +357,23 @@ export function *App(
 		}
 	};
 
+	const loadDrafts = async () => {
+		const where = folders.find((each) => each.role === "drafts");
+		if (!where || folders[folder]?.role !== "inbox") {
+			return;
+		}
+
+		const next = await store.list(where, {limit: PAGE}).catch(() => null);
+		if (next) {
+			refresh(() => {
+				const current = visible()[selected];
+				drafts = next.filter((each) => each.inReplyTo);
+				const index = current ? visible().indexOf(current) : -1;
+				move(index >= 0 ? index : selected);
+			});
+		}
+	};
+
 	let loads = 0;
 	const refreshList = async () => {
 		if (search) {
@@ -346,6 +396,7 @@ export function *App(
 				: -1;
 			move(index >= 0 ? index : selected);
 		});
+		void loadDrafts();
 	};
 
 	let checking = false;
@@ -409,6 +460,7 @@ export function *App(
 				more = next.length >= limit;
 				move(0);
 			});
+			void loadDrafts();
 		} finally {
 			if (load === loads) {
 				refresh(() => loading = false);
@@ -532,8 +584,9 @@ export function *App(
 	};
 
 	const open = async () => {
-		if (here().role === "drafts") {
-			const summary = visible()[selected];
+		const chosen = visible()[selected];
+		if (here().role === "drafts" || (chosen && drafts.includes(chosen))) {
+			const summary = chosen;
 			if (summary) {
 				const message = await readMessage(await source(summary.id));
 				compose(draftFrom(message, summary.id));
@@ -644,10 +697,30 @@ export function *App(
 		);
 	};
 
+	const actOnDraft = async (summary: Summary, action: string) => {
+		if (action !== "delete") {
+			say("That's a draft. Enter opens it, and # discards it.");
+			return;
+		}
+
+		refresh(() => {
+			drafts = drafts.filter((each) => each !== summary);
+			move(selected);
+		});
+		await store.discard(summary.id);
+		void loadDrafts();
+		say("Draft discarded.");
+	};
+
 	const act =
 		async (action: "archive" | "delete" | "unread" | "read" | "spam") => {
 			const summary = current();
 			if (!summary) {
+				return;
+			}
+
+			if (drafts.includes(summary)) {
+				await actOnDraft(summary, action);
 				return;
 			}
 
@@ -684,6 +757,11 @@ export function *App(
 
 		if (!target) {
 			say(`No folder named ${name}.`);
+			return;
+		}
+
+		if (drafts.includes(summary)) {
+			await actOnDraft(summary, "move");
 			return;
 		}
 
@@ -762,6 +840,8 @@ export function *App(
 		folders = await store.folders();
 		if (folders[folder]?.name === name) {
 			await loadFolder(folder);
+		} else if (name === "Drafts") {
+			await loadDrafts();
 		}
 	};
 
@@ -1352,7 +1432,7 @@ export function *App(
 						{view === "compose" && draft
 							? draft.savedAt
 								? `saved ${draft.savedAt.toTimeString().slice(0, 5)}`
-								: "not saved yet"
+								: draft.saved ? "saved" : "not saved yet"
 							: loading
 							? search ? "searching…" : "loading…"
 							: search

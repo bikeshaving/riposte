@@ -15,6 +15,8 @@ export interface Summary {
 	seen: boolean;
 	note?: boolean;
 	draft?: boolean;
+	messageId?: string;
+	inReplyTo?: string;
 }
 
 export interface SearchResult {
