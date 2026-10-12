@@ -163,11 +163,10 @@ One account, done well.
   3. Pipes and a scriptable command line: a `|` key that pipes the current
      message to a shell command, and `riposte search QUERY --json` and
      friends, so a single binary still works with other tools.
-- Loading states, later: make them obvious and calm. Today "loading…" in the
-  title bar, "Opening…" and "Saving the draft…" each appear in different
-  places and replace other information. One consistent, quiet indicator
-  (one place, never covering content, showing what is being waited on)
-  would be clearer.
+- Loading states: one quiet indicator in the title bar, a spinner and what
+  is being waited on (loading a folder, searching, opening, checking mail,
+  saving, sending, loading older mail), shown only while waiting and never
+  in place of the unread count. Results still go to the notice line.
 - Contacts and a calendar, started. Address suggestions in To and Cc are
   in; the invitation card and an agenda view wait on the
   `contacts-calendar` branch, and chips and CardDAV are not started.

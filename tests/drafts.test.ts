@@ -90,8 +90,8 @@ test("Esc closes the composer at once and pressing it again saves only once", as
 	try {
 		await escape();
 		expect(document.querySelector(".compose")).toBe(null);
-		expect(document.querySelector(".notice").textContent).toBe(
-			"Saving the draft…",
+		expect(document.querySelector(".titlebar .activity").textContent).toContain(
+			"Saving draft",
 		);
 		await escape();
 		await escape();

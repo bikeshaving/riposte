@@ -1,5 +1,6 @@
 import type {Context, Element} from "@b9g/crank";
 
+import {Activity, ACTIVITY_STYLE} from "./activity.tsx";
 import {readAddressBook} from "./addressbook.ts";
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import {type Config, saveState} from "./config.ts";
@@ -117,6 +118,7 @@ export const APP_STYLE = `
 	.prompt input { flex: 1; border: none; background-color: transparent; color: inherit; }
 	${PAGER_STYLE}
 	${COMPOSE_STYLE}
+	${ACTIVITY_STYLE}
 `;
 
 type View = "list" | "message" | "compose";
@@ -349,6 +351,14 @@ export function *App(
 	};
 
 	const say = (text: string) => refresh(() => notice = text);
+	const busy = new Map<string, string>();
+	const begin = (key: string, label: string) =>
+		refresh(() => busy.set(key, label));
+	const end = (key: string) => {
+		if (busy.has(key)) {
+			refresh(() => busy.delete(key));
+		}
+	};
 	const fail = (error: unknown) =>
 		say(error instanceof Error ? error.message : String(error));
 
@@ -423,7 +433,7 @@ export function *App(
 		}
 
 		checking = true;
-		say("Checking for new mail…");
+		begin("check", "Checking mail");
 		try {
 			const before = new Set(summaries.map((summary) => summary.id));
 			await store.sync?.(where, limit);
@@ -436,13 +446,18 @@ export function *App(
 			);
 		} finally {
 			checking = false;
+			end("check");
 		}
 	};
 
 	loadMore = () => {
 		fetching = true;
 		limit += PAGE;
-		void refreshList().catch(fail).finally(() => fetching = false);
+		begin("more", "Loading older mail");
+		void refreshList().catch(fail).finally(() => {
+			fetching = false;
+			end("more");
+		});
 	};
 
 	const loadFolder = async (index: number) => {
@@ -618,8 +633,11 @@ export function *App(
 		}
 
 		clearTimeout(openTimer);
-		openTimer = setTimeout(() => say("Opening…"), 200);
-		const next = await readSelected().finally(() => clearTimeout(openTimer));
+		openTimer = setTimeout(() => begin("open", "Opening"), 200);
+		const next = await readSelected().finally(() => {
+			clearTimeout(openTimer);
+			end("open");
+		});
 		if (next) {
 			refresh(() => {
 				opened = next;
@@ -890,10 +908,11 @@ export function *App(
 		let outgoing: Awaited<ReturnType<typeof buildMessage>>;
 		try {
 			outgoing = await buildMessage(sent, config.from);
-			say(`Sending to ${outgoing.recipients.join(", ")}…`);
+			begin("send", "Sending");
 			await deliver(config.smtp, outgoing);
 		} catch (error) {
 			sending = false;
+			end("send");
 			say(`Not sent: ${error instanceof Error ? error.message : error}`);
 			return;
 		}
@@ -918,6 +937,7 @@ export function *App(
 			);
 		} finally {
 			sending = false;
+			end("send");
 		}
 	};
 
@@ -929,9 +949,10 @@ export function *App(
 
 		if (close) {
 			back();
-			say("Saving the draft…");
+			say("");
 		}
 
+		begin("save", "Saving draft");
 		const run = saving.then(async () => {
 			const outgoing = await buildMessage(saved, config.from);
 			const previous = saved.saved;
@@ -950,6 +971,7 @@ export function *App(
 			say("Saved to Drafts.");
 		});
 		saving = run.catch(() => undefined);
+		void saving.then(() => end("save"));
 		return run.catch((error: unknown) => {
 			if (close && view === "list") {
 				compose(saved);
@@ -1450,6 +1472,11 @@ export function *App(
 							{`“${search.query}” in ${search.folder.name}`}
 						</span>
 					)}
+					<Activity
+						label={loading
+							? search ? "Searching" : `Loading ${here()?.name ?? "mail"}`
+							: [...busy.values()].at(-1) ?? ""}
+					/>
 					{plain && <span class="mode">plain text</span>}
 					<span class="count">
 						{view === "compose" && draft
@@ -1457,7 +1484,7 @@ export function *App(
 								? `saved ${draft.savedAt.toTimeString().slice(0, 5)}`
 								: draft.saved ? "saved" : "not saved yet"
 							: loading
-							? search ? "searching…" : "loading…"
+							? ""
 							: search
 							? `${summaries.length}${summaries.length >= PAGE ? "+" : ""} found`
 							: `${
