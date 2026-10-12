@@ -22,6 +22,13 @@ const LINES = [
 	"",
 	"Unclosed **bold and `tick",
 	"Emoji ✉️ and 日本語 **text**",
+	"- [ ] open task",
+	"  - [x] done task",
+	"---",
+	"| a | b |",
+	"| :- | -: |",
+	"Note[^1]",
+	"[^1]: The note.",
 ];
 
 function render(lines: string[]): {term: any; host: any} {
@@ -59,6 +66,31 @@ test("syntax is hidden except on the cursor line", () => {
 	expect(visible(first)).toEqual(["**", "**"]);
 	expect(visible(second)).toEqual([]);
 	expect(first.querySelector("strong").textContent).toBe("**bold**");
+});
+
+test("tasks, numbers, tables, rules and notes get their own classes", () => {
+	const {host} = render([
+		"- [ ] open",
+		"- [x] done",
+		"2. second",
+		"***",
+		"| a | b |",
+		"|---|---|",
+		"[^n]: note",
+		"- plain",
+	]);
+	expect([...host.children].map((line: any) => line.className)).toEqual([
+		"task",
+		"task done",
+		"",
+		"rule",
+		"table-row",
+		"table-rule",
+		"note",
+		"bullet",
+	]);
+	expect(host.children[2].querySelector(".number").textContent).toBe("2.");
+	expect(host.children[4].querySelectorAll(".pipe").length).toBe(3);
 });
 
 test("each quote level gets its own bar", () => {

@@ -20,6 +20,21 @@ export const MARKDOWN_LINES_STYLE = `
 	}
 	.text > .bullet:not(.cursor)::before,
 	.text > details > .bullet:not(.cursor)::before { content: "• "; color: #d7d7af; }
+	.text > .task:not(.cursor)::before,
+	.text > details > .task:not(.cursor)::before { content: "☐ "; color: #d7d7af; }
+	.text > .task.done:not(.cursor)::before,
+	.text > details > .task.done:not(.cursor)::before { content: "☑ "; color: #87af87; }
+	.text .task.done .item { color: #808080; }
+	.text .number { color: #d7d7af; }
+	.text .table-row .pipe { color: #5f5f5f; }
+	.text .table-rule { color: #5f5f5f; }
+	.text > .rule:not(.cursor),
+	.text > details > .rule:not(.cursor) { color: #5f5f5f; overflow: hidden; white-space: nowrap; }
+	.text > .rule:not(.cursor)::before,
+	.text > details > .rule:not(.cursor)::before {
+		content: "────────────────────────────────────────────────────────────────────────";
+	}
+	.text .note .label { color: #8a8a8a; }
 	.text .fence { color: #5fafff; }
 	.text strong { font-weight: bold; }
 	.text em { font-style: italic; }
@@ -93,6 +108,14 @@ function renderLine(text: string, key: unknown): Element {
 		);
 	}
 
+	if (/^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(text)) {
+		return (
+			<div key={key} class="rule">
+				<span class="mark">{text}</span>
+			</div>
+		);
+	}
+
 	const quote = text.match(/^(?:>\s?)+/);
 	if (quote) {
 		return (
@@ -101,6 +124,55 @@ function renderLine(text: string, key: unknown): Element {
 					<span class="mark">{quote[0]}</span>,
 					...renderInline(text.slice(quote[0].length)),
 				])}
+			</div>
+		);
+	}
+
+	const task = text.match(/^(\s*)([-*+]\s+\[([ xX])\]\s+)/);
+	if (task) {
+		return (
+			<div key={key} class={task[3] === " " ? "task" : "task done"}>
+				{task[1]}
+				<span class="mark">{task[2]}</span>
+				<span class="item">{renderInline(text.slice(task[0].length))}</span>
+			</div>
+		);
+	}
+
+	const number = text.match(/^(\s*)(\d{1,9}[.)])(\s+)/);
+	if (number) {
+		return (
+			<div key={key}>
+				{number[1]}
+				<span class="number">{number[2]}</span>
+				{number[3]}
+				{renderInline(text.slice(number[0].length))}
+			</div>
+		);
+	}
+
+	if (/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(text)) {
+		return (<div key={key} class="table-rule">{text}</div>);
+	}
+
+	if (/^\s*\|.*\|\s*$/.test(text)) {
+		return (
+			<div key={key} class="table-row">
+				{text
+					.split(/(\|)/)
+					.flatMap((part) =>
+						part === "|" ? [<span class="pipe">|</span>] : renderInline(part),
+					)}
+			</div>
+		);
+	}
+
+	const note = text.match(/^\[\^[^\]\s]+\]:\s*/);
+	if (note) {
+		return (
+			<div key={key} class="note">
+				<span class="label">{note[0]}</span>
+				{renderInline(text.slice(note[0].length))}
 			</div>
 		);
 	}
