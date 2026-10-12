@@ -12,7 +12,12 @@ import {
 	MAILBOX_BINDINGS,
 } from "./keys.ts";
 import type {MailtoFields} from "./links.ts";
-import {type InlinePart, type Message, readMessage} from "./message.ts";
+import {
+	type InlinePart,
+	type Message,
+	readMessage,
+	textToHTML,
+} from "./message.ts";
 import {
 	addressOf,
 	buildMessage,
@@ -27,6 +32,7 @@ import {Pager, PAGER_STYLE} from "./pager.tsx";
 import {type ParserWindow, prepare, preparePlain} from "./render.ts";
 import {deliver} from "./smtp.ts";
 import type {Folder, Role, Store, Summary} from "./store.ts";
+import {htmlToMarkdown} from "./tomarkdown.ts";
 import {lineHeight} from "./units.ts";
 
 type Undo =
@@ -188,6 +194,15 @@ function fingerprint(draft: Draft): string {
 		draft.subject.trim(),
 		draft.body.trim(),
 	]);
+}
+
+function originalMarkdown(window: ParserWindow, message: Message): string {
+	if (!message.html || message.html === textToHTML(message.text)) {
+		return message.text;
+	}
+
+	const {document} = prepare(window, message.html);
+	return htmlToMarkdown(document.body) || message.text;
 }
 
 function messageKey(id = ""): string {
@@ -620,12 +635,13 @@ export function *App(
 			return;
 		}
 
+		const original = originalMarkdown(window, source.message);
 		compose(
 			kind === "forward"
-				? forwardDraft(source.message)
+				? forwardDraft(source.message, original)
 				: kind === "reply-all"
-				? replyAllDraft(source.message, config.from)
-				: replyDraft(source.message),
+				? replyAllDraft(source.message, config.from, original)
+				: replyDraft(source.message, original),
 		);
 	};
 

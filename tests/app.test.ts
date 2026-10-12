@@ -214,11 +214,11 @@ test("a reply folds the quote, keeps it in the text, and shows the draft in the 
 	const fold = document.querySelector(".quote-fold");
 	expect(fold.open).toBe(false);
 	expect(fold.querySelector("summary").textContent).toBe(
-		"Ada Lovelace wrote · 14 lines · Ctrl+O to show",
+		"Ada Lovelace wrote · 13 lines · Ctrl+O to show",
 	);
 	const area = document.querySelector("content-area");
 	expect(area.value).toContain("> Hi,");
-	expect(area.value).not.toContain("wrote · 14 lines");
+	expect(area.value).not.toContain("wrote · 13 lines");
 	await press("\x0f");
 	expect(document.querySelector(".quote-fold").open).toBe(true);
 	await press("\x0f");
@@ -248,7 +248,7 @@ test("Enter inside the opened quote keeps the quote folded together", async () =
 	await press("My answer");
 	const opened = document.querySelector(".quote-fold");
 	expect(opened).not.toBe(null);
-	expect(opened.querySelectorAll(":scope > div").length).toBe(16);
+	expect(opened.querySelectorAll(":scope > div").length).toBe(15);
 	expect(opened.textContent).toContain("My answer");
 	expect(area.value).toContain("> Hi,\nMy answer\n");
 	await press("\x1a\x1a");

@@ -30,8 +30,8 @@ export function emptyDraft(): Draft {
 	};
 }
 
-export function replyDraft(message: Message): Draft {
-	const quoted = message.text
+export function replyDraft(message: Message, original = message.text): Draft {
+	const quoted = original
 		.trimEnd()
 		.split(/\r?\n/)
 		.map((line) => (line ? `> ${line}` : ">"))
@@ -67,8 +67,12 @@ export function draftFrom(message: Message, saved: string): Draft {
 	};
 }
 
-export function replyAllDraft(message: Message, me: string): Draft {
-	const draft = replyDraft(message);
+export function replyAllDraft(
+	message: Message,
+	me: string,
+	original = message.text,
+): Draft {
+	const draft = replyDraft(message, original);
 	const mine = new Set([addressOf(me)]);
 	const seen = new Set<string>();
 	const keep = (list: string) => splitAddresses(list).filter((entry) => {
@@ -85,7 +89,7 @@ export function replyAllDraft(message: Message, me: string): Draft {
 	return {...draft, to: to.join(", "), cc: cc.join(", ")};
 }
 
-export function forwardDraft(message: Message): Draft {
+export function forwardDraft(message: Message, original = message.text): Draft {
 	const header = [
 		"---------- Forwarded message ---------",
 		`From: ${message.from}`,
@@ -99,7 +103,7 @@ export function forwardDraft(message: Message): Draft {
 		subject: /^fwd?:/i.test(message.subject)
 			? message.subject
 			: `Fwd: ${message.subject}`,
-		body: `\n\n${header}\n\n${message.text.trimEnd()}\n`,
+		body: `\n\n${header}\n\n${original.trimEnd()}\n`,
 	};
 }
 
