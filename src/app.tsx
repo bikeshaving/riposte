@@ -107,6 +107,7 @@ export const APP_STYLE = `
 		white-space: pre;
 	}
 	.help-title { color: #ffaf00; font-weight: bold; }
+	.prompt.confirm { background-color: #ffd75f; color: #000000; }
 	.prompt {
 		position: fixed;
 		left: 0;
@@ -145,7 +146,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"  /  go to a folder by name",
 		"c  compose",
 		"r  reply   a  reply all   f  forward",
-		"e  archive   #  delete   !  spam   v  move to",
+		"e  archive   d #  delete (asks first)   !  spam   v  move to",
 		"U  mark unread   I  mark read   z  undo   R  check for new mail",
 		"/  filter, then Enter to search the server   Esc  back to the folder",
 		":  command   q  quit   ?  close this",
@@ -159,7 +160,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
 		"gh  headers   gr  delivery route   gm  parts   gs  source",
 		"r  reply   a  reply all   f  forward",
-		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
+		"e  archive   d #  delete (asks first)   !  spam   v  move to   U  mark unread",
 		"h u Esc q  back to the list   ?  close this",
 	],
 	compose: [
@@ -264,6 +265,7 @@ export function *App(
 	let filter = "";
 	let prompt = null as Prompt | null;
 	let help = false;
+	let confirming = null as Summary | null;
 	let notice = "";
 	let view = "list" as View;
 	let opened = null as Opened | null;
@@ -763,7 +765,7 @@ export function *App(
 
 	const actOnDraft = async (summary: Summary, action: string) => {
 		if (action !== "delete") {
-			say("That's a draft. Enter opens it, and # discards it.");
+			say("That's a draft. Enter opens it, and d discards it.");
 			return;
 		}
 
@@ -776,41 +778,45 @@ export function *App(
 		say("Draft discarded.");
 	};
 
-	const act =
-		async (action: "archive" | "delete" | "unread" | "read" | "spam") => {
-			const summary = current();
-			if (!summary) {
-				return;
+	const act = async (
+		action: "archive" | "delete" | "unread" | "read" | "spam",
+		summary = current(),
+	) => {
+		if (!summary) {
+			return;
+		}
+
+		if (drafts.includes(summary)) {
+			await actOnDraft(summary, action);
+			return;
+		}
+
+		if (action === "unread" || action === "read") {
+			const seen = action === "read";
+			undos.push({kind: "seen", summary, seen: summary.seen});
+			summary.seen = seen;
+			summary.id = await store.setSeen(summary.id, seen);
+			if (view === "message") {
+				back();
 			}
 
-			if (drafts.includes(summary)) {
-				await actOnDraft(summary, action);
-				return;
-			}
+			void updateCount(here());
+			say(seen ? "Marked read." : "Marked unread.");
+			return;
+		}
 
-			if (action === "unread" || action === "read") {
-				const seen = action === "read";
-				undos.push({kind: "seen", summary, seen: summary.seen});
-				summary.seen = seen;
-				summary.id = await store.setSeen(summary.id, seen);
-				if (view === "message") {
-					back();
-				}
+		const role = action === "archive"
+			? "archive"
+			: action === "spam" ? "junk" : "trash";
+		await moveTo(summary, folders.find((f) => f.role === role) ?? role, action);
+	};
 
-				void updateCount(here());
-				say(seen ? "Marked read." : "Marked unread.");
-				return;
-			}
-
-			const role = action === "archive"
-				? "archive"
-				: action === "spam" ? "junk" : "trash";
-			await moveTo(
-				summary,
-				folders.find((f) => f.role === role) ?? role,
-				action,
-			);
-		};
+	const askDelete = () => {
+		const summary = current();
+		if (summary) {
+			refresh(() => confirming = summary);
+		}
+	};
 
 	const moveCurrent = async (name: string) => {
 		const summary = current();
@@ -1024,7 +1030,7 @@ export function *App(
 		compose: () => compose(emptyDraft()),
 		reply: () => reply(),
 		archive: () => act("archive"),
-		delete: () => act("delete"),
+		delete: () => askDelete(),
 		unread: () => act("unread"),
 		refresh: () => checkMail(),
 		folder: (name) => goTo(name),
@@ -1204,8 +1210,10 @@ export function *App(
 			case "open":
 				void open().catch(fail);
 				break;
-			case "archive":
 			case "delete":
+				confirming = current() ?? null;
+				break;
+			case "archive":
 			case "unread":
 			case "read":
 			case "spam":
@@ -1281,6 +1289,17 @@ export function *App(
 		}
 
 		const key = keyName(ev as KeyboardEvent);
+		if (confirming) {
+			ev.preventDefault();
+			const target = confirming;
+			refresh(() => confirming = null);
+			if (key === "y" || key === "<CR>") {
+				void act("delete", target).catch(fail);
+			}
+
+			return;
+		}
+
 		if (help) {
 			ev.preventDefault();
 			if (key === "?" || key === "<Esc>" || key === "q") {
@@ -1379,12 +1398,9 @@ export function *App(
 	const onpagercommand = (name: string) => {
 		if (name === "reply" || name === "reply-all" || name === "forward") {
 			void reply(name).catch(fail);
-		} else if (
-			name === "archive" ||
-			name === "delete" ||
-			name === "unread" ||
-			name === "spam"
-		) {
+		} else if (name === "delete") {
+			askDelete();
+		} else if (name === "archive" || name === "unread" || name === "spam") {
 			void act(name).catch(fail);
 		} else if (name === "move") {
 			refresh(() => prompt = {kind: "move", value: ""});
@@ -1637,6 +1653,13 @@ export function *App(
 				{view !== "list" &&
 					notice &&
 					(<div class="prompt notice">{notice}</div>)}
+				{confirming && (
+					<div class="prompt confirm">
+						{drafts.includes(confirming)
+							? `Discard the draft “${confirming.subject || "(no subject)"}”? It can't be undone. y/n`
+							: `Move “${confirming.subject || "(no subject)"}” to Trash? y/n`}
+					</div>
+				)}
 				{help && (
 					<div class="help">
 						<div class="help-title">Keys</div>
