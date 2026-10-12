@@ -76,7 +76,7 @@ async function dav(
 }
 
 const card = (name: string, address: string) =>
-	`BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${name}\r\nEMAIL:${address}\r\nEND:VCARD`;
+	`BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nFN:${name}&#13;\nEMAIL:${address}&#13;\nEND:VCARD`;
 
 function icloudLike(req: string, url: string, body: string): string | number {
 	if (req === "PROPFIND" && url === "/") {
@@ -109,6 +109,7 @@ function icloudLike(req: string, url: string, body: string): string | number {
 
 	if (req === "REPORT" && url === "/123/carddavhome/card/") {
 		expect(body).toContain("addressbook-query");
+		expect(body).toContain('<c:prop-filter name="EMAIL"/>');
 		return multistatus(
 			"<response><href>/123/carddavhome/card/a.vcf</href><propstat><prop>" +
 				`<card:address-data xmlns:card="urn:ietf:params:xml:ns:carddav">` +
@@ -160,17 +161,21 @@ const base: Config = {
 	bindings: {mailbox: {}, message: {}},
 };
 
-test("an iCloud mail account reads its iCloud contacts unless turned off", () => {
+test("iCloud and Gmail accounts read their own contacts unless turned off", () => {
 	expect(contactServer(base)).toEqual({
 		url: "https://contacts.icloud.com",
 		user: "ada@icloud.com",
 		passwordCommand: "echo secret",
 	});
 	const gmail = {...base, imap: {...base.imap!, host: "imap.gmail.com"}};
-	expect(contactServer(gmail)).toBe(null);
+	expect(contactServer(gmail)!.url).toBe(
+		"https://www.googleapis.com/.well-known/carddav",
+	);
+	const other = {...base, imap: {...base.imap!, host: "imap.example.com"}};
+	expect(contactServer(other)).toBe(null);
 	expect(contactServer({...base, carddav: false})).toBe(null);
 	const own = {url: "https://dav.example/", user: "ada", passwordCommand: "x"};
-	expect(contactServer({...gmail, carddav: own})).toBe(own);
+	expect(contactServer({...other, carddav: own})).toBe(own);
 });
 
 test("a configured CardDAV server is read, and failures give nothing", async () => {

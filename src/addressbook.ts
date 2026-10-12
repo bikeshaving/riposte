@@ -12,8 +12,10 @@ export interface CardDAVConfig {
 	passwordCommand?: string;
 }
 
-const ICLOUD_IMAP = "imap.mail.me.com";
-const ICLOUD_DAV = "https://contacts.icloud.com";
+const SERVERS: Record<string, string> = {
+	"imap.mail.me.com": "https://contacts.icloud.com",
+	"imap.gmail.com": "https://www.googleapis.com/.well-known/carddav",
+};
 const TIMEOUT = 20_000;
 
 function unescapeValue(value: string): string {
@@ -75,6 +77,10 @@ function decodeXML(text: string): string {
 		.replace(/&gt;/g, ">")
 		.replace(/&quot;/g, '"')
 		.replace(/&apos;/g, "'")
+		.replace(/&#x([\da-f]+);/gi, (_, hex: string) =>
+			String.fromCodePoint(parseInt(hex, 16)))
+		.replace(/&#(\d+);/g, (_, code: string) =>
+			String.fromCodePoint(Number(code)))
 		.replace(/&amp;/g, "&");
 }
 
@@ -89,11 +95,7 @@ export interface CardDAV {
 	base: string;
 }
 
-export function cardDAV(
-	user: string,
-	secret: string,
-	base = ICLOUD_DAV,
-): CardDAV {
+export function cardDAV(user: string, secret: string, base: string): CardDAV {
 	return {
 		authorization:
 			"Basic " + Buffer.from(`${user}:${secret}`).toString("base64"),
@@ -185,7 +187,9 @@ async function bookCards(client: CardDAV, book: string): Promise<string> {
 		book,
 		`<?xml version="1.0"?><c:addressbook-query xmlns:d="DAV:" ` +
 			`xmlns:c="urn:ietf:params:xml:ns:carddav"><d:prop>` +
-			"<c:address-data/></d:prop></c:addressbook-query>",
+			"<c:address-data/></d:prop>" +
+			'<c:filter test="anyof"><c:prop-filter name="EMAIL"/></c:filter>' +
+			"</c:addressbook-query>",
 		"1",
 	);
 	return tags(xml, "address-data").map(decodeXML).join("\n");
@@ -210,12 +214,9 @@ export function contactServer(config: Config): CardDAVConfig | null {
 		return carddav;
 	}
 
-	if (imap && imap.host.toLowerCase() === ICLOUD_IMAP) {
-		return {
-			url: ICLOUD_DAV,
-			user: imap.user,
-			passwordCommand: imap.passwordCommand,
-		};
+	const url = imap && SERVERS[imap.host.toLowerCase()];
+	if (imap && url) {
+		return {url, user: imap.user, passwordCommand: imap.passwordCommand};
 	}
 
 	return null;

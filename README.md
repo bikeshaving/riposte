@@ -61,9 +61,10 @@ preview, and `Ctrl+Z`/`Ctrl+Y` undo and redo. In To and Cc, riposte suggests
 people from your mail as you type: those you've written to first, then
 those who've written to you, newest first; mailing lists and automated
 senders are left out. People in your address book follow, even if you've
-never mailed them. riposte reads it over CardDAV: with iCloud mail, your
-iCloud contacts come with no setup. To read another server, or iCloud
-contacts while your mail is elsewhere, add it to `config.json`:
+never mailed them. riposte reads it over CardDAV with the same app
+password as your mail: Gmail and iCloud accounts need no setup. To read
+another server, or contacts kept somewhere other than your mail, add it to
+`config.json`:
 
 ```json
 "carddav": {
@@ -73,9 +74,7 @@ contacts while your mail is elsewhere, add it to `config.json`:
 }
 ```
 
-iCloud needs an app-specific password here, as for mail. Gmail's CardDAV
-needs a Google sign-in that riposte can't do yet. `"carddav": false` turns
-address book suggestions off.
+`"carddav": false` turns address book suggestions off.
 
 `Ctrl+N`/`Ctrl+P` (or the arrows) choose, `Tab` or
 `Enter` takes one, and `Esc` hides them. In a reply, the quoted
