@@ -23,7 +23,6 @@ const USAGE = `Usage:
   riposte --demo          Open a sample mailbox
 
 Options:
-  --remote          Load remote images and styles
   --demo            Write a sample mailbox to a temporary folder and open it
   -h, --help        Show this help
 
@@ -35,7 +34,6 @@ async function main(argv: string[]): Promise<number> {
 		args: argv,
 		allowPositionals: true,
 		options: {
-			remote: {type: "boolean"},
 			demo: {type: "boolean"},
 			help: {type: "boolean", short: "h"},
 		},
@@ -48,10 +46,6 @@ async function main(argv: string[]): Promise<number> {
 
 	logStrayErrors(errorLogPath(process.env));
 	const config = await loadConfig();
-	if (values.remote) {
-		config.remote = true;
-	}
-
 	const setup = positionals[0] === "setup" && !existsSync("setup");
 	const nothingToOpen =
 		!positionals[0] &&

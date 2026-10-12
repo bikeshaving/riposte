@@ -2,10 +2,13 @@ import type {TermDOM} from "@b9g/termdom";
 
 import type {InlinePart} from "./message.ts";
 
-export function mailPolicy(remote = false): string {
-	return remote
-		? "default-src 'none'; img-src cid: data: http: https:"
-		: "default-src 'none'; img-src cid: data:";
+export const MAIL_POLICY =
+	"default-src 'none'; img-src cid: data: http: https:";
+
+export interface MailLoads {
+	parts: InlinePart[];
+	remote: boolean;
+	onblocked?(url: string): unknown;
 }
 
 export function findPart(
@@ -25,18 +28,22 @@ export function findPart(
 		parts.find((part) => part.contentId.toLowerCase() === id.toLowerCase());
 }
 
-export function serveInline(term: TermDOM, parts: () => InlinePart[]): void {
+export function serveMail(term: TermDOM, current: () => MailLoads): void {
 	term.addEventListener("fetch", (event) => {
 		const {url} = event.request;
-		if (!/^cid:/i.test(url)) {
-			return;
+		const loads = current();
+		if (/^cid:/i.test(url)) {
+			const part = findPart(loads.parts, url);
+			event.respondWith(
+				part
+					? new Response(part.content, {
+						headers: {"content-type": part.mimeType},
+					})
+					: Response.error(),
+			);
+		} else if (!loads.remote) {
+			loads.onblocked?.(url);
+			event.respondWith(Response.error());
 		}
-
-		const part = findPart(parts(), url);
-		event.respondWith(
-			part
-				? new Response(part.content, {headers: {"content-type": part.mimeType}})
-				: Response.error(),
-		);
 	});
 }

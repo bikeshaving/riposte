@@ -16,6 +16,7 @@ export interface Config {
 	bindings: {mailbox: Bindings; message: Bindings; folders?: Bindings};
 	plain?: boolean;
 	senders?: Record<string, "plain" | "html">;
+	images?: string[];
 	carddav?: CardDAVConfig | false | null;
 	statePath?: string | null;
 }
@@ -23,6 +24,7 @@ export interface Config {
 export interface State {
 	plain?: boolean;
 	senders?: Record<string, "plain" | "html">;
+	images?: string[];
 }
 
 export function statePath(env: Record<string, string | undefined>): string {
@@ -47,9 +49,13 @@ export async function readState(path: string): Promise<State> {
 
 async function stateSettings(
 	path: string,
-): Promise<Pick<Config, "plain" | "senders">> {
+): Promise<Pick<Config, "plain" | "senders" | "images">> {
 	const state = await readState(path);
-	return {plain: state.plain ?? false, senders: state.senders ?? {}};
+	return {
+		plain: state.plain ?? false,
+		senders: state.senders ?? {},
+		images: state.images ?? [],
+	};
 }
 
 export async function saveState(path: string, state: State): Promise<void> {

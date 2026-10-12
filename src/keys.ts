@@ -139,6 +139,7 @@ export const PAGER_BINDINGS: Bindings = {
 	"/": "find",
 	t: "toggle-plain",
 	A: "attachments",
+	i: "images",
 	gh: "raw-headers",
 	gr: "raw-route",
 	gm: "raw-mime",

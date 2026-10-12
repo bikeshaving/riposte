@@ -767,9 +767,7 @@ export function *Pager(
 						blocked > 0 &&
 						(
 							<span class="notice">
-								{blocked} remote {blocked === 1
-									? "resource"
-									: "resources"} blocked
+								{`${blocked} ${blocked === 1 ? "image" : "images"} blocked · i shows them`}
 							</span>
 						)}
 					<span class="spacer" />

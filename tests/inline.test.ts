@@ -1,11 +1,12 @@
+import {createServer} from "node:http";
 import {deflateSync} from "node:zlib";
 
 import {expect, test} from "@b9g/libuild/test";
 
-import {findPart, mailPolicy} from "../src/inline.ts";
+import {findPart, MAIL_POLICY} from "../src/inline.ts";
 import {readMessage} from "../src/message.ts";
 import {openPager} from "../src/view.tsx";
-import {CELL, FakeTerminal, frame} from "./terminal.ts";
+import {CELL, FakeTerminal, type} from "./terminal.ts";
 
 function crc32(bytes: Uint8Array): number {
 	let crc = ~0;
@@ -81,12 +82,37 @@ test("inline parts are kept by Content-ID", async () => {
 	expect(findPart(message.inline!, "cid:other@example")).toBe(undefined);
 });
 
-test("the mail policy allows remote images only when asked", () => {
-	expect(mailPolicy()).toBe("default-src 'none'; img-src cid: data:");
-	expect(mailPolicy(true)).toContain("https:");
+test("the mail policy allows only images", () => {
+	expect(MAIL_POLICY).toBe(
+		"default-src 'none'; img-src cid: data: http: https:",
+	);
 });
 
+async function imageServer(): Promise<{
+	url: string;
+	hits: number;
+	close(): Promise<void>;
+}> {
+	const png = redPNG(4, 4);
+	const state = {hits: 0};
+	const server = createServer((_, response) => {
+		state.hits++;
+		response.writeHead(200, {"content-type": "image/png"});
+		response.end(png);
+	});
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	const {port} = server.address() as {port: number};
+	return {
+		url: `http://127.0.0.1:${port}`,
+		get hits() {
+			return state.hits;
+		},
+		close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+	};
+}
+
 test("a cid: image draws and a remote one is blocked", async () => {
+	const server = await imageServer();
 	const message = await readMessage(
 		relatedEmail('<p>Hi</p><img src="cid:logo.png@Mail.Example" alt="logo">'),
 	);
@@ -127,15 +153,45 @@ test("a cid: image draws and a remote one is blocked", async () => {
 		});
 		expect(image.naturalWidth).toBeGreaterThan(0);
 
-		const violation = new Promise<string>((resolve) => {
-			image.addEventListener("securitypolicyviolation", (event: any) =>
-				resolve(event.blockedURI),
-			);
+		const failed = new Promise<void>((resolve) => {
+			image.addEventListener("error", () => resolve());
 		});
-		image.src = "https://example.com/pixel.png";
-		await frame(session.term);
-		expect(await violation).toContain("example.com");
+		image.src = `${server.url}/pixel.png`;
+		await failed;
+		expect(server.hits).toBe(0);
 	} finally {
 		await session.term.dispose();
+		await server.close();
+	}
+});
+
+test("remote images stay off until i, without a request before", async () => {
+	const server = await imageServer();
+	const message = await readMessage(
+		relatedEmail(`<p>Hi</p><img src="${server.url}/photo.png" alt="photo">`),
+	);
+	const terminal = new FakeTerminal({cols: 40, rows: 12});
+	const session = await openPager(message, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const status = () => document.querySelector(".status").textContent;
+	const until = async (check: () => boolean) => {
+		for (let i = 0; i < 150 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		expect(check()).toBe(true);
+	};
+	try {
+		await until(() => status().includes("1 image blocked · i shows them"));
+		expect(server.hits).toBe(0);
+		await type(terminal, session.term, "i");
+		await until(() => server.hits === 1);
+		await until(() => !status().includes("blocked"));
+	} finally {
+		await session.term.dispose();
+		await server.close();
 	}
 });

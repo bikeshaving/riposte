@@ -5,6 +5,7 @@ import {readAddressBook} from "./addressbook.ts";
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import {type Config, saveState} from "./config.ts";
 import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
+import type {MailLoads} from "./inline.ts";
 import {
 	FOLDER_BINDINGS,
 	isTyping,
@@ -13,12 +14,7 @@ import {
 	MAILBOX_BINDINGS,
 } from "./keys.ts";
 import type {MailtoFields} from "./links.ts";
-import {
-	type InlinePart,
-	type Message,
-	readMessage,
-	textToHTML,
-} from "./message.ts";
+import {type Message, readMessage, textToHTML} from "./message.ts";
 import {
 	addressOf,
 	buildMessage,
@@ -159,6 +155,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Tab  next link   Enter  open it",
 		"/  find   n N  next, previous match   Esc  stop finding",
 		"t  switch between HTML and plain text for this sender (remembered)",
+		"i  show or hide images for this sender (remembered)",
 		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
 		"gh  headers   gr  delivery route   gm  parts   gs  source",
 		"r  reply   a  reply all   f  forward",
@@ -180,7 +177,6 @@ interface Opened {
 	message: Message;
 	mail: Document;
 	plainMail: Document | null;
-	blocked: number;
 }
 
 export interface AppProps {
@@ -188,7 +184,7 @@ export interface AppProps {
 	config: Config;
 	window: ParserWindow & Window;
 	document: Document;
-	oninline?(parts: InlinePart[]): unknown;
+	onshown?(loads: MailLoads): unknown;
 	onquit(): unknown;
 }
 
@@ -360,10 +356,31 @@ export function *App(
 
 	let plain = config.plain ?? false;
 	let senders = {...config.senders};
+	let images = new Set(config.images ?? []);
 	const remember = () => {
 		if (config.statePath) {
-			void saveState(config.statePath, {plain, senders}).catch(fail);
+			void saveState(config.statePath, {plain, senders, images: [...images]})
+				.catch(fail);
 		}
+	};
+	const imagesFor = (message: Message) =>
+		config.remote || images.has(addressOf(message.from));
+	let blocked = new Set<string>();
+	let blockedTimer: ReturnType<typeof setTimeout> | undefined;
+	const showLoads = (message: Message) => {
+		const seen = new Set<string>();
+		blocked = seen;
+		props.onshown?.({
+			parts: message.inline ?? [],
+			remote: imagesFor(message),
+			onblocked: (url: string) => {
+				if (!seen.has(url)) {
+					seen.add(url);
+					clearTimeout(blockedTimer);
+					blockedTimer = setTimeout(() => refresh(), 50);
+				}
+			},
+		});
 	};
 	const togglePlain = () => {
 		refresh(() => plain = !plain);
@@ -599,12 +616,10 @@ export function *App(
 			}).catch(fail);
 		}
 
-		props.oninline?.(message.inline ?? []);
-		const {document: mail, blocked} = prepare(window, message.html, {
-			remote: config.remote,
-		});
+		showLoads(message);
+		const {document: mail} = prepare(window, message.html, {remote: true});
 		const plainMail = preparePlain(window, message);
-		return {id, summary, message, mail, plainMail, blocked: blocked.length};
+		return {id, summary, message, mail, plainMail};
 	};
 
 	let contacts = null as Contact[] | null;
@@ -661,6 +676,36 @@ export function *App(
 				notice = "";
 			});
 		}
+	};
+
+	const toggleImages = () => {
+		if (!opened) {
+			return;
+		}
+
+		const {message} = opened;
+		const address = addressOf(message.from);
+		if (config.remote) {
+			say("Images are on for all mail in config.json.");
+			return;
+		}
+
+		images = new Set(images);
+		if (images.has(address)) {
+			images.delete(address);
+		} else {
+			images.add(address);
+		}
+
+		remember();
+		showLoads(message);
+		const {document: mail} = prepare(window, message.html, {remote: true});
+		refresh(() => opened = {...opened!, mail});
+		say(
+			images.has(address)
+				? `Images on for mail from ${address}.`
+				: `Images off for mail from ${address}.`,
+		);
 	};
 
 	const draftReplyingTo = async (messageId: string) => {
@@ -1393,6 +1438,8 @@ export function *App(
 			void act(name).catch(fail);
 		} else if (name === "move") {
 			refresh(() => prompt = {kind: "move", value: ""});
+		} else if (name === "images") {
+			toggleImages();
 		} else if (name === "help") {
 			refresh(() => help = true);
 		} else if (name === "next-message" || name === "previous-message") {
@@ -1416,6 +1463,7 @@ export function *App(
 	document.addEventListener("keydown", onkeydown);
 	window.addEventListener("resize", onresize);
 	this.cleanup(() => {
+		clearTimeout(blockedTimer);
 		clearTimeout(prefetchTimer);
 		clearTimeout(openTimer);
 		clearTimeout(browseTimer);
@@ -1618,7 +1666,7 @@ export function *App(
 								plain={plainFor(opened.message)}
 								trusted={trustedServers(config.imap?.host)}
 								ontoggleplain={() => toggleSender(opened!.message)}
-								blocked={opened.blocked}
+								blocked={blocked.size}
 								bindings={config.bindings.message}
 								keys={document}
 								onquit={back}

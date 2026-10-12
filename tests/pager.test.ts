@@ -136,8 +136,12 @@ test("blocked remote images are reported", async () => {
 	await withPager(
 		'<img src="https://t.example/p.gif"><p>hi</p>',
 		async ({document}) => {
-			expect(document.querySelector(".notice").textContent).toContain(
-				"1 remote resource blocked",
+			for (let i = 0; i < 150 && !document.querySelector(".notice"); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(document.querySelector(".notice").textContent).toBe(
+				"1 image blocked · i shows them",
 			);
 		},
 	);

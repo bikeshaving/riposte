@@ -5,7 +5,7 @@ import {
 	type TerminalTransport,
 } from "@b9g/termdom";
 
-import {mailPolicy, serveInline} from "./inline.ts";
+import {MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
 import type {Bindings} from "./keys.ts";
 import type {Message} from "./message.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
@@ -31,15 +31,23 @@ export async function openPager(
 	const term = new TermDOM({
 		transport: options.transport,
 		cellSize: options.cellSize ?? "auto",
-		csp: mailPolicy(options.remote),
+		csp: MAIL_POLICY,
 	});
-	serveInline(term, () => message.inline ?? []);
+	const blocked = new Set<string>();
+	let show = () => {};
+	const shown: MailLoads = {
+		parts: message.inline ?? [],
+		remote: !!options.remote,
+		onblocked: (url: string) => {
+			blocked.add(url);
+			show();
+		},
+	};
+	serveMail(term, () => shown);
 	const {document, window} = term;
-	const {document: mail, blocked} = prepare(
-		window as unknown as ParserWindow,
-		message.html,
-		{remote: options.remote},
-	);
+	let mail = prepare(window as unknown as ParserWindow, message.html, {
+		remote: true,
+	}).document;
 	const plainMail = preparePlain(window as unknown as ParserWindow, message);
 
 	const style = document.createElement("style");
@@ -61,22 +69,34 @@ export async function openPager(
 		resolveClosed();
 	};
 
-	const attached = term.attach();
-	renderer.render(
+	const toggleImages = () => {
+		shown.remote = !shown.remote;
+		blocked.clear();
+		mail = prepare(window as unknown as ParserWindow, message.html, {
+			remote: true,
+		}).document;
+		show();
+	};
+
+	show = () => renderer.render(
 		(
 			<Pager
 				message={message}
 				mail={mail}
 				plainMail={plainMail}
-				blocked={blocked.length}
+				blocked={blocked.size}
 				bindings={options.bindings}
 				keys={document}
 				onquit={onquit}
+				oncommand={(name: string) => name === "images" && toggleImages()}
 				onopen={options.onopen}
 			/>
 		),
 		app,
 	);
+
+	const attached = term.attach();
+	show();
 	const fullscreen = app.requestFullscreen();
 	await attached;
 	await fullscreen;
