@@ -103,6 +103,18 @@ and when it was last saved. The body is Markdown;
 it goes out as `multipart/alternative`, with the Markdown as the plain-text
 part and its rendering as the HTML part.
 
+## Installing
+
+```sh
+brew install bikeshaving/tap/riposte
+# or
+npm install -g @b9g/riposte
+```
+
+riposte is a single program for macOS and Linux, on Apple silicon, Intel
+and ARM, and needs nothing else installed. The npm package picks the right
+build for your machine.
+
 ## Getting started
 
 Run `riposte`. If no account is set up, it walks you through adding one:
@@ -175,11 +187,17 @@ from the client's own interface.
 npm install
 npm start -- --demo # run from source (needs Bun, for JSX)
 npm test            # on Bun
-npm run test:node   # on Node, before publishing to npm
+npm run compile     # a riposte binary for this machine in dist/
+bun scripts/compile.ts all            # binaries for every platform
+bun scripts/release.ts 0.1.0          # archives, Homebrew formula, npm packages
 npm run typecheck
 npm run lint -- --fix
 bun bin/riposte.ts fixtures/munroe-responsive.html
 ```
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`: it tests, builds
+everything, makes the GitHub release, publishes to npm (with an `NPM_TOKEN`
+secret) and updates the Homebrew tap (with a `TAP_TOKEN` secret).
 
 The plan, and the reasons behind it, is in [`docs/plan.md`](./docs/plan.md).
 Engine problems found along the way are written up in

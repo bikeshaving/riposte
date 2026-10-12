@@ -86,6 +86,11 @@ One account, done well.
 - The same binaries go to GitHub Releases and a formula in the bikeshaving
   Homebrew tap.
 - Tests run on Bun only.
+- Built: `scripts/compile.ts` (binaries), `scripts/package.ts` (npm
+  packages), `scripts/release.ts` (archives, checksums, formula) and a
+  release workflow on `v*` tags. Not done yet: notarizing the macOS
+  binaries (needs an Apple Developer ID), so a binary downloaded in a
+  browser is stopped by Gatekeeper; Homebrew and npm installs are not.
 
 ### The editor
 
