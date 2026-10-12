@@ -350,6 +350,26 @@ test("Esc on an untouched reply just closes it", async () => {
 	expect(notice()).not.toBe("Saved to Drafts.");
 });
 
+test("replying to a message with a draft reply opens that draft", async () => {
+	await press("\x1b[H");
+	for (let i = 0;
+		i < 20 && selected() !== "Notes on the Analytical Engine";
+		i++) {
+		await press("j");
+	}
+
+	expect(selected()).toBe("Notes on the Analytical Engine");
+	await press("r");
+	await until(() => document.querySelector(".compose"));
+	await until(() => notice().startsWith("You already have a draft reply"));
+	expect(document.querySelector(".text").textContent).toContain(
+		"**Bold** idea",
+	);
+	await press("\x1b");
+	await until(() => !document.querySelector(".compose"));
+	expect(notice()).not.toBe("Saved to Drafts.");
+});
+
 test("a draft reopens in the composer and saving it keeps one copy", async () => {
 	await press("gd");
 	await until(() =>

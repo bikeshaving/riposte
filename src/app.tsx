@@ -672,19 +672,42 @@ export function *App(
 		}
 	};
 
+	const draftReplyingTo = async (messageId: string) => {
+		const key = messageKey(messageId);
+		const where = folders.find((each) => each.role === "drafts");
+		if (!key || !where) {
+			return null;
+		}
+
+		const found = (await store.list(where, {limit: PAGE}).catch(() => []))
+			.filter((each) => messageKey(each.inReplyTo) === key)
+			.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
+		return found[0] ?? null;
+	};
+
 	const reply = async (kind: "reply" | "reply-all" | "forward" = "reply") => {
-		const source = view === "message" ? opened : await readSelected();
-		if (!source) {
+		const original = view === "message" ? opened : await readSelected();
+		if (!original) {
 			return;
 		}
 
-		const original = originalMarkdown(window, source.message);
+		const existing = kind === "forward"
+			? null
+			: await draftReplyingTo(original.message.messageId);
+		if (existing) {
+			const message = await readMessage(await source(existing.id));
+			compose(draftFrom(message, existing.id));
+			say("You already have a draft reply to this; here it is.");
+			return;
+		}
+
+		const quoted = originalMarkdown(window, original.message);
 		compose(
 			kind === "forward"
-				? forwardDraft(source.message, original)
+				? forwardDraft(original.message, quoted)
 				: kind === "reply-all"
-				? replyAllDraft(source.message, config.from, original)
-				: replyDraft(source.message, original),
+				? replyAllDraft(original.message, config.from, quoted)
+				: replyDraft(original.message, quoted),
 		);
 	};
 
