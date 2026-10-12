@@ -319,6 +319,15 @@ test("Esc on an empty draft just closes it", async () => {
 	expect(notice()).not.toBe("Saved to Drafts.");
 });
 
+test("Esc on an untouched reply just closes it", async () => {
+	await press("r");
+	await until(() => document.querySelector(".compose"));
+	await press("\x1b");
+	await until(() => !document.querySelector(".compose"));
+	expect(notice()).not.toBe("Saving the draft…");
+	expect(notice()).not.toBe("Saved to Drafts.");
+});
+
 test("a draft reopens in the composer and saving it keeps one copy", async () => {
 	await press("gd");
 	await until(() =>
@@ -334,6 +343,11 @@ test("a draft reopens in the composer and saving it keeps one copy", async () =>
 	);
 	await press("\x1b");
 	await until(() => !document.querySelector(".compose"));
+	expect(notice()).not.toBe("Saving the draft…");
+	await press("\r");
+	await until(() => document.querySelector(".compose"));
+	await press(" ok");
+	await press("\x1b");
 	await until(() => notice() === "Saved to Drafts.");
 	await until(() => rows().length === 1);
 });

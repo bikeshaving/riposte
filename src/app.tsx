@@ -180,6 +180,15 @@ export interface AppProps {
 
 const CHUNK = 64;
 
+function fingerprint(draft: Draft): string {
+	return JSON.stringify([
+		draft.to.trim(),
+		draft.cc.trim(),
+		draft.subject.trim(),
+		draft.body.trim(),
+	]);
+}
+
 export function *App(
 	this: Context<AppProps>,
 	props: AppProps,
@@ -219,6 +228,7 @@ export function *App(
 	let view = "list" as View;
 	let opened = null as Opened | null;
 	let draft = null as Draft | null;
+	let pristine = "";
 	let loading = true;
 	let focus = "list" as "folders" | "list";
 	let cursor = 0;
@@ -515,6 +525,7 @@ export function *App(
 		gatherContacts();
 		refresh(() => {
 			draft = next;
+			pristine = fingerprint(next);
 			view = "compose";
 			notice = "";
 		});
@@ -824,6 +835,10 @@ export function *App(
 			saved.saved =
 				await store.save("drafts", outgoing.raw, outgoing.messageId) ?? "";
 			saved.savedAt = new Date();
+			if (draft === saved) {
+				pristine = fingerprint(saved);
+			}
+
 			if (previous) {
 				await store.discard(previous).catch(() => undefined);
 			}
@@ -841,14 +856,13 @@ export function *App(
 		});
 	};
 
-	const draftIsEmpty = () =>
-		!draft || (!draft.to && !draft.subject && !draft.body.trim());
+	const draftIsUnchanged = () => !draft || fingerprint(draft) === pristine;
 
 	const commands: Record<string, (arg: string, bang: boolean) => unknown> = {
 		q: (_, bang) => {
 			if (view === "list") {
 				props.onquit();
-			} else if (view === "compose" && !bang && !draftIsEmpty()) {
+			} else if (view === "compose" && !bang && !draftIsUnchanged()) {
 				say("E37: No write since last change (add ! to discard)");
 			} else {
 				back();
@@ -1457,7 +1471,8 @@ export function *App(
 								keys={document}
 								contacts={contacts}
 								onsend={() => send().catch(fail)}
-								onclose={() => draftIsEmpty() ? back() : save(true).catch(fail)}
+								onclose={() =>
+									draftIsUnchanged() ? back() : save(true).catch(fail)}
 							/>
 						)}
 					</div>
