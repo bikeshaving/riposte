@@ -54,9 +54,10 @@ are marked as downloaded, so macOS checks them as it does browser downloads,
 and riposte won't open programs or scripts, only save them. Images that are
 part of the email's design aren't listed.
 
-`t` switches between HTML and plain text, here or in the list. riposte
-remembers the choice for every email, including next time; the title bar says
-"plain text" while it's on. `/` finds text in the message; while a search is showing, `n`/`N` go to the
+`t` switches between HTML and plain text. In the list it sets the choice for
+all mail; in a message it sets it for mail from that sender, which then
+opens that way. riposte remembers both, and the title bar says "plain text"
+while it's on. Mail with no plain text version gets one made from its HTML. `/` finds text in the message; while a search is showing, `n`/`N` go to the
 next or previous match and `Esc` ends the search.
 
 Writing: the editor takes the full width. The recipients and subject sit on

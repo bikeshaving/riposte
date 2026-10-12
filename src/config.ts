@@ -15,12 +15,14 @@ export interface Config {
 	imap: IMAPConfig | null;
 	bindings: {mailbox: Bindings; message: Bindings; folders?: Bindings};
 	plain?: boolean;
+	senders?: Record<string, "plain" | "html">;
 	carddav?: CardDAVConfig | false | null;
 	statePath?: string | null;
 }
 
 export interface State {
 	plain?: boolean;
+	senders?: Record<string, "plain" | "html">;
 }
 
 export function statePath(env: Record<string, string | undefined>): string {
@@ -41,6 +43,13 @@ export async function readState(path: string): Promise<State> {
 
 		throw error;
 	}
+}
+
+async function stateSettings(
+	path: string,
+): Promise<Pick<Config, "plain" | "senders">> {
+	const state = await readState(path);
+	return {plain: state.plain ?? false, senders: state.senders ?? {}};
 }
 
 export async function saveState(path: string, state: State): Promise<void> {
@@ -77,7 +86,7 @@ export async function loadConfig(
 			folders: file.bindings?.folders ?? {},
 		},
 		carddav: file.carddav ?? null,
-		plain: (await readState(statePath(env))).plain ?? false,
+		...await stateSettings(statePath(env)),
 		statePath: statePath(env),
 	};
 }

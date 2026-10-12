@@ -154,7 +154,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
 		"Tab  next link   Enter  open it",
 		"/  find   n N  next, previous match   Esc  stop finding",
-		"t  switch between HTML and plain text (remembered)",
+		"t  switch between HTML and plain text for this sender (remembered)",
 		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   #  delete   !  spam   v  move to   U  mark unread",
@@ -363,11 +363,32 @@ export function *App(
 		say(error instanceof Error ? error.message : String(error));
 
 	let plain = config.plain ?? false;
+	let senders = {...config.senders};
+	const remember = () => {
+		if (config.statePath) {
+			void saveState(config.statePath, {plain, senders}).catch(fail);
+		}
+	};
 	const togglePlain = () => {
 		refresh(() => plain = !plain);
-		if (config.statePath) {
-			void saveState(config.statePath, {plain}).catch(fail);
-		}
+		remember();
+	};
+	const plainFor = (message: Message) => {
+		const chosen = senders[addressOf(message.from)];
+		return chosen ? chosen === "plain" : plain;
+	};
+	const toggleSender = (message: Message) => {
+		const address = addressOf(message.from);
+		const next = !plainFor(message);
+		refresh(() => {
+			senders = {...senders};
+			if (next === plain) {
+				delete senders[address];
+			} else {
+				senders[address] = next ? "plain" : "html";
+			}
+		});
+		remember();
 	};
 
 	let unwatch = null as (() => void) | null;
@@ -1477,7 +1498,10 @@ export function *App(
 							? search ? "Searching" : `Loading ${here()?.name ?? "mail"}`
 							: [...busy.values()].at(-1) ?? ""}
 					/>
-					{plain && <span class="mode">plain text</span>}
+					{(view === "message" && opened ? plainFor(opened.message) : plain) &&
+						(
+							<span class="mode">plain text</span>
+						)}
 					<span class="count">
 						{view === "compose" && draft
 							? draft.savedAt
@@ -1582,8 +1606,8 @@ export function *App(
 								message={opened.message}
 								mail={opened.mail}
 								plainMail={opened.plainMail}
-								plain={plain}
-								ontoggleplain={togglePlain}
+								plain={plainFor(opened.message)}
+								ontoggleplain={() => toggleSender(opened!.message)}
 								blocked={opened.blocked}
 								bindings={config.bindings.message}
 								keys={document}
