@@ -30,14 +30,7 @@ const store: Store = {
 	close: async () => undefined,
 };
 
-const config: Config = {
-	from: "you@example.com",
-	maildir: "",
-	remote: false,
-	smtp: null,
-	imap: null,
-	bindings: {mailbox: {}, message: {}},
-};
+const config: Config = {from: "you@example.com", smtp: null, imap: null};
 
 test("the list scrolls to keep the selection in view", async () => {
 	const terminal = new FakeTerminal({cols: 60, rows: 10});

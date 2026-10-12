@@ -16,14 +16,7 @@ test(
 		const root = await mkdtemp(join(tmpdir(), "riposte-compose-"));
 		const store = new LocalStore(root);
 		await writeDemo(store);
-		const config: Config = {
-			from: "you@example.com",
-			maildir: root,
-			remote: false,
-			smtp: null,
-			imap: null,
-			bindings: {mailbox: {}, message: {}},
-		};
+		const config: Config = {from: "you@example.com", smtp: null, imap: null};
 		const terminal = new FakeTerminal({cols: 100, rows: 20});
 		const session = await openApp(store, config, {
 			transport: terminal.transport,

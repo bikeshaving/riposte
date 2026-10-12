@@ -2,25 +2,26 @@ import {mkdir, readFile, writeFile} from "node:fs/promises";
 import {homedir, hostname, userInfo} from "node:os";
 import {dirname, join} from "node:path";
 
-import type {CardDAVConfig} from "./addressbook.ts";
 import type {IMAPConfig} from "./imap.ts";
-import type {Bindings} from "./keys.ts";
 import type {SMTPConfig} from "./smtp.ts";
 
 export interface Config {
 	from: string;
-	maildir: string;
-	remote: boolean;
 	smtp: SMTPConfig | null;
 	imap: IMAPConfig | null;
-	bindings: {mailbox: Bindings; message: Bindings; folders?: Bindings};
 	plain?: boolean;
 	senders?: Record<string, "plain" | "html">;
-	carddav?: CardDAVConfig | false | null;
 	statePath?: string | null;
 }
 
+export interface AccountConfig {
+	from: string;
+	imap: IMAPConfig;
+	smtp: SMTPConfig;
+}
+
 export interface State {
+	account?: AccountConfig;
 	plain?: boolean;
 	senders?: Record<string, "plain" | "html">;
 }
@@ -30,9 +31,16 @@ export function statePath(env: Record<string, string | undefined>): string {
 	return join(base, "riposte", "state.json");
 }
 
-export async function readState(path: string): Promise<State> {
+export function legacyConfigPath(
+	env: Record<string, string | undefined>,
+): string {
+	const base = env.XDG_CONFIG_HOME || join(homedir(), ".config");
+	return join(base, "riposte", "config.json");
+}
+
+async function readJSON(path: string): Promise<Record<string, unknown>> {
 	try {
-		return JSON.parse(await readFile(path, "utf8")) as State;
+		return JSON.parse(await readFile(path, "utf8"));
 	} catch (error) {
 		if (
 			error instanceof SyntaxError ||
@@ -45,77 +53,54 @@ export async function readState(path: string): Promise<State> {
 	}
 }
 
-async function stateSettings(
-	path: string,
-): Promise<Pick<Config, "plain" | "senders">> {
-	const state = await readState(path);
-	return {plain: state.plain ?? false, senders: state.senders ?? {}};
+export async function readState(path: string): Promise<State> {
+	return await readJSON(path) as State;
 }
 
 export async function saveState(path: string, state: State): Promise<void> {
+	const current = await readState(path);
 	await mkdir(dirname(path), {recursive: true});
-	await writeFile(path, JSON.stringify(state, null, "\t") + "\n");
+	await writeFile(
+		path,
+		JSON.stringify({...current, ...state}, null, "\t") + "\n",
+		{mode: 0o600},
+	);
 }
 
-export function configPath(env: Record<string, string | undefined>): string {
-	const base = env.XDG_CONFIG_HOME || join(homedir(), ".config");
-	return join(base, "riposte", "config.json");
+function accountFrom(file: Record<string, unknown>): AccountConfig | null {
+	const {from, imap, smtp} = file as Partial<AccountConfig>;
+	return typeof from === "string" && imap && smtp ? {from, imap, smtp} : null;
 }
 
 export async function loadConfig(
 	env: Record<string, string | undefined> = process.env,
 ): Promise<Config> {
-	let file: Partial<Config> = {};
-	try {
-		file = JSON.parse(await readFile(configPath(env), "utf8"));
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-			throw error;
+	const path = statePath(env);
+	let state = await readState(path);
+	if (!state.account) {
+		const legacy = accountFrom(await readJSON(legacyConfigPath(env)));
+		if (legacy) {
+			await saveState(path, {account: legacy});
+			state = {...state, account: legacy};
 		}
 	}
 
+	const {account} = state;
 	return {
-		from: file.from ?? `${userInfo().username}@${hostname()}`,
-		maildir: (file.maildir ?? "~/Mail").replace(/^~(?=$|[\\/])/, homedir()),
-		remote: file.remote ?? false,
-		smtp: file.smtp ?? null,
-		imap: file.imap ?? null,
-		bindings: {
-			mailbox: file.bindings?.mailbox ?? {},
-			message: file.bindings?.message ?? {},
-			folders: file.bindings?.folders ?? {},
-		},
-		carddav: file.carddav ?? null,
-		...await stateSettings(statePath(env)),
-		statePath: statePath(env),
+		from: account ? account.from : `${userInfo().username}@${hostname()}`,
+		imap: account ? account.imap : null,
+		smtp: account ? account.smtp : null,
+		plain: state.plain ?? false,
+		senders: state.senders ?? {},
+		statePath: path,
 	};
-}
-
-export interface AccountConfig {
-	from: string;
-	imap: IMAPConfig;
-	smtp: SMTPConfig;
 }
 
 export async function saveAccount(
 	account: AccountConfig,
 	env: Record<string, string | undefined> = process.env,
 ): Promise<string> {
-	const path = configPath(env);
-	let file: Record<string, unknown> = {};
-	try {
-		file = JSON.parse(await readFile(path, "utf8"));
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-			throw error;
-		}
-	}
-
-	await mkdir(dirname(path), {recursive: true});
-	await writeFile(
-		path,
-		JSON.stringify({...file, ...account}, null, "\t") + "\n",
-		{mode: 0o600},
-	);
+	const path = statePath(env);
+	await saveState(path, {account});
 	return path;
 }

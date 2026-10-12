@@ -33,14 +33,7 @@ const store: Store = {
 	close: async () => undefined,
 };
 
-const config: Config = {
-	from: "you@example.com",
-	maildir: "",
-	remote: false,
-	smtp: null,
-	imap: null,
-	bindings: {mailbox: {}, message: {}},
-};
+const config: Config = {from: "you@example.com", smtp: null, imap: null};
 
 test("h moves to the folders, j picks one, and l goes back to the list", async () => {
 	const terminal = new FakeTerminal({cols: 60, rows: 8});

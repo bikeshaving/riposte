@@ -11,14 +11,7 @@ import {CELL, FakeTerminal, type} from "./terminal.ts";
 test("the drawn cursor follows typing through Markdown syntax and spaces", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-cursor-"));
 	const terminal = new FakeTerminal({cols: 60, rows: 12});
-	const config = {
-		from: "me@example.com",
-		maildir: root,
-		remote: false,
-		smtp: null,
-		imap: null,
-		bindings: {mailbox: {}, message: {}},
-	};
+	const config = {from: "me@example.com", smtp: null, imap: null};
 	const session = await openApp(new LocalStore(root), config, {
 		transport: terminal.transport,
 		cellSize: CELL,
@@ -48,14 +41,7 @@ test("the drawn cursor follows typing through Markdown syntax and spaces", async
 test("a long unbroken word wraps inside the editor", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-cursor-"));
 	const terminal = new FakeTerminal({cols: 60, rows: 12});
-	const config = {
-		from: "me@example.com",
-		maildir: root,
-		remote: false,
-		smtp: null,
-		imap: null,
-		bindings: {mailbox: {}, message: {}},
-	};
+	const config = {from: "me@example.com", smtp: null, imap: null};
 	const session = await openApp(new LocalStore(root), config, {
 		transport: terminal.transport,
 		cellSize: CELL,
@@ -88,14 +74,7 @@ test("a long unbroken word wraps inside the editor", async () => {
 test("Enter continues a list, Tab and Shift+Tab nest it, and Enter on an empty item ends it", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-cursor-"));
 	const terminal = new FakeTerminal({cols: 60, rows: 12});
-	const config = {
-		from: "me@example.com",
-		maildir: root,
-		remote: false,
-		smtp: null,
-		imap: null,
-		bindings: {mailbox: {}, message: {}},
-	};
+	const config = {from: "me@example.com", smtp: null, imap: null};
 	const session = await openApp(new LocalStore(root), config, {
 		transport: terminal.transport,
 		cellSize: CELL,

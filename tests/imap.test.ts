@@ -273,14 +273,7 @@ test("new mail on the server is noticed", async () => {
 test("the app reads the IMAP inbox and archives with e", async () => {
 	const server = await serve();
 	const terminal = new FakeTerminal({cols: 80, rows: 20});
-	const config: Config = {
-		from: "you@example.com",
-		maildir: "",
-		remote: false,
-		smtp: null,
-		imap: null,
-		bindings: {mailbox: {}, message: {}},
-	};
+	const config: Config = {from: "you@example.com", smtp: null, imap: null};
 	const session = await openApp(storeFor(server.port), config, {
 		transport: terminal.transport,
 		cellSize: CELL,

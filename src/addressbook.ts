@@ -205,15 +205,7 @@ export async function readCardDAV(client: CardDAV): Promise<Entry[]> {
 }
 
 export function contactServer(config: Config): CardDAVConfig | null {
-	const {carddav, imap} = config;
-	if (carddav === false) {
-		return null;
-	}
-
-	if (carddav) {
-		return carddav;
-	}
-
+	const {imap} = config;
 	const url = imap && SERVERS[imap.host.toLowerCase()];
 	if (imap && url) {
 		return {url, user: imap.user, passwordCommand: imap.passwordCommand};
@@ -238,8 +230,10 @@ export function mergeEntries(...lists: Entry[][]): Entry[] {
 	return [...byAddress.values()];
 }
 
-export async function readAddressBook(config: Config): Promise<Entry[]> {
-	const server = contactServer(config);
+export async function readAddressBook(
+	config: Config,
+	server = contactServer(config),
+): Promise<Entry[]> {
 	if (!server) {
 		return [];
 	}

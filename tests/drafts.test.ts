@@ -5,14 +5,7 @@ import {openApp} from "../src/start.tsx";
 import type {Folder, Store} from "../src/store.ts";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
 
-const config: Config = {
-	from: "you@example.com",
-	maildir: "",
-	remote: false,
-	smtp: null,
-	imap: null,
-	bindings: {mailbox: {}, message: {}},
-};
+const config: Config = {from: "you@example.com", smtp: null, imap: null};
 
 interface Slow {
 	store: Store;

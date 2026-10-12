@@ -11,14 +11,7 @@ import {openApp} from "../src/start.tsx";
 import type {AccountSettings} from "../src/verify.ts";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
 
-const config: Config = {
-	from: "",
-	maildir: "",
-	remote: false,
-	smtp: null,
-	imap: null,
-	bindings: {mailbox: {}, message: {}},
-};
+const config: Config = {from: "", smtp: null, imap: null};
 
 test("setting up a Gmail account signs in, stores the secret and opens the inbox", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-onboarding-"));

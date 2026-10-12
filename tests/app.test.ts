@@ -35,11 +35,8 @@ const store = new LocalStore(root);
 await writeDemo(store, Date.parse("2026-09-29T12:00:00Z"));
 const config: Config = {
 	from: "You <you@example.com>",
-	maildir: root,
-	remote: false,
 	smtp: null,
 	imap: null,
-	bindings: {mailbox: {}, message: {}},
 	statePath: join(root, "state", "state.json"),
 };
 const terminal = new FakeTerminal({cols: 100, rows: 30});

@@ -150,18 +150,15 @@ test("CardDAV finds the address books and reads their cards", async () => {
 
 const base: Config = {
 	from: "Ada <ada@icloud.com>",
-	maildir: "",
-	remote: false,
 	smtp: null,
 	imap: {
 		host: "imap.mail.me.com",
 		user: "ada@icloud.com",
 		passwordCommand: "echo secret",
 	},
-	bindings: {mailbox: {}, message: {}},
 };
 
-test("iCloud and Gmail accounts read their own contacts unless turned off", () => {
+test("iCloud and Gmail accounts read their own contacts", () => {
 	expect(contactServer(base)).toEqual({
 		url: "https://contacts.icloud.com",
 		user: "ada@icloud.com",
@@ -173,28 +170,25 @@ test("iCloud and Gmail accounts read their own contacts unless turned off", () =
 	);
 	const other = {...base, imap: {...base.imap!, host: "imap.example.com"}};
 	expect(contactServer(other)).toBe(null);
-	expect(contactServer({...base, carddav: false})).toBe(null);
-	const own = {url: "https://dav.example/", user: "ada", passwordCommand: "x"};
-	expect(contactServer({...other, carddav: own})).toBe(own);
 });
 
-test("a configured CardDAV server is read, and failures give nothing", async () => {
+test("the account's CardDAV server is read, and failures give nothing", async () => {
 	const server = await dav(icloudLike);
-	const config = (url: string) => ({
-		...base,
-		imap: {...base.imap!, host: "imap.gmail.com"},
-		carddav: {url, user: "ada@icloud.com", passwordCommand: "echo secret"},
+	const at = (url: string) => ({
+		url,
+		user: "ada@icloud.com",
+		passwordCommand: "echo secret",
 	});
 	try {
-		expect((await readAddressBook(config(server.base))).length).toBe(2);
-		expect(await readAddressBook({...base, carddav: false})).toEqual([]);
+		expect((await readAddressBook(base, at(server.base))).length).toBe(2);
+		expect(await readAddressBook(base, null)).toEqual([]);
 	} finally {
 		server.close();
 	}
 
 	const denied = await dav(() => 401);
 	try {
-		expect(await readAddressBook(config(denied.base))).toEqual([]);
+		expect(await readAddressBook(base, at(denied.base))).toEqual([]);
 	} finally {
 		denied.close();
 	}

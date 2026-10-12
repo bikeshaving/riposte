@@ -81,19 +81,7 @@ people from your mail as you type: those you've written to first, then
 those who've written to you, newest first; mailing lists and automated
 senders are left out. People in your address book follow, even if you've
 never mailed them. riposte reads it over CardDAV with the same app
-password as your mail: Gmail and iCloud accounts need no setup. To read
-another server, or contacts kept somewhere other than your mail, add it to
-`config.json`:
-
-```json
-"carddav": {
-	"url": "https://contacts.icloud.com",
-	"user": "you@icloud.com",
-	"passwordCommand": "security find-generic-password -s riposte-carddav -w"
-}
-```
-
-`"carddav": false` turns address book suggestions off.
+password as your mail, for Gmail and iCloud accounts.
 
 `Ctrl+N`/`Ctrl+P` (or the arrows) choose, `Tab` or
 `Enter` takes one, and `Esc` hides them. In a reply, the quoted
@@ -121,48 +109,17 @@ Run `riposte`. If no account is set up, it walks you through adding one:
 your address, your name, and an app password (Gmail and iCloud need one,
 not your normal password; riposte shows where to create it and Ctrl-O opens
 the page). It signs in to check, stores the password in your system
-keychain (macOS Keychain, or Secret Service on Linux), saves the settings,
-and opens your inbox. `riposte setup` runs it again.
+keychain (macOS Keychain, or Secret Service on Linux), remembers the
+account, and opens your inbox. `riposte setup` runs it again.
 
 ## Settings
 
-`~/.config/riposte/config.json`:
-
-```json
-{
-  "from": "Ada Lovelace <ada@example.com>",
-  "imap": {
-    "host": "imap.gmail.com",
-    "user": "ada@example.com",
-    "passwordCommand": "security find-generic-password -s riposte -w"
-  },
-  "smtp": {
-    "host": "smtp.gmail.com",
-    "port": 465,
-    "secure": true,
-    "user": "ada@example.com",
-    "passwordCommand": "security find-generic-password -s riposte -w"
-  },
-  "bindings": {"mailbox": {"<C-n>": "down"}, "message": {}}
-}
-```
-
-With `imap` set, `riposte` opens that account; without it, it opens a
-Maildir (`maildir`, default `~/Mail`). IMAP uses port 993 over TLS unless
-you say otherwise.
-
-The password is never stored in the file. `passwordCommand` is run when
-riposte connects, and its output is the password. On macOS you can keep it
-in the Keychain:
-
-```sh
-security add-generic-password -a ada@example.com -s riposte -w
-```
-
-Gmail, iCloud and Yahoo need an app password (with two-step verification
-on), not your normal one. Hosts: Gmail `imap.gmail.com` / `smtp.gmail.com`,
-iCloud `imap.mail.me.com` / `smtp.mail.me.com` (port 587), Fastmail
-`imap.fastmail.com` / `smtp.fastmail.com`.
+There is no settings file to edit. `riposte setup` asks for your account
+and keeps it, with what you choose as you go (plain text or HTML), in
+riposte's own state file; the password stays in your keychain. Gmail,
+iCloud and Yahoo need an app password (with two-step verification on), not
+your normal one. Without an account, `riposte` opens a Maildir at `~/Mail`
+if there is one, or any Maildir you name.
 
 New mail shows up on its own.
 
@@ -179,8 +136,7 @@ Keys: `j`/`k` to scroll, `Space`/`PageUp`/`PageDown`, `Home`/`End`, arrows,
 Mail comes from strangers, so Riposte never runs a message's scripts and
 loads nothing from the web until you ask: the status line counts the
 blocked images, and `i` shows them in that email (`i` again hides them;
-nothing is remembered, so the email opens without them next time). `"remote": true` in `config.json` shows them in
-all mail. Images sent inside the message are always shown. A message's styles are kept inside a shadow root, away
+nothing is remembered, so the email opens without them next time). Images sent inside the message are always shown. A message's styles are kept inside a shadow root, away
 from the client's own interface.
 
 ## Development

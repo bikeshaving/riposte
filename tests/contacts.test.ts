@@ -137,11 +137,8 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 	);
 	const config: Config = {
 		from: "Ada Lovelace <ada@example.com>",
-		maildir: root,
-		remote: false,
 		smtp: null,
 		imap: null,
-		bindings: {mailbox: {}, message: {}},
 		statePath: join(root, "state.json"),
 	};
 	const terminal = new FakeTerminal({cols: 100, rows: 30});

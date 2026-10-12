@@ -231,20 +231,11 @@ export function *App(
 			this.refresh(fn);
 		}
 	};
-	const listReader = new KeyReader({
-		...MAILBOX_BINDINGS,
-		...config.bindings.mailbox,
-	});
-	const folderReader = new KeyReader({
-		...FOLDER_BINDINGS,
-		...config.bindings.folders,
-	});
+	const listReader = new KeyReader(MAILBOX_BINDINGS);
+	const folderReader = new KeyReader(FOLDER_BINDINGS);
 	let reader = listReader;
 	const folderKeys = new Map<string, string>();
-	for (const [key, name] of Object.entries({
-		...FOLDER_BINDINGS,
-		...config.bindings.folders,
-	})) {
+	for (const [key, name] of Object.entries(FOLDER_BINDINGS)) {
 		if (key.length === 1 && name.startsWith("go-") && name !== "go-folder") {
 			folderKeys.set(name.slice(3), key);
 		}
@@ -364,7 +355,7 @@ export function *App(
 	};
 	let blocked = new Set<string>();
 	let blockedTimer: ReturnType<typeof setTimeout> | undefined;
-	const showLoads = (message: Message, remote = config.remote) => {
+	const showLoads = (message: Message, remote = false) => {
 		const seen = new Set<string>();
 		blocked = seen;
 		props.onshown?.({
@@ -677,11 +668,6 @@ export function *App(
 
 	const toggleImages = () => {
 		if (!opened) {
-			return;
-		}
-
-		if (config.remote) {
-			say("Images are on for all mail in config.json.");
 			return;
 		}
 
@@ -1652,7 +1638,6 @@ export function *App(
 								trusted={trustedServers(config.imap?.host)}
 								ontoggleplain={() => toggleSender(opened!.message)}
 								blocked={blocked.size}
-								bindings={config.bindings.message}
 								keys={document}
 								onquit={back}
 								oncommand={onpagercommand}
