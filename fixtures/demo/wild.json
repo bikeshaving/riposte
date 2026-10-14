@@ -16,7 +16,7 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "Cloudflare <noreply@notify.cloudflare.example>",
+		"from": "Loom & Rack <noreply@notify.loomandrack.example>",
 		"subject": "Invoice IN-18150042: £5.00 due October 2, 1843",
 		"hoursAgo": 52,
 		"seen": true,
@@ -48,7 +48,7 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "Mary Somerville <mary@substack.example>",
+		"from": "Mary Somerville <mary@inkwell.example>",
 		"subject": "The Kettle That Would Not Sing",
 		"hoursAgo": 96,
 		"seen": false,
@@ -56,7 +56,7 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "Job Alerts from Google <notify-noreply@google.example>",
+		"from": "Job Alerts from Lookfar <alerts@lookfar.example>",
 		"subject": "Computing engine designer: 1 new job near Marylebone, London",
 		"hoursAgo": 120,
 		"seen": true,
@@ -64,7 +64,7 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "GitHub <noreply@github.example>",
+		"from": "CodeForge <noreply@codeforge.example>",
 		"subject": "@charlesdickens is now sponsoring you for £8.00 / month",
 		"hoursAgo": 30,
 		"seen": false,
@@ -72,7 +72,7 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "npm <support@npmjs.example>",
+		"from": "ParcelHouse <support@parcelhouse.example>",
 		"subject": "Published @ada/engine-notes@0.3.1",
 		"hoursAgo": 72,
 		"seen": true,
@@ -80,7 +80,7 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "Linux Foundation Education <no-reply@linuxfoundation.example>",
+		"from": "Difference Engine Society <rewards@diffenginesociety.example>",
 		"subject": "Congratulations! You've earned 50% off with Cog Rewards",
 		"hoursAgo": 30,
 		"seen": false,
@@ -128,7 +128,7 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "The Quill & Sextant <messenger@messaging.squareup.example>",
+		"from": "The Quill & Sextant <receipts@ledgerline.example>",
 		"subject": "Receipt from The Quill & Sextant #qT19",
 		"hoursAgo": 52,
 		"seen": true,
@@ -136,7 +136,7 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "The Calculating Crow <no-reply@toasttab.example>",
+		"from": "The Calculating Crow <receipts@tabwise.example>",
 		"subject": "Order & Pay Receipt for £17.55 at The Calculating Crow",
 		"hoursAgo": 53,
 		"seen": false,
@@ -144,8 +144,8 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "Apple Store <receipts@apple.example>",
-		"subject": "Your receipt from the Apple Store",
+		"from": "Brass & Sons Instruments <receipts@brassandsons.example>",
+		"subject": "Your receipt from Brass & Sons",
 		"hoursAgo": 120,
 		"seen": true,
 		"fixture": "wild/receipt-brass-sons-instruments.html",
@@ -168,8 +168,8 @@
 		"folder": "inbox"
 	},
 	{
-		"from": "Amazon.com <shipment-tracking@amazon.example>",
-		"subject": "Delivery estimate update for your Amazon order #EE-204-7718302",
+		"from": "Everything Emporium <tracking@emporium.example>",
+		"subject": "Delivery estimate update for your Everything Emporium order #EE-204-7718302",
 		"hoursAgo": 20,
 		"seen": false,
 		"fixture": "wild/receipt-everything-emporium-delivery-update.html",
@@ -288,23 +288,23 @@
 		"folder": "spam"
 	},
 	{
-		"from": "Apple Cash <applecash@insideapple.apple.example>",
-		"subject": "Changes to the Apple Cash Terms and Conditions",
+		"from": "Countess Cash <cash@countess.example>",
+		"subject": "Changes to the Countess Cash Terms and Conditions",
 		"hoursAgo": 30,
 		"seen": false,
 		"fixture": "wild/countess-cash-terms-update.html",
 		"folder": "inbox"
 	},
 	{
-		"from": "iCloud <noreply@email.apple.example>",
-		"subject": "Hide My Email was used with punchcardpuzzles.example",
+		"from": "CloudVault <noreply@cloudvault.example>",
+		"subject": "Veiled Address was used with punchcardpuzzles.example",
 		"hoursAgo": 6,
 		"seen": false,
 		"fixture": "wild/cloudvault-veiled-address-used.html",
 		"folder": "inbox"
 	},
 	{
-		"from": "Job Alerts from Google <notify-noreply@google.example>",
+		"from": "Job Alerts from Lookfar <alerts@lookfar.example>",
 		"subject": "10 new jobs for \"scientific translator\"",
 		"hoursAgo": 2,
 		"seen": false,

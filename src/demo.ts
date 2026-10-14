@@ -24,7 +24,6 @@ const ADA_SETS = [
 	"engine.json",
 	"threads.json",
 	"wild.json",
-	"international.json",
 ];
 
 const MESSAGES: DemoMessage[] = [
@@ -188,6 +187,7 @@ async function adaMessages(): Promise<DemoMessage[]> {
 			JSON.parse(await readFixtureText(`demo/${name}`)) as DemoMessage[],
 		),
 	);
-	const classics = MESSAGES.filter((message) => message.fixture);
+	const classics = MESSAGES.filter((message) =>
+		message.fixture && !message.fixture.startsWith("postmark-"));
 	return [...sets.flat(), ...classics];
 }
