@@ -48,6 +48,11 @@ test("typing, Enter and Backspace fire contentchange", async () => {
 		await type(terminal, term, "\x7f");
 		expect(area.value).toBe("hello world\n\n");
 		expect(changes.map((change) => change.value)).toEqual([
+			"hello\u00a0\n",
+			"hello w\n",
+			"hello wo\n",
+			"hello wor\n",
+			"hello worl\n",
 			"hello world\n",
 			"hello world\n\n",
 			"hello world\nx\n",

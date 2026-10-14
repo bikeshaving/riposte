@@ -28,8 +28,8 @@
 	},
 	"dependencies": {
 		"@b9g/crank": "^0.7.12",
-		"@b9g/crankeditable": "^0.1.1",
-		"@b9g/revise": "^0.1.6",
+		"@b9g/crankeditable": "^0.1.2",
+		"@b9g/revise": "^0.1.7",
 		"@b9g/termdom": "^0.2.0",
 		"@b9g/zen": "^0.1.7",
 		"imapflow": "^2.1.2",
