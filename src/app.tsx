@@ -138,8 +138,8 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	list: [
 		"j k  down, up   Ctrl+E Ctrl+Y  scroll   Ctrl+D Ctrl+U  half page",
-		"h g  folders   l Enter o  open",
-		"In folders: j k  choose   l Enter g Esc  back to the list",
+		"h g Ctrl+N  folders   l Enter o  open",
+		"In folders: j k  choose   l Enter g Ctrl+N Esc  back to the list",
 		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   !  spam",
 		"  /  go to a folder by name",
 		"c  compose",
