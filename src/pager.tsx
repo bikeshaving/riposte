@@ -35,6 +35,7 @@ import {
 	type Verdict,
 } from "./trust.ts";
 import {lineHeight} from "./units.ts";
+import {listName, unsubscribeOf} from "./unsubscribe.ts";
 
 export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
@@ -132,6 +133,11 @@ export function *Pager(
 		}
 
 		return verdict;
+	};
+
+	const listOf = () => {
+		const headers = props.message.headers ?? [];
+		return unsubscribeOf(headers) ? listName(headers, props.message.from) : "";
 	};
 	let attachment = 0;
 
@@ -664,6 +670,15 @@ export function *Pager(
 									<span class="hint">A to open or save</span>
 								</dd>
 							)}
+						</div>
+					)}
+					{listOf() && (
+						<div class="list">
+							<dt>List: </dt>
+							<dd>
+								{listOf()}
+								<span class="hint">X to unsubscribe</span>
+							</dd>
 						</div>
 					)}
 					{verdictOf() && (

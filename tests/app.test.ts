@@ -526,6 +526,38 @@ test("R checks for new mail and says how much arrived", async () => {
 	await until(() => rows().length === 11);
 });
 
+test("X unsubscribes from a list by email, after asking", async () => {
+	config.smtp = {host: "127.0.0.1", port, secure: false};
+	delivered.length = 0;
+	await press("\x1b[F");
+	expect(selected()).toBe("[Shapelib] need some help");
+	await press("\r");
+	await until(() => document.querySelector(".headers .list"));
+	expect(document.querySelector(".headers .list").textContent).toBe(
+		"List: Shapelib DevelopmentX to unsubscribe",
+	);
+	await press("X");
+	await until(() => document.querySelector(".prompt.confirm"));
+	expect(document.querySelector(".prompt.confirm").textContent).toBe(
+		"Unsubscribe from Shapelib Development? This sends an email to shapelib-request@lists.maptools.org. y/n",
+	);
+	await press("n");
+	expect(document.querySelector(".prompt.confirm")).toBe(null);
+	await press("X");
+	await until(() => document.querySelector(".prompt.confirm"));
+	await press("y");
+	await until(() => delivered.length === 1);
+	await until(() => notice() === "Unsubscribed from Shapelib Development.");
+	expect(delivered[0]).toContain("To: shapelib-request@lists.maptools.org");
+	expect(delivered[0]).toContain("Subject: unsubscribe");
+	delivered.length = 0;
+	await press("q");
+	await press("\x1b[H");
+	await press("X");
+	await until(() =>
+		notice() === "This email has no unsubscribe link in its headers.");
+});
+
 test("q quits", async () => {
 	terminal.send("q");
 	await session.closed;

@@ -13,7 +13,7 @@ import {
 	KeyReader,
 	MAILBOX_BINDINGS,
 } from "./keys.ts";
-import type {MailtoFields} from "./links.ts";
+import {type MailtoFields, openExternal} from "./links.ts";
 import {type Message, readMessage, textToHTML} from "./message.ts";
 import {
 	addressOf,
@@ -30,8 +30,16 @@ import {type ParserWindow, prepare, preparePlain} from "./render.ts";
 import {deliver} from "./smtp.ts";
 import type {Folder, Role, Store, Summary} from "./store.ts";
 import {htmlToMarkdown} from "./tomarkdown.ts";
-import {trustedServers} from "./trust.ts";
+import {authVerdict, trustedServers} from "./trust.ts";
 import {lineHeight} from "./units.ts";
+import {
+	describeUnsubscribe,
+	listName,
+	postUnsubscribe,
+	type Unsubscribe,
+	unsubscribeDraft,
+	unsubscribeOf,
+} from "./unsubscribe.ts";
 
 type Undo =
 	{kind: "seen"; summary: Summary; seen: boolean} |
@@ -146,6 +154,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"r  reply   a  reply all   f  forward",
 		"e  archive   d #  delete (asks first)   !  spam   v  move to",
 		"U  mark unread   I  mark read   z  undo   R  check for new mail",
+		"X  unsubscribe from a mailing list (asks first)",
 		"/  filter, then Enter to search the server   Esc  back to the folder",
 		":  command   q  quit   ?  close this",
 	],
@@ -160,6 +169,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"gh  headers   gr  delivery route   gm  parts   gs  source",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   d #  delete (asks first)   !  spam   v  move to   U  mark unread",
+		"X  unsubscribe from a mailing list (asks first)",
 		"h u Esc q  back to the list   ?  close this",
 	],
 	compose: [
@@ -248,7 +258,7 @@ export function *App(
 	let filter = "";
 	let prompt = null as Prompt | null;
 	let help = false;
-	let confirming = null as Summary | null;
+	let confirming = null as {text: string; yes(): Promise<unknown>} | null;
 	let notice = "";
 	let view = "list" as View;
 	let opened = null as Opened | null;
@@ -824,8 +834,83 @@ export function *App(
 	const askDelete = () => {
 		const summary = current();
 		if (summary) {
-			refresh(() => confirming = summary);
+			refresh(
+				() => confirming = {
+					text: `Move “${summary.subject || "(no subject)"}” to Trash? y/n`,
+					yes: () => act("delete", summary),
+				},
+			);
 		}
+	};
+
+	const runUnsubscribe = async (plan: Unsubscribe, name: string) => {
+		if (plan.method === "web") {
+			openExternal(plan.url);
+			say(`Opened ${plan.url.host}. Finish unsubscribing there.`);
+			return;
+		}
+
+		begin("unsubscribe", "Unsubscribing");
+		try {
+			if (plan.method === "post") {
+				await postUnsubscribe(plan.url);
+			} else {
+				const outgoing = await buildMessage(
+					unsubscribeDraft(plan.url),
+					config.from,
+				);
+				await deliver(config.smtp!, outgoing);
+				await store.save("sent", outgoing.raw, outgoing.messageId)
+					.catch(() => undefined);
+			}
+		} catch (error) {
+			say(
+				`Not unsubscribed: ${error instanceof Error ? error.message : error}`,
+			);
+			return;
+		} finally {
+			end("unsubscribe");
+		}
+
+		say(`Unsubscribed from ${name}.`);
+	};
+
+	const askUnsubscribe = async () => {
+		const summary = current();
+		if (!summary) {
+			return;
+		}
+
+		const message = view === "message" && opened
+			? opened.message
+			: await readMessage(await source(summary.id));
+		const headers = message.headers ?? [];
+		const plan = unsubscribeOf(headers);
+		if (!plan) {
+			say("This email has no unsubscribe link in its headers.");
+			return;
+		}
+
+		if (plan.method === "mail" && !config.smtp) {
+			say("No SMTP server set up to send the unsubscribe email.");
+			return;
+		}
+
+		const name = listName(headers, message.from);
+		const verdict = authVerdict(
+			headers,
+			trustedServers(config.imap?.host),
+			message.from,
+		);
+		const warning = verdict?.level === "bad"
+			? "⚠ This email failed its sender checks, so unsubscribing may only confirm your address to a spammer. "
+			: "";
+		refresh(
+			() => confirming = {
+				text: `${warning}Unsubscribe from ${name}? ${describeUnsubscribe(plan)} y/n`,
+				yes: () => runUnsubscribe(plan, name),
+			},
+		);
 	};
 
 	const moveCurrent = async (name: string) => {
@@ -1037,6 +1122,7 @@ export function *App(
 		archive: () => act("archive"),
 		delete: () => askDelete(),
 		unread: () => act("unread"),
+		unsubscribe: () => askUnsubscribe(),
 		refresh: () => checkMail(),
 		folder: (name) => goTo(name),
 		help: () => refresh(() => help = true),
@@ -1216,7 +1302,10 @@ export function *App(
 				void open().catch(fail);
 				break;
 			case "delete":
-				confirming = current() ?? null;
+				askDelete();
+				break;
+			case "unsubscribe":
+				void askUnsubscribe().catch(fail);
 				break;
 			case "archive":
 			case "unread":
@@ -1296,10 +1385,10 @@ export function *App(
 		const key = keyName(ev as KeyboardEvent);
 		if (confirming) {
 			ev.preventDefault();
-			const target = confirming;
+			const {yes} = confirming;
 			refresh(() => confirming = null);
 			if (key === "y" || key === "<CR>") {
-				void act("delete", target).catch(fail);
+				void yes().catch(fail);
 			}
 
 			return;
@@ -1405,6 +1494,8 @@ export function *App(
 			void reply(name).catch(fail);
 		} else if (name === "delete") {
 			askDelete();
+		} else if (name === "unsubscribe") {
+			void askUnsubscribe().catch(fail);
 		} else if (name === "archive" || name === "unread" || name === "spam") {
 			void act(name).catch(fail);
 		} else if (name === "move") {
@@ -1663,9 +1754,7 @@ export function *App(
 					notice &&
 					(<div class="prompt notice">{notice}</div>)}
 				{confirming && (
-					<div class="prompt confirm">
-						{`Move “${confirming.subject || "(no subject)"}” to Trash? y/n`}
-					</div>
+					<div class="prompt confirm">{confirming.text}</div>
 				)}
 				{help && (
 					<div class="help">
