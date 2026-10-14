@@ -5,6 +5,7 @@ import {readAddressBook} from "./addressbook.ts";
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import {type Config, saveState} from "./config.ts";
 import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
+import {identitiesOf, pickIdentity} from "./identities.ts";
 import type {MailLoads} from "./inline.ts";
 import {
 	FOLDER_BINDINGS,
@@ -28,7 +29,7 @@ import {
 import {Pager, PAGER_STYLE} from "./pager.tsx";
 import {type ParserWindow, prepare, preparePlain} from "./render.ts";
 import {deliver} from "./smtp.ts";
-import type {Folder, Role, Store, Summary} from "./store.ts";
+import type {Folder, Role, Sighting, Store, Summary} from "./store.ts";
 import {htmlToMarkdown} from "./tomarkdown.ts";
 import {authVerdict, trustedServers} from "./trust.ts";
 import {lineHeight} from "./units.ts";
@@ -208,6 +209,7 @@ function fingerprint(draft: Draft): string {
 		draft.cc.trim(),
 		draft.subject.trim(),
 		draft.body.trim(),
+		draft.from ?? "",
 	]);
 }
 
@@ -610,6 +612,8 @@ export function *App(
 		return {id, summary, message, mail, plainMail};
 	};
 
+	let identities = identitiesOf(config.from, config.identities ?? []);
+	let sightings = [] as Sighting[];
 	let contacts = null as Contact[] | null;
 	let gathering = false;
 	const gatherContacts = () => {
@@ -618,16 +622,43 @@ export function *App(
 		}
 
 		gathering = true;
-		const me = [addressOf(config.from)];
 		Promise.all([store.sightings(), readAddressBook(config)])
-			.then(([sightings, book]) =>
-				refresh(
-					() => contacts = addAddressBook(
-						rankContacts(sightings, me),
-						book,
-						me,
-					),
-				), () => gathering = false);
+			.then(([seen, book]) => refresh(() => {
+				sightings = seen;
+				identities = identitiesOf(config.from, config.identities ?? [], seen);
+				const me = identities.map(addressOf);
+				contacts = addAddressBook(rankContacts(seen, me), book, me);
+			}), () => gathering = false);
+	};
+
+	const saveIdentities = (saved: string[]) => {
+		config.identities = saved;
+		identities = identitiesOf(config.from, saved, sightings);
+		if (config.statePath) {
+			void saveState(config.statePath, {identities: saved}).catch(fail);
+		}
+	};
+
+	const fromCommand = (arg: string) => {
+		const [verb, ...rest] = arg.trim().split(/\s+/);
+		const entry = rest.join(" ");
+		const saved = config.identities ?? [];
+		if (verb === "add" && addressOf(entry).includes("@")) {
+			saveIdentities([
+				...saved.filter((each) => addressOf(each) !== addressOf(entry)),
+				entry,
+			]);
+			say(`You can send as ${entry} now.`);
+		} else if (verb === "remove" && entry) {
+			saveIdentities(
+				saved.filter((each) => addressOf(each) !== addressOf(entry)),
+			);
+			say(`Removed ${entry}.`);
+		} else if (!verb) {
+			say(`You send as ${identities.join(", ")}.`);
+		} else {
+			say("Use :from add Name <address>, or :from remove address.");
+		}
 	};
 
 	const compose = (next: Draft) => {
@@ -709,13 +740,17 @@ export function *App(
 		}
 
 		const quoted = originalMarkdown(window, original.message);
-		compose(
-			kind === "forward"
-				? forwardDraft(original.message, quoted)
-				: kind === "reply-all"
-				? replyAllDraft(original.message, config.from, quoted)
-				: replyDraft(original.message, quoted),
-		);
+		const next = kind === "forward"
+			? forwardDraft(original.message, quoted)
+			: kind === "reply-all"
+			? replyAllDraft(original.message, identities, quoted)
+			: replyDraft(original.message, quoted);
+		const from = pickIdentity(original.message, identities);
+		if (from && addressOf(from) !== addressOf(config.from)) {
+			next.from = from;
+		}
+
+		compose(next);
 	};
 
 	const back = () => {
@@ -1115,6 +1150,7 @@ export function *App(
 		unsubscribe: () => askUnsubscribe(),
 		refresh: () => checkMail(),
 		folder: (name) => goTo(name),
+		from: (arg) => fromCommand(arg),
 		help: () => refresh(() => help = true),
 	};
 	commands.quit = commands.q;
@@ -1530,6 +1566,8 @@ export function *App(
 			for (const each of folders) {
 				await updateCount(each);
 			}
+
+			gatherContacts();
 		} else {
 			refresh(() => {
 				loading = false;
@@ -1729,6 +1767,7 @@ export function *App(
 							<Compose
 								draft={draft}
 								from={config.from}
+								identities={identities}
 								window={window}
 								keys={document}
 								contacts={contacts}

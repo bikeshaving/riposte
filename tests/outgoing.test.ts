@@ -61,18 +61,21 @@ test("a draft becomes multipart/alternative with Markdown as the text", async ()
 });
 
 test("reply all keeps everyone except me, once each", () => {
-	const draft = replyAllDraft({
-		from: "Ada Lovelace <ada@example.com>",
-		to: "You <you@example.com>, Charles <charles@example.com>",
-		cc: "\"Babbage, C.\" <charles@example.com>, Mary <mary@example.com>",
-		subject: "Engines",
-		date: "Tue, 29 Sep 2026 10:00:00 +0000",
-		html: "",
-		text: "Hello",
-		replyTo: "",
-		messageId: "<m1@example.com>",
-		references: "",
-	}, "You <YOU@example.com>");
+	const draft = replyAllDraft(
+		{
+			from: "Ada Lovelace <ada@example.com>",
+			to: "You <you@example.com>, Charles <charles@example.com>",
+			cc: "\"Babbage, C.\" <charles@example.com>, Mary <mary@example.com>, me@alias.org",
+			subject: "Engines",
+			date: "Tue, 29 Sep 2026 10:00:00 +0000",
+			html: "",
+			text: "Hello",
+			replyTo: "",
+			messageId: "<m1@example.com>",
+			references: "",
+		},
+		["You <YOU@example.com>", "Me <me@alias.org>"],
+	);
 	expect(draft.to).toBe("Ada Lovelace <ada@example.com>");
 	expect(draft.cc).toBe(
 		"Charles <charles@example.com>, Mary <mary@example.com>",

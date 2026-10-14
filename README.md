@@ -93,6 +93,13 @@ and when it was last saved. The body is Markdown;
 it goes out as `multipart/alternative`, with the Markdown as the plain-text
 part and its rendering as the HTML part.
 
+You can send from more than one address, such as a domain alias set up as
+"Send mail as" in Gmail. riposte knows your account's address, the From
+addresses in your Sent folder, and any you add with `:from add Name
+<address>` (`:from remove address` drops one, `:from` lists them). A reply
+goes out from the address the email was sent to. To change it, `Shift+Tab`
+up to From and use `j`/`k` or the arrows.
+
 ## Installing
 
 ```sh

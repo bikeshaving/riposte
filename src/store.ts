@@ -31,6 +31,7 @@ export interface Sighting {
 	date: Date | null;
 	sent: boolean;
 	bulk?: boolean;
+	mine?: boolean;
 }
 
 export interface Store {

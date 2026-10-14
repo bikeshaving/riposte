@@ -537,13 +537,19 @@ test("contacts come from Sent recipients and Inbox senders", async () => {
 		const sightings = await store.sightings();
 		expect(
 			sightings
-				.map((sighting) => [sighting.address, sighting.name, sighting.sent])
+				.map((sighting) => [
+					sighting.address,
+					sighting.name,
+					sighting.sent,
+					!!sighting.mine,
+				])
 				.sort(),
 		).toEqual([
-			["ada@example.com", "Ada", false],
-			["ada@example.com", "Ada", false],
-			["babbage@example.com", "Charles Babbage", true],
-			["mary@example.com", "", true],
+			["ada@example.com", "Ada", false, false],
+			["ada@example.com", "Ada", false, false],
+			["babbage@example.com", "Charles Babbage", true, false],
+			["mary@example.com", "", true, false],
+			["you@example.com", "You", true, true],
 		]);
 	} finally {
 		await store.close();

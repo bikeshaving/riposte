@@ -15,6 +15,7 @@ export interface Draft {
 	saved: string;
 	savedAt?: Date;
 	messageId: string;
+	from?: string;
 }
 
 export function emptyDraft(): Draft {
@@ -64,16 +65,17 @@ export function draftFrom(message: Message, saved: string): Draft {
 		references: message.references,
 		saved,
 		messageId: message.messageId,
+		from: message.from,
 	};
 }
 
 export function replyAllDraft(
 	message: Message,
-	me: string,
+	me: string[],
 	original = message.text,
 ): Draft {
 	const draft = replyDraft(message, original);
-	const mine = new Set([addressOf(me)]);
+	const mine = new Set(me.map(addressOf));
 	const seen = new Set<string>();
 	const keep = (list: string) => splitAddresses(list).filter((entry) => {
 		const address = addressOf(entry);
@@ -276,8 +278,9 @@ export interface Outgoing {
 
 export async function buildMessage(
 	draft: Draft,
-	from: string,
+	account: string,
 ): Promise<Outgoing> {
+	const from = draft.from || account;
 	const html = messageHTML(draft.body);
 	draft.messageId ||= `<${randomUUID()}@${domainOf(from)}>`;
 	const node = new MailComposer({

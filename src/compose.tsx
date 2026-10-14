@@ -32,6 +32,9 @@ export const COMPOSE_STYLE = `
 	.field { display: flex; padding: 0 1ch; }
 	.field label { width: 9ch; color: #808080; }
 	.field .value { flex: 1; color: #bcbcbc; }
+	.field.from { outline: none; }
+	.field.from:focus { background-color: #1c1c1c; }
+	.field .hint { color: #6c6c6c; }
 	.field input { flex: 1; border: none; background-color: transparent; color: inherit; }
 	.field input:focus { background-color: #1c1c1c; }
 	.field content-area { flex: 1; min-width: 0; }
@@ -66,6 +69,7 @@ export async function loadEditor(): Promise<void> {
 export interface ComposeProps {
 	draft: Draft;
 	from: string;
+	identities?: string[];
 	window: ParserWindow;
 	keys: EventTarget;
 	contacts?: Contact[] | null;
@@ -159,6 +163,43 @@ export function *Compose(
 		}
 	};
 
+	const focusRecipients = () => {
+		const field = root && root.querySelector<HTMLElement>(".recipients");
+		field?.focus();
+	};
+
+	let picking = false;
+	const sendingAs = () => draft.from || props.from;
+	const fromList = () =>
+		props.identities && props.identities.length
+			? props.identities
+			: [props.from];
+	const onfromkeydown = (ev: Event) => {
+		const key = keyName(ev as KeyboardEvent);
+		const list = fromList();
+		const step = ["<Down>", "<C-n>", "j"].includes(key)
+			? 1
+			: ["<Up>", "<C-p>", "k"].includes(key) ? -1 : 0;
+		if (step) {
+			ev.preventDefault();
+			const at = list.findIndex((entry) =>
+				addressOf(entry) === addressOf(sendingAs()));
+			const next = list[(at + step + list.length) % list.length];
+			this.refresh(
+				() =>
+				draft.from = addressOf(next) === addressOf(props.from)
+					? undefined
+					: next,
+			);
+		} else if (key === "<CR>") {
+			ev.preventDefault();
+			focusRecipients();
+		}
+	};
+
+	const onfromfocus = () => this.refresh(() => picking = true);
+	const onfromblur = () => this.refresh(() => picking = false);
+
 	const subject = (ev: Event) => {
 		draft.subject = (ev.target as HTMLInputElement).value;
 	};
@@ -221,6 +262,13 @@ export function *Compose(
 			<div class="compose" ref={attachRoot}>
 				<div class={fieldsOpen ? "fields" : "fields collapsed"}>
 					<div class="summary" onclick={openFields}>
+						{draft.from && (
+							<>
+								<span class="label">From</span>
+								<span>{addressOf(draft.from)}</span>
+								<span class="label">{"  · "}</span>
+							</>
+						)}
 						<span class="label">To</span>
 						<span>{nameOf(draft.to) || "(no recipient)"}</span>
 						{draft.cc && <span>{` · Cc ${nameOf(draft.cc)}`}</span>}
@@ -228,10 +276,30 @@ export function *Compose(
 						<span class="subject">{draft.subject || "(no subject)"}</span>
 					</div>
 					<div class="list">
-						<div class="field">
+						<div
+							class="field from"
+							tabindex={fromList().length > 1 ? "0" : undefined}
+							onkeydown={onfromkeydown}
+							onfocus={onfromfocus}
+							onblur={onfromblur}
+						>
 							<label>From:</label>
-							<span class="value">{props.from}</span>
+							<span class="value">{sendingAs()}</span>
+							{picking && <span class="hint">↑↓ to change</span>}
 						</div>
+						{picking && (
+							<div class="suggest">
+								{fromList().map((entry) => (
+									<div
+										class={addressOf(entry) === addressOf(sendingAs())
+											? "pick selected"
+											: "pick"}
+									>
+										<span class="address">{entry}</span>
+									</div>
+								))}
+							</div>
+						)}
 						<Recipients
 							name="to"
 							value={draft.to}

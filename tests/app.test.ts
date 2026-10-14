@@ -523,6 +523,52 @@ test("R checks for new mail and says how much arrived", async () => {
 	await until(() => rows().length === 11);
 });
 
+test(":from add lets you send as another address, and replies use it", async () => {
+	config.smtp = {host: "127.0.0.1", port, secure: false};
+	delivered.length = 0;
+	await press(":from add Brian <brian@bikeshaving.example>");
+	await press("\r");
+	await until(() =>
+		notice() === "You can send as Brian <brian@bikeshaving.example> now.");
+	const saved = await store.saveTo(
+		".",
+		new TextEncoder().encode(
+			"From: Ada <ada@example.com>\r\nTo: brian@bikeshaving.example\r\nSubject: To the alias\r\nDate: Wed, 30 Sep 2026 13:00:00 +0000\r\n\r\nHello.\r\n",
+		),
+		{seen: true},
+	);
+	await press("R");
+	await until(() => rows().length === 12);
+	await press("\x1b[H");
+	expect(selected()).toBe("To the alias");
+	await press("r");
+	await until(() => document.querySelector(".compose"));
+	const from = () => document.querySelector(".field.from .value").textContent;
+	expect(from()).toBe("Brian <brian@bikeshaving.example>");
+	for (let i = 0; i < 4; i++) {
+		await press("\x1b[Z");
+	}
+
+	expect(document.activeElement.className).toBe("field from");
+	expect(
+		[...document.querySelectorAll(".suggest .pick")].map((el: any) =>
+			el.textContent),
+	).toEqual(["You <you@example.com>", "Brian <brian@bikeshaving.example>"]);
+	await press("j");
+	expect(from()).toBe("You <you@example.com>");
+	await press("k");
+	expect(from()).toBe("Brian <brian@bikeshaving.example>");
+	await press("\x13");
+	await until(() => delivered.length === 1);
+	expect(delivered[0]).toContain("From: Brian <brian@bikeshaving.example>");
+	expect(delivered[0]).toContain("To: Ada <ada@example.com>");
+	await until(() => notice().startsWith("Sent"));
+	delivered.length = 0;
+	await store.discard(saved);
+	await press("R");
+	await until(() => rows().length === 11);
+});
+
 test("X unsubscribes from a list by email, after asking", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};
 	delivered.length = 0;

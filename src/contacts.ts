@@ -41,6 +41,7 @@ export function rankContacts(
 		if (
 			!address.includes("@") ||
 			mine.has(address) ||
+			sighting.mine ||
 			LIST_CONTROL.test(address) ||
 			(sighting.bulk && !sighting.sent)
 		) {

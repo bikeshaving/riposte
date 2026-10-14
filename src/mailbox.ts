@@ -197,6 +197,16 @@ export class LocalStore implements Store {
 						found.push({name, address, date: when, sent, bulk});
 					}
 				}
+
+				if (sent && email.from && email.from.address) {
+					found.push({
+						name: email.from.name,
+						address: email.from.address,
+						date: when,
+						sent,
+						mine: true,
+					});
+				}
 			}
 		}
 

@@ -452,6 +452,18 @@ export class IMAPStore implements Store {
 							});
 						}
 					}
+
+					for (const person of role === "sent" ? envelope.from ?? [] : []) {
+						if (person.address) {
+							found.push({
+								name: person.name ?? "",
+								address: person.address,
+								date,
+								sent: true,
+								mine: true,
+							});
+						}
+					}
 				}
 			} finally {
 				lock.release();
