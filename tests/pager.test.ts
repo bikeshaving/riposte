@@ -1,6 +1,6 @@
 import {expect, test} from "@b9g/libuild/test";
 
-import type {Message} from "../src/message.ts";
+import {type Message, textToHTML} from "../src/message.ts";
 import {openPager, type PagerOptions, type PagerSession} from "../src/view.tsx";
 import {CELL, FakeTerminal, frame, type} from "./terminal.ts";
 
@@ -238,7 +238,7 @@ test("t on HTML-only mail makes a plain version from what is shown", async () =>
 
 test("t on plain text mail says there is no other version", async () => {
 	await withPager(
-		'<pre style="white-space: pre-wrap">hi</pre>',
+		textToHTML("hi"),
 		async ({document, type}) => {
 			await type("t");
 			expect(document.querySelector(".notice").textContent).toBe(

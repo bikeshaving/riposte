@@ -131,7 +131,7 @@ function decode(input: Uint8Array, charset: string): string {
 }
 
 export function textToHTML(text: string): string {
-	return `<pre style="white-space: pre-wrap">${escapeHTML(text)}</pre>`;
+	return `<pre style="white-space: pre-wrap; max-width: 80ch; margin-inline: auto">${escapeHTML(text)}</pre>`;
 }
 
 export function escapeHTML(text: string): string {

@@ -1,12 +1,14 @@
 import {expect, test} from "@b9g/libuild/test";
 import {TermDOM} from "@b9g/termdom";
 
+import {textToHTML} from "../src/message.ts";
 import {
 	mountMessage,
 	prepare,
 	rewriteSelector,
 	usesOwnColors,
 } from "../src/render.ts";
+import {FakeTerminal, frame} from "./terminal.ts";
 
 test("html and body selectors are rewritten for a shadow root", () => {
 	expect(rewriteSelector("body")).toBe("mail-body");
@@ -136,5 +138,20 @@ test("handlers in mail never run, while parsing or after mounting", async () => 
 	expect(ran).toEqual([]);
 	expect(root.querySelector("[ontoggle], [onerror], [onclick]")).toBe(null);
 	delete (globalThis as any).__ran;
+	await term.dispose();
+});
+
+test("plain text is at most 80 columns wide, centered", async () => {
+	const terminal = new FakeTerminal({cols: 160, rows: 12});
+	const term = new TermDOM({transport: terminal.transport});
+	const {document, window} = term as any;
+	await term.attach();
+	const {document: mail} = prepare(window, textToHTML("word ".repeat(40)));
+	document.body.innerHTML = "<div id=host></div>";
+	const root = mountMessage(document.getElementById("host"), mail);
+	await frame(term);
+	const box = root.querySelector("pre")!.getBoundingClientRect();
+	expect(box.width).toBe(80);
+	expect(box.left).toBe(40);
 	await term.dispose();
 });
