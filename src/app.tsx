@@ -163,7 +163,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
 		"Tab  next link   Enter  open it",
 		"/  find   n N  next, previous match   Esc  stop finding",
-		"t  switch between HTML and plain text for this sender (remembered)",
+		"t  switch between HTML and plain text for this email",
 		"i  show or hide images in this email",
 		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
 		"gh  headers   gr  delivery route   gm  parts   gs  source",
@@ -188,6 +188,7 @@ interface Opened {
 	mail: Document;
 	plainMail: Document | null;
 	images?: boolean;
+	plain?: boolean;
 }
 
 export interface AppProps {
@@ -357,10 +358,9 @@ export function *App(
 		say(error instanceof Error ? error.message : String(error));
 
 	let plain = config.plain ?? false;
-	let senders = {...config.senders};
 	const remember = () => {
 		if (config.statePath) {
-			void saveState(config.statePath, {plain, senders}).catch(fail);
+			void saveState(config.statePath, {plain}).catch(fail);
 		}
 	};
 	let blocked = new Set<string>();
@@ -384,22 +384,12 @@ export function *App(
 		refresh(() => plain = !plain);
 		remember();
 	};
-	const plainFor = (message: Message) => {
-		const chosen = senders[addressOf(message.from)];
-		return chosen ? chosen === "plain" : plain;
-	};
-	const toggleSender = (message: Message) => {
-		const address = addressOf(message.from);
-		const next = !plainFor(message);
-		refresh(() => {
-			senders = {...senders};
-			if (next === plain) {
-				delete senders[address];
-			} else {
-				senders[address] = next ? "plain" : "html";
-			}
-		});
-		remember();
+	const plainFor = (shown: Opened) => shown.plain ?? plain;
+	const toggleShown = () => {
+		if (opened) {
+			const next = !plainFor(opened);
+			refresh(() => opened = {...opened!, plain: next});
+		}
 	};
 
 	let unwatch = null as (() => void) | null;
@@ -1615,10 +1605,9 @@ export function *App(
 							? search ? "Searching" : `Loading ${here()?.name ?? "mail"}`
 							: [...busy.values()].at(-1) ?? ""}
 					/>
-					{(view === "message" && opened ? plainFor(opened.message) : plain) &&
-						(
-							<span class="mode">plain text</span>
-						)}
+					{(view === "message" && opened ? plainFor(opened) : plain) && (
+						<span class="mode">plain text</span>
+					)}
 					<span class="count">
 						{view === "compose" && draft
 							? draft.savedAt
@@ -1725,9 +1714,9 @@ export function *App(
 								message={opened.message}
 								mail={opened.mail}
 								plainMail={opened.plainMail}
-								plain={plainFor(opened.message)}
+								plain={plainFor(opened)}
 								trusted={trustedServers(config.imap?.host)}
-								ontoggleplain={() => toggleSender(opened!.message)}
+								ontoggleplain={toggleShown}
 								blocked={blocked.size}
 								keys={document}
 								onquit={back}

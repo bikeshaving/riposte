@@ -14,7 +14,6 @@ export interface Config {
 	smtp: SMTPConfig | null;
 	imap: IMAPConfig | null;
 	plain?: boolean;
-	senders?: Record<string, "plain" | "html">;
 	statePath?: string | null;
 }
 
@@ -27,7 +26,6 @@ export interface AccountConfig {
 export interface State {
 	account?: AccountConfig;
 	plain?: boolean;
-	senders?: Record<string, "plain" | "html">;
 }
 
 const VERSION = 1;
@@ -35,11 +33,6 @@ const VERSION = 1;
 const Settings = table("settings", {
 	key: z.string().db.primary(),
 	value: z.string(),
-});
-
-const Senders = table("senders", {
-	address: z.string().db.primary(),
-	view: z.string(),
 });
 
 export function statePath(env: Record<string, string | undefined>): string {
@@ -80,7 +73,6 @@ async function withState<T>(
 		(ev as Event & {waitUntil(promise: Promise<unknown>): void}).waitUntil(
 			(async () => {
 				await db.ensureTable(Settings);
-				await db.ensureTable(Senders);
 			})(),
 		);
 	});
@@ -104,13 +96,6 @@ export function readState(path: string): Promise<State> {
 			}
 		}
 
-		const senders = await db.all(Senders)``;
-		if (senders.length) {
-			state.senders = Object.fromEntries(
-				senders.map((row) => [row.address, row.view as "plain" | "html"]),
-			);
-		}
-
 		return state;
 	});
 }
@@ -130,15 +115,6 @@ export function saveState(path: string, state: State): Promise<void> {
 				INSERT INTO ${Settings} ${Settings.values(settings)}
 				ON CONFLICT(key) DO UPDATE SET value = excluded.value
 			`;
-		}
-
-		if (state.senders) {
-			await db.exec`DELETE FROM ${Senders}`;
-			const rows = Object.entries(state.senders)
-				.map(([address, view]) => ({address, view}));
-			if (rows.length) {
-				await db.exec`INSERT INTO ${Senders} ${Senders.values(rows)}`;
-			}
 		}
 	});
 }
@@ -168,7 +144,6 @@ export async function loadConfig(
 		imap: account ? account.imap : null,
 		smtp: account ? account.smtp : null,
 		plain: state.plain ?? false,
-		senders: state.senders ?? {},
 		statePath: path,
 	};
 }

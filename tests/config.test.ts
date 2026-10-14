@@ -33,13 +33,12 @@ test("an old config.json and state.json move into riposte.db once", async () => 
 		await mkdir(join(root, "state", "riposte"), {recursive: true});
 		await writeFile(
 			join(root, "state", "riposte", "state.json"),
-			JSON.stringify({plain: true, senders: {"x@example.com": "html"}}),
+			JSON.stringify({plain: true}),
 		);
 		const config = await loadConfig(env);
 		expect(config.from).toBe(account.from);
 		expect(config.imap).toEqual(account.imap);
 		expect(config.plain).toBe(true);
-		expect(config.senders).toEqual({"x@example.com": "html"});
 		expect(statePath(env)).toBe(join(root, "state", "riposte", "riposte.db"));
 		await rm(join(root, "config"), {recursive: true});
 		await rm(join(root, "state", "riposte", "state.json"));
@@ -54,16 +53,9 @@ test("saving keeps what else is stored", async () => {
 	const env = {XDG_STATE_HOME: root, XDG_CONFIG_HOME: join(root, "none")};
 	const path = statePath(env);
 	try {
-		await saveState(path, {senders: {"x@example.com": "plain"}});
-		await saveAccount(account, env);
 		await saveState(path, {plain: true});
-		expect(await readState(path)).toEqual({
-			account,
-			plain: true,
-			senders: {"x@example.com": "plain"},
-		});
-		await saveState(path, {senders: {}});
-		expect((await readState(path)).senders).toBe(undefined);
+		await saveAccount(account, env);
+		expect(await readState(path)).toEqual({account, plain: true});
 	} finally {
 		await rm(root, {recursive: true, force: true});
 	}

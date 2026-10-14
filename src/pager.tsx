@@ -232,12 +232,6 @@ export function *Pager(
 		return madePlain;
 	};
 
-	const fromWhom = () => {
-		const {from} = props.message;
-		const match = from.match(/<([^>]+)>/);
-		return (match ? match[1] : from).trim();
-	};
-
 	const plainNotice = () =>
 		props.plainMail ? "Plain text" : "Plain text, made from the HTML";
 
@@ -436,9 +430,7 @@ export function *Pager(
 				if (!plainVersion() && !makePlain()) {
 					notice = "This message has no other version.";
 				} else if (props.ontoggleplain) {
-					notice = `${props.plain ? "HTML" : plainNotice()}${
-						fromWhom() ? ` for mail from ${fromWhom()} from now on` : ""
-					}`;
+					notice = props.plain ? "HTML" : plainNotice();
 					props.ontoggleplain();
 				} else {
 					localPlain = !localPlain;

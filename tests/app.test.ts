@@ -113,7 +113,7 @@ test("Enter opens a message and marks it read; q goes back", async () => {
 	);
 });
 
-test("t in the list sets plain text for all mail, and t in a message for its sender", async () => {
+test("t in the list sets plain text for all mail, and t in a message for that email only", async () => {
 	const shown = () =>
 		document.querySelector(".version:not(.hidden) mail-view").shadowRoot
 			.textContent;
@@ -131,11 +131,7 @@ test("t in the list sets plain text for all mail, and t in a message for its sen
 	expect(shown()).not.toContain("> Jacquard loom");
 	expect(shown()).toContain("Jacquard loom");
 	expect(document.querySelector(".titlebar .mode")).toBe(null);
-	expect(notice()).toContain("for mail from ada@example.com from now on");
-	await until(async () =>
-		(await readState(config.statePath!)).senders?.["ada@example.com"] ===
-			"html",
-	);
+	expect(notice()).toBe("HTML");
 	await press("h");
 	await until(() => rows().length === 11);
 	expect(document.querySelector(".titlebar .mode").textContent).toBe(
@@ -143,14 +139,11 @@ test("t in the list sets plain text for all mail, and t in a message for its sen
 	);
 	await press("\r");
 	await until(() => document.querySelector("mail-view"));
-	expect(shown()).not.toContain("> Jacquard loom");
-	await press("t");
+	expect(shown()).toContain("> Jacquard loom");
 	await press("h");
 	await press("t");
 	await until(() => rows().length === 11);
-	const state = await readState(config.statePath!);
-	expect(state.plain).toBe(false);
-	expect(state.senders ?? {}).toEqual({});
+	expect((await readState(config.statePath!)).plain).toBe(false);
 });
 
 test("the folders show the key that jumps to each one", async () => {

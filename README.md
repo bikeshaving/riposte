@@ -63,9 +63,8 @@ delivery route, one server per line with the delay at each; `gm` the
 message's parts; and `gs` its source. `Esc` goes back to the message.
 
 `t` switches between HTML and plain text. In the list it sets the choice for
-all mail; in a message it sets it for mail from that sender, which then
-opens that way. riposte remembers both, and the title bar says "plain text"
-while it's on. Mail with no plain text version gets one made from its HTML. `/` finds text in the message; while a search is showing, `n`/`N` go to the
+all mail, and riposte remembers it; in a message it switches that email
+only, until you leave it. The title bar says "plain text" while it's on. Mail with no plain text version gets one made from its HTML. `/` finds text in the message; while a search is showing, `n`/`N` go to the
 next or previous match and `Esc` ends the search.
 
 Writing: the editor takes the full width. The recipients and subject sit on
