@@ -83,7 +83,10 @@ never mailed them. riposte reads it over CardDAV with the same app
 password as your mail, for Gmail and iCloud accounts.
 
 `Ctrl+N`/`Ctrl+P` (or the arrows) choose, `Tab` or
-`Enter` takes one, and `Esc` hides them. In a reply, the quoted
+`Enter` takes one, and `Esc` hides them. Each address becomes a chip once
+it's finished with a comma, `Enter` or `Tab`, and an address with no `@`
+shows in red. `Backspace` removes the chip before the cursor, and a pasted
+list becomes chips. In a reply, the quoted
 original is folded under one line; `Ctrl+O` (or a click) shows or folds it,
 and it's sent in full either way. The title bar shows the draft's subject
 and when it was last saved. The body is Markdown;

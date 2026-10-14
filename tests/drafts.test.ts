@@ -109,8 +109,8 @@ test("a draft that fails to save comes back in the composer", async () => {
 		expect(document.querySelector(".compose")).toBe(null);
 		finish();
 		await until(() => document.querySelector(".compose"));
-		expect(document.querySelector(".field input").value).toBe(
-			"ada@example.com",
+		expect(document.querySelector(".recipients").parentElement.value).toBe(
+			"ada@example.com, \n",
 		);
 		await until(() => document.querySelector(".prompt.notice"));
 		expect(document.querySelector(".prompt.notice").textContent).toBe(

@@ -3,6 +3,7 @@ import {expect, test} from "@b9g/libuild/test";
 import {readMessage} from "../src/message.ts";
 import {
 	buildMessage,
+	chipsOf,
 	emptyDraft,
 	forwardDraft,
 	renderMarkdown,
@@ -123,4 +124,14 @@ test("tasks, tables and footnotes render for mail clients", () => {
 	expect(html).toContain("padding: 4px 8px; text-align: right\">2</td>");
 	expect(html).toContain("Note<sup>1</sup> and [^none].");
 	expect(html).toContain("<li>The <em>note</em> goes on.</li></ol>");
+});
+
+test("chipsOf splits finished addresses from the one being typed", () => {
+	expect(chipsOf("Ada <ada@example.com>, \"Babbage, C\" <c@x.org>,bo")).toEqual(
+		{
+			chips: ["Ada <ada@example.com>, ", "\"Babbage, C\" <c@x.org>,"],
+			rest: "bo",
+		},
+	);
+	expect(chipsOf("")).toEqual({chips: [], rest: ""});
 });

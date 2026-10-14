@@ -14,6 +14,7 @@ import {
 import {MessageView} from "./message-view.tsx";
 import {
 	addressOf,
+	chipsOf,
 	type Draft,
 	messageHTML,
 	splitAddresses,
@@ -33,6 +34,11 @@ export const COMPOSE_STYLE = `
 	.field .value { flex: 1; color: #bcbcbc; }
 	.field input { flex: 1; border: none; background-color: transparent; color: inherit; }
 	.field input:focus { background-color: #1c1c1c; }
+	.field content-area { flex: 1; min-width: 0; }
+	.recipients { outline: none; white-space: pre-wrap; }
+	.recipients:focus { background-color: #1c1c1c; }
+	.chip { background-color: #3a3a3a; color: #e4e4e4; padding: 0 1ch; margin-right: 1ch; }
+	.chip.bad { background-color: #5f0000; }
 	.suggest .pick { display: flex; padding: 0 1ch 0 10ch; white-space: nowrap; }
 	.suggest .pick .name { width: 24ch; flex: none; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
 	.suggest .pick .address { color: #808080; overflow: hidden; text-overflow: ellipsis; }
@@ -153,102 +159,9 @@ export function *Compose(
 		}
 	};
 
-	let suggest = null as {field: "to" | "cc"; items: Contact[]; index: number} |
-		null;
-
-	const lastToken = (value: string) =>
-		/,\s*$/.test(value) ? "" : splitAddresses(value).at(-1) ?? "";
-
-	const suggestFor = (name: "to" | "cc", value: string) => {
-		const token = lastToken(value);
-		const items = props.contacts && token && !token.includes("<")
-			? matchContacts(props.contacts, token, {
-				skip: splitAddresses(value).slice(0, -1).map(addressOf),
-			})
-			: [];
-		const typed = token.trim().toLowerCase();
-		suggest = items.length && !items.some((item) => item.address === typed)
-			? {field: name, items, index: 0}
-			: null;
+	const subject = (ev: Event) => {
+		draft.subject = (ev.target as HTMLInputElement).value;
 	};
-
-	const field = (name: "to" | "cc" | "subject") => (ev: Event) => {
-		const value = (ev.target as HTMLInputElement).value;
-		draft[name] = value;
-		if (name !== "subject") {
-			this.refresh(() => suggestFor(name, value));
-		} else if (suggest) {
-			this.refresh(() => suggest = null);
-		}
-	};
-
-	const accept = (input: HTMLInputElement) => {
-		if (!suggest) {
-			return;
-		}
-
-		const {field: name, items, index} = suggest;
-		const entries = splitAddresses(draft[name]);
-		if (!/,\s*$/.test(draft[name])) {
-			entries.pop();
-		}
-
-		const value = [...entries, formatContact(items[index])].join(", ") + ", ";
-		draft[name] = value;
-		input.value = value;
-		input.setSelectionRange(value.length, value.length);
-		this.refresh(() => suggest = null);
-	};
-
-	const onfieldkeydown = (ev: Event) => {
-		const input = ev.target as HTMLInputElement;
-		const name = input.name as "to" | "cc";
-		if (!suggest || suggest.field !== name) {
-			return;
-		}
-
-		const count = suggest.items.length;
-		switch (keyName(ev as KeyboardEvent)) {
-			case "<Down>":
-			case "<C-n>":
-				ev.preventDefault();
-				this.refresh(() => suggest!.index = (suggest!.index + 1) % count);
-				break;
-			case "<Up>":
-			case "<C-p>":
-				ev.preventDefault();
-				this.refresh(() =>
-					suggest!.index = (suggest!.index - 1 + count) % count);
-				break;
-			case "<Tab>":
-			case "<CR>":
-				ev.preventDefault();
-				accept(input);
-				break;
-			case "<Esc>":
-				ev.preventDefault();
-				this.refresh(() => suggest = null);
-				break;
-		}
-	};
-
-	const onfieldblur = () => {
-		if (suggest) {
-			this.refresh(() => suggest = null);
-		}
-	};
-
-	const suggestions = (name: "to" | "cc") =>
-		suggest && suggest.field === name && (
-			<div class="suggest">
-				{suggest.items.map((contact, i) => (
-					<div class={i === suggest!.index ? "pick selected" : "pick"}>
-						<span class="name">{contact.name || contact.address}</span>
-						{contact.name && <span class="address">{contact.address}</span>}
-					</div>
-				))}
-			</div>
-		);
 
 	let fieldsOpen = !draft.to;
 	const onfocusin = (ev: Event) => {
@@ -260,7 +173,7 @@ export function *Compose(
 
 	const openFields = () => {
 		this.after(() => {
-			const input = root && root.querySelector<HTMLElement>(".fields input");
+			const input = root && root.querySelector<HTMLElement>(".recipients");
 			input?.focus();
 		});
 		this.refresh(() => fieldsOpen = true);
@@ -285,17 +198,7 @@ export function *Compose(
 	this.cleanup(() => keys.removeEventListener("keydown", onkeydown));
 
 	let first = true;
-	let known = props.contacts;
 	for (props of this) {
-		if (props.contacts !== known) {
-			known = props.contacts;
-			const active = globalThis.document.activeElement as
-				HTMLInputElement | null;
-			if (active && (active.name === "to" || active.name === "cc")) {
-				suggestFor(active.name, active.value);
-			}
-		}
-
 		if (first) {
 			first = false;
 			this.after(() => {
@@ -305,11 +208,11 @@ export function *Compose(
 
 				if (draft.to) {
 					focusBody();
-					const area = root.querySelector("content-area") as
+					const area = root.querySelector(".editor content-area") as
 						HTMLElement & {setSelectionRange(start: number, end: number): void};
 					area.setSelectionRange(0, 0);
 				} else {
-					root.querySelector<HTMLElement>("input")?.focus();
+					root.querySelector<HTMLElement>(".recipients")?.focus();
 				}
 			});
 		}
@@ -329,31 +232,21 @@ export function *Compose(
 							<label>From:</label>
 							<span class="value">{props.from}</span>
 						</div>
-						<div class="field">
-							<label>To:</label>
-							<input
-								name="to"
-								value={draft.to}
-								oninput={field("to")}
-								onkeydown={onfieldkeydown}
-								onblur={onfieldblur}
-							/>
-						</div>
-						{suggestions("to")}
-						<div class="field">
-							<label>Cc:</label>
-							<input
-								name="cc"
-								value={draft.cc}
-								oninput={field("cc")}
-								onkeydown={onfieldkeydown}
-								onblur={onfieldblur}
-							/>
-						</div>
-						{suggestions("cc")}
+						<Recipients
+							name="to"
+							value={draft.to}
+							contacts={props.contacts}
+							onchange={(value: string) => draft.to = value}
+						/>
+						<Recipients
+							name="cc"
+							value={draft.cc}
+							contacts={props.contacts}
+							onchange={(value: string) => draft.cc = value}
+						/>
 						<div class="field">
 							<label>Subject:</label>
-							<input value={draft.subject} oninput={field("subject")} />
+							<input value={draft.subject} oninput={subject} />
 						</div>
 					</div>
 				</div>
@@ -384,6 +277,194 @@ export function *Compose(
 					</span>
 				</div>
 			</div>
+		);
+	}
+}
+
+interface RecipientsProps {
+	name: "to" | "cc";
+	value: string;
+	contacts?: Contact[] | null;
+	onchange(value: string): unknown;
+}
+
+function chipLabel(entry: string): string {
+	const trimmed = entry.trim().replace(/,$/, "").trim();
+	const name = trimmed.replace(/\s*<[^>]*>$/, "").replace(/^"|"$/g, "");
+	return name || addressOf(trimmed);
+}
+
+function *Recipients(
+	this: Context<RecipientsProps>,
+	props: RecipientsProps,
+): Generator<Element> {
+	const {EditableState, Editable} = editable!;
+	const initial = chipsOf(props.value).rest.trim()
+		? `${props.value.trimEnd()}, `
+		: props.value;
+	const state = new EditableState({value: `${initial}\n`});
+	let suggest = null as {items: Contact[]; index: number} | null;
+	let text: HTMLElement | null = null;
+	const listOf = () => state.value.replace(/\n$/, "");
+	const area = () => text && text.parentElement as ContentArea | null;
+
+	const suggestNow = () => {
+		const list = listOf();
+		const {chips, rest} = chipsOf(list);
+		const token = rest.trim();
+		const focused = !!text && text.ownerDocument.activeElement === text;
+		const items = focused && props.contacts && token && !token.includes("<")
+			? matchContacts(props.contacts, token, {
+				skip: splitAddresses(chips.join("")).map(addressOf),
+			})
+			: [];
+		const typed = token.toLowerCase();
+		suggest = items.length && !items.some((item) => item.address === typed)
+			? {items, index: 0}
+			: null;
+	};
+
+	const setList = (list: string) => {
+		state.setValue(`${list}\n`);
+		props.onchange(list);
+		this.refresh(() => suggest = null);
+		area()?.setSelectionRange(list.length, list.length);
+	};
+
+	const accept = () => {
+		if (suggest) {
+			const done = splitAddresses(chipsOf(listOf()).chips.join(""));
+			const picked = formatContact(suggest.items[suggest.index]);
+			setList([...done, picked].join(", ") + ", ");
+		}
+	};
+
+	const commit = () => {
+		const list = listOf();
+		if (chipsOf(list).rest.trim()) {
+			setList(`${list.trimEnd()}, `);
+		}
+	};
+
+	const onkeydown = (ev: Event) => {
+		const key = keyName(ev as KeyboardEvent);
+		if (suggest) {
+			const count = suggest.items.length;
+			switch (key) {
+				case "<Down>":
+				case "<C-n>":
+					ev.preventDefault();
+					this.refresh(() => suggest!.index = (suggest!.index + 1) % count);
+					return;
+				case "<Up>":
+				case "<C-p>":
+					ev.preventDefault();
+					this.refresh(() =>
+						suggest!.index = (suggest!.index - 1 + count) % count);
+					return;
+				case "<Tab>":
+				case "<CR>":
+					ev.preventDefault();
+					accept();
+					return;
+				case "<Esc>":
+					ev.preventDefault();
+					this.refresh(() => suggest = null);
+					return;
+			}
+		}
+
+		if (key === "<CR>") {
+			ev.preventDefault();
+			commit();
+		} else if (key === "<Tab>") {
+			commit();
+		}
+	};
+
+	const onfocus = () => {
+		const end = listOf().length;
+		area()?.setSelectionRange(end, end);
+	};
+
+	const onblur = () => {
+		if (suggest) {
+			this.refresh(() => suggest = null);
+		}
+	};
+
+	this.addEventListener("statechange", () => {
+		const list = listOf();
+		if (list.includes("\n")) {
+			setList(list.replace(/\s*\n\s*/g, ", "));
+			return;
+		}
+
+		props.onchange(list);
+		this.refresh(suggestNow);
+	});
+
+	let known = props.contacts;
+	for (props of this) {
+		if (props.contacts !== known) {
+			known = props.contacts;
+			suggestNow();
+		}
+
+		const {chips, rest} = chipsOf(listOf());
+		let offset = 0;
+		const shown = chips.map((raw) => {
+			const at = offset;
+			offset += raw.length;
+			if (raw.trim() === ",") {
+				return raw;
+			}
+
+			const bad = !addressOf(raw.trim().replace(/,$/, "")).includes("@");
+			return (
+				<span
+					key={state.keyer.keyAt(at)}
+					class={bad ? "chip bad" : "chip"}
+					contenteditable="false"
+					data-content={raw}
+				>
+					{chipLabel(raw)}
+				</span>
+			);
+		});
+		yield (
+			<>
+				<div class="field">
+					<label>{props.name === "to" ? "To:" : "Cc:"}</label>
+					<Editable state={state}>
+						<div
+							class="recipients"
+							contenteditable="true"
+							spellcheck="false"
+							data-name={props.name}
+							ref={(el: HTMLElement) => text = el}
+							onkeydown={onkeydown}
+							onfocus={onfocus}
+							onblur={onblur}
+						>
+							{shown}
+							{rest}
+						</div>
+					</Editable>
+				</div>
+				{suggest && (
+					<div class="suggest">
+						{suggest.items.map((contact, i) => (
+							<div class={i === suggest!.index ? "pick selected" : "pick"}>
+								<span class="name">{contact.name || contact.address}</span>
+								{contact.name && (
+									<span class="address">{contact.address}</span>
+								)}
+							</div>
+						))}
+					</div>
+				)}
+			</>
 		);
 	}
 }

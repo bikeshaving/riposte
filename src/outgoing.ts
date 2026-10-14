@@ -139,6 +139,34 @@ export function splitAddresses(list: string): string[] {
 	return out;
 }
 
+export function chipsOf(list: string): {chips: string[]; rest: string} {
+	const chips: string[] = [];
+	let start = 0;
+	let quoted = false;
+	let angle = false;
+	for (let i = 0; i < list.length; i++) {
+		const char = list[i];
+		if (char === '"') {
+			quoted = !quoted;
+		} else if (char === "<" && !quoted) {
+			angle = true;
+		} else if (char === ">" && !quoted) {
+			angle = false;
+		} else if (char === "," && !quoted && !angle) {
+			let end = i + 1;
+			while (list[end] === " ") {
+				end++;
+			}
+
+			chips.push(list.slice(start, end));
+			start = end;
+			i = end - 1;
+		}
+	}
+
+	return {chips, rest: list.slice(start)};
+}
+
 export function addressOf(entry: string): string {
 	const match = entry.match(/<([^>]+)>/);
 	return (match ? match[1] : entry).trim().toLowerCase();

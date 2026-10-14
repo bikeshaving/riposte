@@ -157,7 +157,9 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 	};
 	const picks = () => [...document.querySelectorAll(".suggest .pick .name")]
 		.map((el: any) => el.textContent);
-	const to = () => document.querySelector('input[name="to"]');
+	const to = () => document.querySelector('.recipients[data-name="to"]');
+	const chips = () => [...to().querySelectorAll(".chip")]
+		.map((el: any) => el.textContent);
 	await until(() => document.querySelector(".row"));
 	await press("c");
 	await until(() => document.querySelector(".compose"));
@@ -168,7 +170,10 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 	expect(document.querySelector(".suggest .pick.selected .name").textContent)
 		.toBe("Charles Babbage");
 	await press("\t");
-	expect(to().value).toBe("Charles Babbage <babbage@example.com>, ");
+	expect(to().parentElement.value).toBe(
+		"Charles Babbage <babbage@example.com>, \n",
+	);
+	expect(chips()).toEqual(["Charles Babbage"]);
 	expect(picks()).toEqual([]);
 	await press("ma");
 	await until(() => picks().length === 1);
@@ -176,8 +181,29 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 	expect(picks()).toEqual([]);
 	expect(document.querySelector(".compose")).not.toBe(null);
 	await press("\t");
-	expect(to().value).toBe("Charles Babbage <babbage@example.com>, ma");
-	expect(document.activeElement.name).toBe("cc");
+	expect(to().parentElement.value).toBe(
+		"Charles Babbage <babbage@example.com>, ma, \n",
+	);
+	expect(chips()).toEqual(["Charles Babbage", "ma"]);
+	expect(to().querySelector(".chip.bad").textContent).toBe("ma");
+	expect(document.activeElement.dataset.name).toBe("cc");
+	await press("Ada <ada@example.com>\r");
+	await press("\x7f");
+	expect(document.querySelector('.recipients[data-name="cc"] .chip')).toBe(
+		null,
+	);
+	await press("\x1b[Z\x7f");
+	expect(chips()).toEqual(["Charles Babbage"]);
+	await press("ada@example.com,mary@example.com");
+	expect(chips()).toEqual(["Charles Babbage", "ada@example.com"]);
+	terminal.send("\x1b[200~\nwheatstone@example.com\n\x1b[201~");
+	await until(() => chips().length === 4);
+	expect(chips()).toEqual([
+		"Charles Babbage",
+		"ada@example.com",
+		"mary@example.com",
+		"wheatstone@example.com",
+	]);
 	terminal.send("\x1b");
 	await until(() => !document.querySelector(".compose"));
 	terminal.send("q");

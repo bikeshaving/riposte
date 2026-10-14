@@ -193,9 +193,12 @@ test("Enter after / searches message text, and Esc goes back", async () => {
 test("r replies in Markdown with a live preview", async () => {
 	await press("r");
 	await until(() => document.querySelector(".compose"));
-	const inputs = [...document.querySelectorAll(".field input")];
-	expect(inputs[0].value).toBe("Ada Lovelace <ada@example.com>");
-	expect(inputs[2].value).toBe("Re: Notes on the Analytical Engine");
+	const to = document.querySelector('.recipients[data-name="to"]');
+	expect(to.querySelector(".chip").textContent).toBe("Ada Lovelace");
+	expect(to.parentElement.value).toBe("Ada Lovelace <ada@example.com>, \n");
+	expect(document.querySelector(".field input").value).toBe(
+		"Re: Notes on the Analytical Engine",
+	);
 	expect(document.activeElement.className).toBe("text");
 	await press("**Bold** idea");
 	const text = document.querySelector(".text");
@@ -220,7 +223,7 @@ test("a reply folds the quote, keeps it in the text, and shows the draft in the 
 	expect(fold.querySelector("summary").textContent).toBe(
 		"Ada Lovelace wrote · 13 lines · Ctrl+O to show",
 	);
-	const area = document.querySelector("content-area");
+	const area = document.querySelector(".editor content-area");
 	expect(area.value).toContain("> Hi,");
 	expect(area.value).not.toContain("wrote · 13 lines");
 	await press("\x0f");
@@ -245,7 +248,7 @@ test("a reply folds the quote, keeps it in the text, and shows the draft in the 
 
 test("Enter inside the opened quote keeps the quote folded together", async () => {
 	await press("\x0f");
-	const area = document.querySelector("content-area");
+	const area = document.querySelector(".editor content-area");
 	const at = area.value.indexOf("> Hi,") + "> Hi,".length;
 	area.setSelectionRange(at, at);
 	await press("\r");
@@ -268,7 +271,7 @@ test("Enter inside the opened quote keeps the quote folded together", async () =
 });
 
 test("the arrow keys skip the folded quote and step into the open one", async () => {
-	const area = document.querySelector("content-area");
+	const area = document.querySelector(".editor content-area");
 	const lineAt = () => {
 		const node = document.getSelection().focusNode;
 		const element = node.nodeType === 1 ? node : node.parentElement;
@@ -363,8 +366,9 @@ test("a draft reopens in the composer and saving it keeps one copy", async () =>
 	expect(document.querySelector(".row .draft").textContent).toBe("Draft ");
 	await press("\r");
 	await until(() => document.querySelector(".compose"));
-	const inputs = [...document.querySelectorAll(".field input")];
-	expect(inputs[2].value).toBe("Re: Notes on the Analytical Engine");
+	expect(document.querySelector(".field input").value).toBe(
+		"Re: Notes on the Analytical Engine",
+	);
 	expect(document.querySelector(".text").textContent).toContain(
 		"**Bold** idea",
 	);

@@ -93,7 +93,8 @@ test("Enter continues a list, Tab and Shift+Tab nest it, and Enter on an empty i
 		await press("\r");
 		await press("\r");
 		await press("end");
-		const area = (session.term.document as any).querySelector("content-area");
+		const area =
+			(session.term.document as any).querySelector(".editor content-area");
 		expect(area.value).toBe(
 			"- [x] one\n- [ ] two\n  - [ ] three\n- [ ] four\nend\n",
 		);
