@@ -159,7 +159,7 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 		.map((el: any) => el.textContent);
 	const to = () => document.querySelector('.recipients[data-name="to"]');
 	const chips = () => [...to().querySelectorAll(".chip")]
-		.map((el: any) => el.textContent);
+		.map((el: any) => el.textContent.trim());
 	await until(() => document.querySelector(".row"));
 	await press("c");
 	await until(() => document.querySelector(".compose"));
@@ -185,17 +185,24 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 		"Charles Babbage <babbage@example.com>, ma, \n",
 	);
 	expect(chips()).toEqual(["Charles Babbage", "ma"]);
-	expect(to().querySelector(".chip.bad").textContent).toBe("ma");
+	expect(to().querySelector(".chip.bad").textContent).toBe(" ma ");
 	expect(document.activeElement.dataset.name).toBe("cc");
-	await press("Ada <ada@example.com>\r");
+	await press("Ada <ada@example.com>");
+	await press("\r");
+	const cc = () => document.querySelector('.recipients[data-name="cc"]');
+	expect(cc().parentElement.value).toBe("Ada <ada@example.com>, \n");
+	expect(cc().querySelector(".chip").textContent).toBe(" Ada ");
 	await press("\x7f");
-	expect(document.querySelector('.recipients[data-name="cc"] .chip')).toBe(
-		null,
-	);
-	await press("\x1b[Z\x7f");
+	expect(cc().parentElement.value).toBe("\n");
+	await press("\x1b[Z");
+	await press("\x7f");
 	expect(chips()).toEqual(["Charles Babbage"]);
-	await press("ada@example.com,mary@example.com");
+	await press("ada@example.com,");
+	await press("mary@example.com");
 	expect(chips()).toEqual(["Charles Babbage", "ada@example.com"]);
+	expect(to().parentElement.value).toBe(
+		"Charles Babbage <babbage@example.com>, ada@example.com, mary@example.com\n",
+	);
 	terminal.send("\x1b[200~\nwheatstone@example.com\n\x1b[201~");
 	await until(() => chips().length === 4);
 	expect(chips()).toEqual([

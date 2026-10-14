@@ -37,7 +37,7 @@ export const COMPOSE_STYLE = `
 	.field content-area { flex: 1; min-width: 0; }
 	.recipients { outline: none; white-space: pre-wrap; }
 	.recipients:focus { background-color: #1c1c1c; }
-	.chip { background-color: #3a3a3a; color: #e4e4e4; padding: 0 1ch; margin-right: 1ch; }
+	.chip { background-color: #3a3a3a; color: #e4e4e4; }
 	.chip.bad { background-color: #5f0000; }
 	.suggest .pick { display: flex; padding: 0 1ch 0 10ch; white-space: nowrap; }
 	.suggest .pick .name { width: 24ch; flex: none; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
@@ -324,11 +324,11 @@ function *Recipients(
 			: null;
 	};
 
-	const setList = (list: string) => {
+	const setList = (list: string, cursor = list.length) => {
 		state.setValue(`${list}\n`);
 		props.onchange(list);
 		this.refresh(() => suggest = null);
-		area()?.setSelectionRange(list.length, list.length);
+		area()?.setSelectionRange(cursor, cursor);
 	};
 
 	const accept = () => {
@@ -347,6 +347,7 @@ function *Recipients(
 	};
 
 	const onkeydown = (ev: Event) => {
+		const range = area()?.getSelectionRange();
 		const key = keyName(ev as KeyboardEvent);
 		if (suggest) {
 			const count = suggest.items.length;
@@ -371,6 +372,28 @@ function *Recipients(
 					ev.preventDefault();
 					this.refresh(() => suggest = null);
 					return;
+			}
+		}
+
+		const step = key === "<BS>" || key === "<Left>" || key === "<Right>";
+		if (step && range && range.start === range.end) {
+			const list = listOf();
+			let at = 0;
+			for (const raw of chipsOf(list).chips) {
+				const next = at + raw.length;
+				if (key === "<Right>" ? range.start === at : range.start === next) {
+					ev.preventDefault();
+					if (key === "<BS>") {
+						setList(list.slice(0, at) + list.slice(next), at);
+					} else {
+						const to = key === "<Left>" ? at : next;
+						area()!.setSelectionRange(to, to);
+					}
+
+					return;
+				}
+
+				at = next;
 			}
 		}
 
@@ -400,6 +423,25 @@ function *Recipients(
 			return;
 		}
 
+		const {chips, rest} = chipsOf(list);
+		if (chips.some((raw) => !raw.endsWith(" "))) {
+			const cursor = area()?.getSelectionRange().start ?? list.length;
+			let moved = cursor;
+			let at = 0;
+			for (const raw of chips) {
+				at += raw.length;
+				if (!raw.endsWith(" ") && at <= cursor) {
+					moved++;
+				}
+			}
+
+			setList(
+				chips.map((raw) => raw.endsWith(" ") ? raw : `${raw} `).join("") + rest,
+				moved,
+			);
+			return;
+		}
+
 		props.onchange(list);
 		this.refresh(suggestNow);
 	});
@@ -421,15 +463,19 @@ function *Recipients(
 			}
 
 			const bad = !addressOf(raw.trim().replace(/,$/, "")).includes("@");
+			const body = raw.replace(/ +$/, "");
 			return (
-				<span
-					key={state.keyer.keyAt(at)}
-					class={bad ? "chip bad" : "chip"}
-					contenteditable="false"
-					data-content={raw}
-				>
-					{chipLabel(raw)}
-				</span>
+				<>
+					<span
+						key={state.keyer.keyAt(at)}
+						class={bad ? "chip bad" : "chip"}
+						contenteditable="false"
+						data-content={body}
+					>
+						{` ${chipLabel(raw)} `}
+					</span>
+					{raw.slice(body.length)}
+				</>
 			);
 		});
 		yield (
