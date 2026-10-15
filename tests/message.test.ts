@@ -1,7 +1,7 @@
 import {expect, test} from "@b9g/libuild/test";
 
 import {readFixture} from "../src/fixtures.ts";
-import {readMessage} from "../src/message.ts";
+import {readMessage, textToHTML} from "../src/message.ts";
 
 const encoder = new TextEncoder();
 
@@ -74,4 +74,14 @@ test("an encrypted email says so, and hides its control part", async () => {
 	expect(message.html).toContain("encrypted with PGP");
 	expect((message.attachments ?? []).map((part) => part.filename))
 		.toEqual(["encrypted.asc"]);
+});
+
+test("quoted lines in plain text become nested quotes", () => {
+	expect(textToHTML("hi\n> a\n>> b\n> c\n\nok")).toBe(
+		"<pre style=\"white-space: pre-wrap; max-width: 80ch; margin-inline: auto\">" +
+		"<div>hi</div><blockquote style=\"margin: 0\"><div>a</div>" +
+		"<blockquote style=\"margin: 0\"><div>b</div></blockquote><div>c</div>" +
+		"</blockquote><div><br></div><div>ok</div></pre>",
+	);
+	expect(textToHTML("a < b")).toContain(">a &lt; b</pre>");
 });

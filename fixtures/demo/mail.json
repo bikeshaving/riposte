@@ -14,12 +14,9 @@
 	{"file": "mime-flowed-qp.eml", "hoursAgo": 96, "seen": true},
 	{"file": "client-outlook-web.eml", "hoursAgo": 110, "seen": true},
 	{"file": "client-thunderbird.eml", "hoursAgo": 135, "seen": true},
-	{"file": "mime-pgp-encrypted.eml", "hoursAgo": 140, "seen": false},
 	{"file": "mime-inline-images.eml", "hoursAgo": 175, "seen": true},
-	{"file": "mime-pgp-signed.eml", "hoursAgo": 215, "seen": true},
 	{"file": "client-forward-attached.eml", "hoursAgo": 230, "seen": true},
 	{"file": "mime-digest.eml", "hoursAgo": 290, "seen": false},
 	{"file": "mime-bounce-dmarc.eml", "hoursAgo": 330, "seen": true},
-	{"file": "client-long-chain.eml", "hoursAgo": 400, "seen": true},
-	{"file": "mime-smime-signed.eml", "hoursAgo": 400, "seen": true}
+	{"file": "client-long-chain.eml", "hoursAgo": 400, "seen": true}
 ]

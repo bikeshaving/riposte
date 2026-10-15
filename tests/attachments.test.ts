@@ -58,6 +58,7 @@ test("names are made safe for the file system", () => {
 	expect(name("report?.pdf. ")).toBe("report.pdf");
 	expect(name("a\u0000b:c")).toBe("a_b_c");
 	expect(name("")).toBe("attachment.pdf");
+	expect(name("", "text/rfc822-headers")).toBe("original-headers.txt");
 	expect(isRisky("Invoice.PDF.command")).toBe(true);
 	expect(isRisky("setup.pkg")).toBe(true);
 	expect(isRisky("notes.pdf")).toBe(false);

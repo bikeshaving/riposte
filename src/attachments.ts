@@ -57,6 +57,12 @@ const EXTENSIONS: Record<string, string> = {
 	"message/rfc822": ".eml",
 };
 
+const NAMES: Record<string, string> = {
+	"text/rfc822-headers": "original-headers.txt",
+	"message/delivery-status": "delivery-status.txt",
+	"message/rfc822": "message.eml",
+};
+
 export function safeName(
 	attachment: Pick<Attachment, "filename" | "mimeType">,
 ): string {
@@ -65,7 +71,9 @@ export function safeName(
 		.replace(/[*?"<>|]/g, "")
 		.replace(/^[.\s]+|[.\s]+$/g, "")
 		.slice(0, 200);
-	return base || `attachment${EXTENSIONS[attachment.mimeType] ?? ""}`;
+	return base ||
+		NAMES[attachment.mimeType] ||
+		`attachment${EXTENSIONS[attachment.mimeType] ?? ""}`;
 }
 
 export function isRisky(name: string): boolean {

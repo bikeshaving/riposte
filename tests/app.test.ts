@@ -126,10 +126,10 @@ test("t in the list sets plain text for all mail, and t in a message for that em
 	);
 	await press("\r");
 	await until(() => document.querySelector("mail-view"));
-	expect(shown()).toContain("> Jacquard loom");
+	expect(shown()).toContain("**notes**");
 	await press("t");
-	expect(shown()).not.toContain("> Jacquard loom");
-	expect(shown()).toContain("Jacquard loom");
+	expect(shown()).not.toContain("**notes**");
+	expect(shown()).toContain("notes");
 	expect(document.querySelector(".titlebar .mode")).toBe(null);
 	expect(notice()).toBe("HTML");
 	await press("h");
@@ -139,7 +139,7 @@ test("t in the list sets plain text for all mail, and t in a message for that em
 	);
 	await press("\r");
 	await until(() => document.querySelector("mail-view"));
-	expect(shown()).toContain("> Jacquard loom");
+	expect(shown()).toContain("**notes**");
 	await press("h");
 	await press("t");
 	await until(() => rows().length === 11);

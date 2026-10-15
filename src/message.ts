@@ -139,7 +139,33 @@ function decode(input: Uint8Array, charset: string): string {
 }
 
 export function textToHTML(text: string): string {
-	return `<pre style="white-space: pre-wrap; max-width: 80ch; margin-inline: auto">${escapeHTML(text)}</pre>`;
+	const lines = text.split(/\r?\n/);
+	const body = lines.some((line) => line.startsWith(">"))
+		? quotedHTML(lines)
+		: escapeHTML(text);
+	return `<pre style="white-space: pre-wrap; max-width: 80ch; margin-inline: auto">${body}</pre>`;
+}
+
+function quotedHTML(lines: string[]): string {
+	let html = "";
+	for (let start = 0; start < lines.length;) {
+		const quoted = lines[start].startsWith(">");
+		let end = start;
+		while (end < lines.length && lines[end].startsWith(">") === quoted) {
+			end++;
+		}
+
+		const group = lines.slice(start, end);
+		html += quoted
+			? `<blockquote style="margin: 0">${
+				quotedHTML(group.map((line) => line.replace(/^> ?/, "")))
+			}</blockquote>`
+			: group.map((line) => `<div>${escapeHTML(line) || "<br>"}</div>`)
+				.join("");
+		start = end;
+	}
+
+	return html;
 }
 
 export function escapeHTML(text: string): string {
