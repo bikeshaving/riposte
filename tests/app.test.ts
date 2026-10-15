@@ -581,7 +581,7 @@ test("X unsubscribes from a list by email, after asking", async () => {
 	await press("\r");
 	await until(() => document.querySelector(".headers .list"));
 	expect(document.querySelector(".headers .list").textContent).toBe(
-		"List: Shapelib DevelopmentX to unsubscribe",
+		"List: Shapelib DevelopmentX unsubscribe",
 	);
 	await press("X");
 	await until(() => document.querySelector(".prompt.confirm"));
@@ -660,7 +660,7 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 	);
 	await press("J");
 	await until(() => lines()[1] === ">▾me");
-	expect(headers()).toContain("From: You <you@example.com>");
+	expect(headers()).toContain("You <you@example.com>");
 	expect(shown()).toContain("Brass, please.");
 	await press("r");
 	await until(() => document.querySelector(".compose"));
@@ -674,7 +674,9 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 	await until(() => lines()[1] === ">▾me");
 	await press("J");
 	await until(() => lines()[2] === ">▾Isambard Brunel");
-	expect(headers()).toContain("Subject: Hinges");
+	expect(document.querySelector(".headers .subject").textContent).toBe(
+		"Hinges",
+	);
 	await press("J");
 	await until(() =>
 		notice() === "This is the oldest email in the conversation.");

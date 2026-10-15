@@ -70,9 +70,11 @@ are marked as downloaded, so macOS checks them as it does browser downloads,
 and riposte won't open programs or scripts, only save them. Images that are
 part of the email's design aren't listed.
 
-Under the headers, a "Checked" line shows whether the sender's domain
-vouched for the message: `SPF pass · DKIM pass (example.com, matches From)
-· DMARC pass`, in green, yellow or red. It's read from your provider's own
+A mark after the sender shows whether their domain vouched for the email:
+a green `✓`, a yellow `?` when it's unclear, or a red `✗ not verified`.
+`via` names the domain that signed it when that isn't the sender's. Tab to
+the mark, or point at it, to see the checks in the status bar: `SPF pass ·
+DKIM pass (example.com, matches From) · DMARC pass`. They're read from your provider's own
 `Authentication-Results` header (Gmail's or iCloud's), never from one the
 sender could have added. `gh` shows every header, grouped; `gr` the
 delivery route, one server per line with the delay at each; `gm` the

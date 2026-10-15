@@ -136,6 +136,32 @@ export function formatVerdict(verdict: Verdict): string {
 	return parts.join(" · ");
 }
 
+export function verdictMark(verdict: Verdict): string {
+	return verdict.level === "good"
+		? "✓"
+		: verdict.level === "bad" ? "✗ not verified" : "?";
+}
+
+export function signerOf(verdict: Verdict): string {
+	if (verdict.dkim.some((each) => each.aligned && each.result === "pass")) {
+		return "";
+	}
+
+	return verdict.dkim.find((each) => each.result === "pass" && each.domain)
+		?.domain ?? "";
+}
+
+export function describeVerdict(verdict: Verdict, from: string): string {
+	const domain = domainOf(from);
+	const found = verdict.level === "good"
+		? `${verdict.server} checked that this came from ${domain}`
+		: verdict.level === "bad"
+		? `This email failed ${verdict.server}'s checks for ${domain}`
+		: `${verdict.server} couldn't confirm this came from ${domain}`;
+	const details = formatVerdict(verdict);
+	return details ? `${found}: ${details}` : found;
+}
+
 export interface Hop {
 	from: string;
 	by: string;

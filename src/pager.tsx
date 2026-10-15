@@ -29,11 +29,13 @@ import {type Message, textToHTML} from "./message.ts";
 import {toggleQuote} from "./quotes.ts";
 import {
 	authVerdict,
-	formatVerdict,
+	describeVerdict,
 	RAW_TITLES,
 	rawText,
 	type RawView,
+	signerOf,
 	type Verdict,
+	verdictMark,
 } from "./trust.ts";
 import {lineHeight} from "./units.ts";
 import {listName, unsubscribeOf} from "./unsubscribe.ts";
@@ -51,15 +53,24 @@ export const PAGER_STYLE = `
 	.email-line .when { width: 18ch; flex: none; margin-right: 1ch; }
 	.email-line .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.thread.hidden { display: none; }
-	.headers dt { display: inline; color: #808080; }
-	.headers dd { display: inline; margin: 0; }
-	.headers .subject { font-weight: bold; }
-	.headers .verdict.good dd { color: #87d787; }
-	.headers .verdict.bad dd { color: #ff5f5f; }
-	.headers .verdict.unsure dd { color: #ffd75f; }
-	.headers .verdict .by { color: #6c6c6c; }
+	.headers .label { color: #808080; }
+	.headers .top { display: flex; }
+	.headers .subject { flex: 1; min-width: 0; font-weight: bold; }
+	.headers .date { flex: none; margin-left: 2ch; color: #8a8a8a; }
+	.headers .people { display: flex; white-space: nowrap; }
+	.headers .from { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.headers .check { flex: none; margin-left: 1ch; }
+	.headers .check:focus { background-color: #ffd75f; color: #000000; }
+	.headers .check.good { color: #87d787; }
+	.headers .check.bad { color: #ff5f5f; font-weight: bold; }
+	.headers .check.unsure { color: #ffd75f; }
+	.headers .via { flex: none; margin-left: 1ch; color: #8a8a8a; }
+	.headers .to { flex: 0 1000 auto; margin-left: 1ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.headers .extras { display: flex; white-space: nowrap; }
+	.headers .attached { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 3ch; }
+	.headers .list { flex: none; }
 	.raw { margin: 0; padding: 0 1ch; white-space: pre-wrap; overflow-wrap: anywhere; color: #d0d0d0; }
-	.headers .hint { color: #6c6c6c; margin-left: 2ch; }
+	.headers .hint { color: #6c6c6c; margin-left: 1ch; }
 	.headers .attachment { display: flex; padding-left: 2ch; white-space: nowrap; }
 	.headers .attachment .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
 	.headers .attachment .type { width: 6ch; flex: none; color: #8a8a8a; }
@@ -78,6 +89,10 @@ export const PAGER_STYLE = `
 	.status .link { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .confirm { color: #000000; background-color: #ffd75f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .warning { color: #ff5f5f; flex: none; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 2ch; }
+	.status .verdict { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.status .verdict.good { color: #87d787; }
+	.status .verdict.bad { color: #ff5f5f; }
+	.status .verdict.unsure { color: #ffd75f; }
 	.status .spacer { flex: 1; }
 	.status .pending { color: #ffd700; margin-right: 2ch; }
 	.status .find { flex: 1; display: flex; color: #ffffff; }
@@ -100,6 +115,15 @@ export interface ThreadEmailView {
 const WHEN = new Intl.DateTimeFormat("en-US", {
 	month: "short",
 	day: "numeric",
+	hour: "numeric",
+	minute: "2-digit",
+});
+
+const DATE = new Intl.DateTimeFormat("en-US", {
+	weekday: "short",
+	month: "short",
+	day: "numeric",
+	year: "numeric",
 	hour: "numeric",
 	minute: "2-digit",
 });
@@ -155,6 +179,12 @@ export function *Pager(
 	let raw = null as RawView | null;
 	let verdictFor = null as Message | null;
 	let verdict = null as Verdict | null;
+	let checking = false;
+	const showCheck = (shown: boolean) => {
+		if (shown !== checking) {
+			this.refresh(() => checking = shown);
+		}
+	};
 	const verdictOf = () => {
 		if (verdictFor !== props.message) {
 			verdictFor = props.message;
@@ -730,64 +760,53 @@ export function *Pager(
 
 		yield (
 			<div class="pager">
-				<dl class="headers">
-					{message.from && (
-						<div>
-							<dt>From: </dt>
-							<dd>{message.from}</dd>
-						</div>
-					)}
-					{message.to && (
-						<div>
-							<dt>To: </dt>
-							<dd>{message.to}</dd>
-						</div>
-					)}
-					{message.cc && (
-						<div>
-							<dt>Cc: </dt>
-							<dd>{message.cc}</dd>
-						</div>
-					)}
-					{message.date && (
-						<div>
-							<dt>Date: </dt>
-							<dd>{formatDate(message.date)}</dd>
-						</div>
-					)}
-					{message.subject && (
-						<div class="subject">
-							<dt>Subject: </dt>
-							<dd>{message.subject}</dd>
-						</div>
-					)}
-					{attachments().length > 0 && (
-						<div class="attached">
-							<dt>Attached: </dt>
-							{!attaching && (
-								<dd>
-									{attachedSummary()}
-									<span class="hint">A to open or save</span>
-								</dd>
+				<div class="headers">
+					<div class="top">
+						<span class="subject">{message.subject}</span>
+						{message.date && (
+							<span class="date">{formatDate(message.date)}</span>
+						)}
+					</div>
+					<div class="people">
+						<span class="from">{message.from}</span>
+						{verdictOf() && (
+							<span
+								class={`check ${verdictOf()!.level}`}
+								tabindex="0"
+								onfocus={() => showCheck(true)}
+								onblur={() => showCheck(false)}
+								onmouseover={() => showCheck(true)}
+								onmouseout={() => showCheck(false)}
+							>
+								{verdictMark(verdictOf()!)}
+							</span>
+						)}
+						{verdictOf() && signerOf(verdictOf()!) && (
+							<span class="via">{`via ${signerOf(verdictOf()!)}`}</span>
+						)}
+						<span class="to">
+							{message.to && <span class="label">to </span>}
+							{message.to}
+							{message.cc && <span class="label"> cc </span>}
+							{message.cc}
+						</span>
+					</div>
+					{(attachments().length > 0 || listOf()) && (
+						<div class="extras">
+							{attachments().length > 0 && (
+								<span class="attached">
+									<span class="label">Attached: </span>
+									{!attaching && attachedSummary()}
+									{!attaching && <span class="hint">A open</span>}
+								</span>
 							)}
-						</div>
-					)}
-					{listOf() && (
-						<div class="list">
-							<dt>List: </dt>
-							<dd>
-								{listOf()}
-								<span class="hint">X to unsubscribe</span>
-							</dd>
-						</div>
-					)}
-					{verdictOf() && (
-						<div class={`verdict ${verdictOf()!.level}`}>
-							<dt>Checked: </dt>
-							<dd>
-								{formatVerdict(verdictOf()!)}
-								<span class="by">{` by ${verdictOf()!.server}`}</span>
-							</dd>
+							{listOf() && (
+								<span class="list">
+									<span class="label">List: </span>
+									{listOf()}
+									<span class="hint">X unsubscribe</span>
+								</span>
+							)}
 						</div>
 					)}
 					{attaching && attachments().map((each, i) => (
@@ -797,7 +816,7 @@ export function *Pager(
 							<span class="size">{formatSize(each.size)}</span>
 						</div>
 					))}
-				</dl>
+				</div>
 				<div class="scroller" ref={attachScroller} onscroll={onscroll}>
 					{raw && (
 						<pre class="raw">
@@ -907,11 +926,24 @@ export function *Pager(
 								{focusedReport ? focusedReport.shown : focusedLink}
 							</span>
 						)}
+					{!attaching &&
+						!finding &&
+						!needle &&
+						!pending &&
+						!notice &&
+						checking &&
+						verdictOf() &&
+						(
+							<span class={`verdict ${verdictOf()!.level}`}>
+								{describeVerdict(verdictOf()!, message.from)}
+							</span>
+						)}
 					{!finding &&
 						!needle &&
 						!pending &&
 						!notice &&
 						!focusedLink &&
+						!checking &&
 						!showPlain &&
 						blocked > 0 &&
 						(
@@ -930,7 +962,7 @@ export function *Pager(
 
 function formatDate(date: string): string {
 	const parsed = new Date(date);
-	return Number.isNaN(parsed.getTime()) ? date : parsed.toLocaleString();
+	return Number.isNaN(parsed.getTime()) ? date : DATE.format(parsed);
 }
 
 function linkIn(ev: Event): HTMLAnchorElement | null {

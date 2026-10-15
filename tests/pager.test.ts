@@ -66,7 +66,7 @@ test("the pager shows headers and the message in a shadow root", async () => {
 			);
 			const view = document.querySelector("mail-view");
 			expect(view.shadowRoot.querySelector("p").textContent).toBe("hi");
-			const outside = document.querySelector(".headers dd");
+			const outside = document.querySelector(".headers .from");
 			expect(session.term.window.getComputedStyle(outside).color).not.toBe(
 				"rgb(255, 0, 0)",
 			);
@@ -358,11 +358,11 @@ test("A lists the attachments, and o opens the chosen one", async () => {
 		const press = (data: string) => type(terminal, session.term, data);
 		const text = (selector: string) =>
 			document.querySelector(selector)?.textContent ?? null;
-		expect(text(".attached dd")).toBe(
-			"notes.pdf 120 KB · run.command 12 BA to open or save",
+		expect(text(".attached")).toBe(
+			"Attached: notes.pdf 120 KB · run.command 12 BA open",
 		);
 		await press("A");
-		expect(text(".attached dd")).toBe(null);
+		expect(text(".attached")).toBe("Attached: ");
 		expect(text(".attachment.selected")).toBe("notes.pdfPDF120 KB");
 		await press("j");
 		expect(text(".attachment.selected .name")).toBe("run.command");
@@ -383,7 +383,40 @@ test("A lists the attachments, and o opens the chosen one", async () => {
 		expect(text(".status .notice")).toBe("Opened notes.pdf.");
 		await press("\x1b");
 		expect(document.querySelector(".attachment")).toBe(null);
-		expect(text(".attached dd")).not.toBe(null);
+		expect(text(".attached")).not.toBe("Attached: ");
+	} finally {
+		await session.term.dispose();
+	}
+});
+
+test("From carries the check mark, and Tab to it explains the checks", async () => {
+	const terminal = new FakeTerminal({cols: 100, rows: 14});
+	const session = await openPager(
+		{
+			...message("<p>Confirm your details.</p>"),
+			from: "Bank <alerts@bank.example>",
+			headers: [
+				{
+					key: "authentication-results",
+					value:
+						"mx.google.com; dkim=pass header.i=@sendgrid.net; spf=pass smtp.mailfrom=sendgrid.net; dmarc=fail header.from=bank.example",
+				},
+			],
+		},
+		{transport: terminal.transport, cellSize: CELL},
+	);
+	try {
+		await frame(session.term);
+		const document = session.term.document as any;
+		const text = (selector: string) =>
+			document.querySelector(selector)?.textContent ?? null;
+		expect(text(".headers .check")).toBe("✗ not verified");
+		expect(text(".headers .via")).toBe("via sendgrid.net");
+		expect(text(".status .verdict")).toBe(null);
+		await type(terminal, session.term, "\t");
+		expect(text(".status .verdict")).toBe(
+			"This email failed mx.google.com's checks for bank.example: SPF pass · DKIM pass (sendgrid.net, not the From domain) · DMARC fail",
+		);
 	} finally {
 		await session.term.dispose();
 	}
