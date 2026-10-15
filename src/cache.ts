@@ -7,7 +7,7 @@ import BunDriver from "@b9g/zen/bun";
 
 import type {Summary} from "./store.ts";
 
-const VERSION = 5;
+const VERSION = 6;
 
 const Mailboxes = table("mailboxes", {
 	path: z.string().db.primary(),
@@ -30,6 +30,8 @@ const Messages = table(
 		draft: z.boolean(),
 		messageId: z.string(),
 		inReplyTo: z.string(),
+		references: z.string(),
+		threadId: z.string(),
 	},
 	{indexes: [["folder", "date"], ["folder", "uid"]]},
 );
@@ -117,6 +119,8 @@ export class Cache {
 					draft: !!message.draft,
 					messageId: message.messageId ?? "",
 					inReplyTo: message.inReplyTo ?? "",
+					references: (message.references ?? []).join(" "),
+					threadId: message.threadId ?? "",
 				}));
 			await this.db.exec`
 				INSERT INTO ${Messages} ${Messages.values(rows)}
@@ -146,6 +150,8 @@ export class Cache {
 			draft: row.draft,
 			messageId: row.messageId,
 			inReplyTo: row.inReplyTo,
+			references: row.references ? row.references.split(" ") : [],
+			threadId: row.threadId,
 		}));
 	}
 

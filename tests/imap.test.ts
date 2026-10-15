@@ -7,7 +7,7 @@ import hoodiecrow from "hoodiecrow-imap";
 import {ImapFlow} from "imapflow";
 
 import type {Config} from "../src/config.ts";
-import {IMAPStore, savesSentItself} from "../src/imap.ts";
+import {IMAPStore, referencesOf, savesSentItself} from "../src/imap.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
 
@@ -604,4 +604,13 @@ test("mail moved away by another client leaves the list on the next sync", async
 		await server.close();
 		await rm(dir, {recursive: true, force: true});
 	}
+});
+
+test("References are read from headers, even folded across lines", () => {
+	const headers = Buffer.from(
+		"X-Uniform-Type-Identifier: x\r\nReferences: <a@x>\r\n <b@x>\r\n\t<c@x>\r\n\r\n",
+	);
+	expect(referencesOf(headers)).toEqual(["<a@x>", "<b@x>", "<c@x>"]);
+	expect(referencesOf(Buffer.from("\r\n"))).toEqual([]);
+	expect(referencesOf(undefined)).toEqual([]);
 });

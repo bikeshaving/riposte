@@ -85,6 +85,7 @@ export class LocalStore implements Store {
 					draft: hasFlag(file, "D"),
 					messageId: email.messageId ?? "",
 					inReplyTo: email.inReplyTo ?? "",
+					references: email.references?.match(/<[^<>\s]+>/g) ?? [],
 				};
 			}),
 		);

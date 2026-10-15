@@ -17,6 +17,8 @@ export interface Summary {
 	draft?: boolean;
 	messageId?: string;
 	inReplyTo?: string;
+	references?: string[];
+	threadId?: string;
 	replyDraft?: boolean;
 }
 

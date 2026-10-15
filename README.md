@@ -25,6 +25,15 @@ type; Enter then searches the server. On Gmail that is a Gmail search of All
 Mail, so `from:`, `has:attachment` and the rest work. `Esc` goes back to the
 folder.
 
+Mail is grouped into conversations, Gmail-style: one row per conversation,
+with who took part ("Babbage, me (4)") and the date of the newest email,
+counting your replies from Sent. Replies are matched by `In-Reply-To` and
+`References`, and on Gmail by Gmail's own thread ID, so a reply to something
+you sent always lands in that conversation. Archive, delete, spam, move and
+read/unread act on every email of the conversation in that folder. Opening one
+lists the whole conversation above the email, with a line from each; it opens
+at the oldest unread email, or else the newest.
+
 The mouse works too: click an email to select it, double-click to open it,
 click a folder to open it, and click the folder name in the title bar to show
 or hide the folders (in a message, it goes back to the list).
@@ -37,7 +46,8 @@ Spam, so
 
 In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
 `Ctrl+D`/`Ctrl+U` move half a page, `n`/`p` go to the next or
-previous message, `Tab` moves between links, `Enter` opens the focused one, and `h`, `u`, `Esc` or
+previous email in the conversation and then on to the next conversation
+(clicking a line in the conversation opens that email too), `Tab` moves between links, `Enter` opens the focused one, and `h`, `u`, `Esc` or
 `q` go back.
 
 The status line shows where the focused link goes, and riposte asks before

@@ -41,6 +41,13 @@ export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; }
 	.headers { padding: 0 1ch; border-bottom: 1px solid #444444; }
+	.conversation { padding: 0 1ch; border-bottom: 1px solid #444444; }
+	.conversation .entry { display: flex; white-space: nowrap; color: #8a8a8a; }
+	.conversation .entry.current { color: #e4e4e4; font-weight: bold; }
+	.conversation .mark { width: 2ch; flex: none; }
+	.conversation .who { width: 18ch; flex: none; margin-right: 2ch; overflow: hidden; text-overflow: ellipsis; }
+	.conversation .when { width: 18ch; flex: none; margin-right: 1ch; }
+	.conversation .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.headers dt { display: inline; color: #808080; }
 	.headers dd { display: inline; margin: 0; }
 	.headers .subject { font-weight: bold; }
@@ -75,7 +82,38 @@ export const PAGER_STYLE = `
 	.status .found { color: #ffffff; margin-right: 2ch; }
 `;
 
+export interface ConversationEntry {
+	from: string;
+	date: Date | null;
+	snippet: string;
+	current: boolean;
+}
+
+const WHEN = new Intl.DateTimeFormat("en-US", {
+	month: "short",
+	day: "numeric",
+	hour: "numeric",
+	minute: "2-digit",
+});
+
+function conversationRows(
+	entries: ConversationEntry[],
+): Array<ConversationEntry & {index: number} | {more: number}> {
+	const at = entries.findIndex((entry) => entry.current);
+	const first = Math.max(0, at - 3);
+	const last = Math.min(entries.length, at + 4);
+	return [
+		...first > 0 ? [{more: first}] : [],
+		...entries
+			.slice(first, last)
+			.map((entry, i) => ({...entry, index: first + i})),
+		...last < entries.length ? [{more: entries.length - last}] : [],
+	];
+}
+
 export interface PagerProps {
+	conversation?: ConversationEntry[];
+	onpick?(index: number): unknown;
 	message: Message;
 	mail: Document;
 	plainMail?: Document | null;
@@ -622,6 +660,29 @@ export function *Pager(
 
 		yield (
 			<div class="pager">
+				{props.conversation && props.conversation.length > 1 && (
+					<div class="conversation">
+						{conversationRows(props.conversation).map((entry) =>
+							"more" in entry
+								? <div class="entry more">{`  ${entry.more} more`}</div>
+								: (
+									<div
+										class={entry.current ? "entry current" : "entry"}
+										onclick={() => props.onpick?.(entry.index)}
+									>
+										<span class="mark">{entry.current ? "▾" : "▸"}</span>
+										<span class="who">{entry.from}</span>
+										<span class="when">
+											{entry.date ? WHEN.format(entry.date) : ""}
+										</span>
+										<span class="snippet">
+											{entry.current ? "" : entry.snippet}
+										</span>
+									</div>
+								),
+						)}
+					</div>
+				)}
 				<dl class="headers">
 					{message.from && (
 						<div>

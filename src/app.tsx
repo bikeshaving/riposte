@@ -30,6 +30,7 @@ import {Pager, PAGER_STYLE} from "./pager.tsx";
 import {type ParserWindow, prepare, preparePlain} from "./render.ts";
 import {deliver} from "./smtp.ts";
 import type {Folder, Role, Sighting, Store, Summary} from "./store.ts";
+import {messageKey, type Thread, threadsOf} from "./threads.ts";
 import {htmlToMarkdown} from "./tomarkdown.ts";
 import {authVerdict, trustedServers} from "./trust.ts";
 import {lineHeight} from "./units.ts";
@@ -43,6 +44,7 @@ import {
 } from "./unsubscribe.ts";
 
 type Undo =
+	{kind: "group"; entries: Undo[]} |
 	{kind: "seen"; summary: Summary; seen: boolean} |
 	{
 		kind: "move";
@@ -94,6 +96,8 @@ export const APP_STYLE = `
 	.row .from { width: 22ch; display: flex; margin-right: 2ch; }
 	.row .from .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.row .from .draft { flex: none; margin-left: 1ch; }
+	.row .from .count { flex: none; margin-left: 1ch; color: #8a8a8a; }
+	.row.selected .from .count { color: #444444; }
 	.row .draft { color: #ff5f5f; }
 	.row.selected .draft { color: #af0000; }
 	.row .subject { flex: 1; overflow: hidden; text-overflow: ellipsis; }
@@ -153,14 +157,16 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"  /  go to a folder by name",
 		"c  compose",
 		"r  reply   a  reply all   f  forward",
-		"e  archive   d #  delete (asks first)   !  spam   v  move to",
-		"U  mark unread   I  mark read   z  undo   R  check for new mail",
+		"Each row is a conversation, and these act on all of its emails here:",
+		"  e  archive   d #  delete (asks first)   !  spam   v  move to",
+		"  U  mark unread   I  mark read",
+		"z  undo   R  check for new mail",
 		"X  unsubscribe from a mailing list (asks first)",
 		"/  filter, then Enter to search the server   Esc  back to the folder",
 		":  command   q  quit   ?  close this",
 	],
 	message: [
-		"j k  scroll            n p  next, previous message",
+		"j k  scroll   n p  next, previous email in the conversation, then on",
 		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
 		"Tab  next link   Enter  open it",
 		"/  find   n N  next, previous match   Esc  stop finding",
@@ -185,6 +191,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 interface Opened {
 	id: string;
 	summary: Summary;
+	row: Summary;
+	thread: Thread;
 	message: Message;
 	mail: Document;
 	plainMail: Document | null;
@@ -222,10 +230,6 @@ function originalMarkdown(window: ParserWindow, message: Message): string {
 	return htmlToMarkdown(document.body) || message.text;
 }
 
-function messageKey(id = ""): string {
-	return id.trim().replace(/^<|>$/g, "").toLowerCase();
-}
-
 export function markDrafts(summaries: Summary[], drafts: Summary[]): void {
 	const replied = new Set(drafts.map((draft) => messageKey(draft.inReplyTo)));
 	for (const summary of summaries) {
@@ -256,6 +260,7 @@ export function *App(
 	let folders: Folder[] = [];
 	let folder = 0;
 	let summaries: Summary[] = [];
+	let related: Summary[] = [];
 	let drafts: Summary[] = [];
 	let selected = 0;
 	let filter = "";
@@ -275,15 +280,35 @@ export function *App(
 	let search = null as {query: string; folder: Folder} | null;
 	const here = () => search ? search.folder : folders[folder];
 
-	let marked = {summaries, drafts};
+	let marked = {summaries, drafts, related, rows: [] as Summary[]};
+	const threads = new Map<Summary, Thread>();
 	const listed = () => {
-		if (marked.summaries !== summaries || marked.drafts !== drafts) {
-			marked = {summaries, drafts};
+		if (
+			marked.summaries !== summaries ||
+			marked.drafts !== drafts ||
+			marked.related !== related
+		) {
 			markDrafts(summaries, search ? [] : drafts);
+			threads.clear();
+			const grouped = here()?.role === "drafts"
+				? summaries.map((summary) => threadsOf([summary], [])[0])
+				: threadsOf(summaries, search ? [] : related);
+			for (const thread of grouped) {
+				threads.set(thread.here[0], thread);
+			}
+
+			marked = {
+				summaries,
+				drafts,
+				related,
+				rows: grouped.map((thread) => thread.here[0]),
+			};
 		}
 
-		return summaries;
+		return marked.rows;
 	};
+	const threadOf = (row: Summary): Thread =>
+		threads.get(row) ?? threadsOf([row], [])[0];
 
 	const visible = () => {
 		if (!filter) {
@@ -291,8 +316,9 @@ export function *App(
 		}
 
 		const needle = filter.toLowerCase();
-		return listed().filter(({from, subject}) =>
-			`${from} ${subject}`.toLowerCase().includes(needle),
+		return listed().filter((row) =>
+			threadOf(row).messages.some(({from, subject}) =>
+				`${from} ${subject}`.toLowerCase().includes(needle)),
 		);
 	};
 
@@ -424,6 +450,25 @@ export function *App(
 		}
 	};
 
+	const loadRelated = async (target: Folder) => {
+		const role = target.role === "sent" ? "inbox" : "sent";
+		const where = folders.find((each) => each.role === role);
+		const next = where && target.role !== "drafts"
+			? await store.list(where, {limit: PAGE}).catch(() => [])
+			: [];
+		if (folders[folder] === target) {
+			refresh(() => {
+				const current = visible()[selected];
+				related = next;
+				const index = current
+					? visible().findIndex((row) =>
+						threadOf(row).here.includes(current))
+					: -1;
+				move(index >= 0 ? index : selected);
+			});
+		}
+	};
+
 	let loads = 0;
 	const refreshList = async () => {
 		if (search) {
@@ -442,11 +487,13 @@ export function *App(
 			summaries = next;
 			more = next.length >= limit;
 			const index = current
-				? visible().findIndex((summary) => summary.id === current.id)
+				? visible().findIndex((row) =>
+					threadOf(row).here.some((summary) => summary.id === current.id))
 				: -1;
 			move(index >= 0 ? index : selected);
 		});
 		void loadDrafts();
+		void loadRelated(folders[folder]);
 	};
 
 	let checking = false;
@@ -491,6 +538,7 @@ export function *App(
 		cursor = folder;
 		loading = true;
 		summaries = [];
+		related = [];
 		selected = 0;
 		filter = "";
 		limit = PAGE;
@@ -516,6 +564,7 @@ export function *App(
 				move(0);
 			});
 			void loadDrafts();
+			void loadRelated(target);
 		} finally {
 			if (load === loads) {
 				refresh(() => loading = false);
@@ -589,27 +638,42 @@ export function *App(
 		}, 150);
 	};
 
+	const readSummary =
+		async (summary: Summary, row: Summary): Promise<Opened> => {
+			const id = summary.id;
+			const message = await readMessage(await source(id));
+			const thread = threadOf(row);
+			const where = here();
+			for (const each of thread.here.filter((candidate) => !candidate.seen)) {
+				each.seen = true;
+				void store.setSeen(each.id, true).then((next) => {
+					each.id = next;
+					return updateCount(where);
+				}).catch(fail);
+			}
+
+			showLoads(message);
+			const {document: mail} = prepare(window, message.html, {remote: true});
+			const plainMail = preparePlain(window, message);
+			return {id, summary, row, thread, message, mail, plainMail};
+		};
+
 	const readSelected = async (): Promise<Opened | null> => {
-		const summary = visible()[selected];
-		if (!summary) {
+		const row = visible()[selected];
+		if (!row) {
 			return null;
 		}
 
-		const id = summary.id;
-		const message = await readMessage(await source(id));
-		if (!summary.seen) {
-			summary.seen = true;
-			const where = here();
-			void store.setSeen(id, true).then((next) => {
-				summary.id = next;
-				return updateCount(where);
-			}).catch(fail);
-		}
+		const thread = threadOf(row);
+		const summary =
+			thread.messages.find((each) =>
+				!each.seen && thread.here.includes(each)) ?? thread.latest;
+		return readSummary(summary, row);
+	};
 
-		showLoads(message);
-		const {document: mail} = prepare(window, message.html, {remote: true});
-		const plainMail = preparePlain(window, message);
-		return {id, summary, message, mail, plainMail};
+	const readRow = async (): Promise<Opened | null> => {
+		const row = visible()[selected];
+		return row ? readSummary(row, row) : null;
 	};
 
 	let identities = identitiesOf(config.from, config.identities ?? []);
@@ -671,6 +735,28 @@ export function *App(
 		});
 	};
 
+	const snippets = new Map<string, string>();
+	const loadSnippets = (thread: Thread) => {
+		for (const summary of thread.messages) {
+			if (thread.messages.length < 2 || snippets.has(summary.id)) {
+				continue;
+			}
+
+			snippets.set(summary.id, "");
+			void source(summary.id)
+				.then(readMessage)
+				.then((message) => {
+					const text =
+						message.text ||
+						prepare(window, message.html).document.body.textContent ||
+						"";
+					snippets.set(summary.id, snippetOf(text));
+					refresh();
+				})
+				.catch(() => snippets.delete(summary.id));
+		}
+	};
+
 	const open = async () => {
 		if (here().role === "drafts") {
 			const summary = visible()[selected];
@@ -694,7 +780,21 @@ export function *App(
 				view = "message";
 				notice = "";
 			});
+			loadSnippets(next.thread);
 		}
+	};
+
+	const showInThread = async (summary: Summary) => {
+		if (!opened) {
+			return;
+		}
+
+		const next = await readSummary(summary, opened.row);
+		refresh(() => {
+			opened = next;
+			notice = "";
+		});
+		loadSnippets(next.thread);
 	};
 
 	const toggleImages = () => {
@@ -724,7 +824,7 @@ export function *App(
 	};
 
 	const reply = async (kind: "reply" | "reply-all" | "forward" = "reply") => {
-		const original = view === "message" ? opened : await readSelected();
+		const original = view === "message" ? opened : await readRow();
 		if (!original) {
 			return;
 		}
@@ -745,7 +845,13 @@ export function *App(
 			: kind === "reply-all"
 			? replyAllDraft(original.message, identities, quoted)
 			: replyDraft(original.message, quoted);
-		const from = pickIdentity(original.message, identities);
+		const own = identities.find((entry) =>
+			addressOf(entry) === addressOf(original.message.from));
+		if (own && kind === "reply") {
+			next.to = original.message.to;
+		}
+
+		const from = own ?? pickIdentity(original.message, identities);
 		if (from && addressOf(from) !== addressOf(config.from)) {
 			next.from = from;
 		}
@@ -763,6 +869,44 @@ export function *App(
 
 	const current = () =>
 		view === "message" && opened ? opened.summary : visible()[selected];
+	const currentRow = () =>
+		view === "message" && opened ? opened.row : visible()[selected];
+	const conversation = () => {
+		const row = currentRow();
+		return row ? threadOf(row).here : [];
+	};
+	const isMine = (summary: Summary) => {
+		const from = summary.from.trim().toLowerCase();
+		return !!from && identities.some((entry) =>
+			addressOf(entry) === from ||
+			entry.replace(/\s*<[^>]*>\s*$/, "").replace(/^"|"$/g, "").trim()
+				.toLowerCase() === from);
+	};
+	const describe = (row: Summary): RowData => {
+		const thread = threadOf(row);
+		const names: string[] = [];
+		for (const summary of thread.messages) {
+			const name = isMine(summary) ? "me" : summary.from;
+			if (!names.includes(name)) {
+				names.push(name);
+			}
+		}
+
+		return {
+			summary: row,
+			names: names.length > 1
+				? names.map((name) =>
+					name === "me" ? name : name.replace(/^\S+\s+(?=\S)/, ""))
+					.join(", ")
+				: names[0] ?? "",
+			count: thread.messages.length,
+			unread: thread.here.some((summary) => !summary.seen),
+			date: thread.latest.date,
+			replyDraft: thread.messages.some((summary) => summary.replyDraft),
+		};
+	};
+	const byDate = (a: Summary, b: Summary) =>
+		(b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0);
 
 	const findFolder = (name: string) => {
 		const wanted = name.trim().toLowerCase();
@@ -772,7 +916,7 @@ export function *App(
 	};
 
 	const moveTo = async (
-		summary: Summary,
+		chosen: Summary[],
 		target: Folder | Role,
 		action: "archive" | "delete" | "spam" | "move",
 	) => {
@@ -786,29 +930,39 @@ export function *App(
 		}
 
 		refresh(() => {
-			summaries = summaries.filter((candidate) => candidate !== summary);
+			summaries = summaries.filter((candidate) => !chosen.includes(candidate));
 			move(selected);
 		});
 		if (view === "message") {
 			back();
 		}
 
-		const moved = store.move(summary.id, target);
-		const entry: Undo = {kind: "move", action, moved, from, summary};
+		const entries: Undo[] = chosen.map((summary) => ({
+			kind: "move",
+			action,
+			moved: store.move(summary.id, target),
+			from,
+			summary,
+		}));
+		const entry: Undo = {kind: "group", entries};
 		undos.push(entry);
-		try {
-			await moved;
-		} catch (error) {
+		const errors = await Promise.all(
+			entries.map((each) =>
+				each.kind === "move"
+					? each.moved.then(() => null, (error: unknown) => ({error}))
+					: null),
+		);
+		const failed = errors.find(Boolean);
+		if (failed) {
 			undos.splice(undos.indexOf(entry), 1);
+			const lost = chosen.filter((_, i) => errors[i]);
 			if (here() === from) {
 				refresh(() => {
-					summaries = [...summaries, summary].sort(
-						(a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0),
-					);
+					summaries = [...summaries, ...lost].sort(byDate);
 				});
 			}
 
-			throw error;
+			throw failed.error;
 		}
 
 		void updateCount(from);
@@ -830,17 +984,28 @@ export function *App(
 
 	const act = async (
 		action: "archive" | "delete" | "unread" | "read" | "spam",
-		summary = current(),
+		chosen = conversation(),
 	) => {
-		if (!summary) {
+		if (!chosen.length) {
 			return;
 		}
 
 		if (action === "unread" || action === "read") {
 			const seen = action === "read";
-			undos.push({kind: "seen", summary, seen: summary.seen});
-			summary.seen = seen;
-			summary.id = await store.setSeen(summary.id, seen);
+			undos.push({
+				kind: "group",
+				entries: chosen.map((summary) => ({
+					kind: "seen",
+					summary,
+					seen: summary.seen,
+				})),
+			});
+			await Promise.all(
+				chosen.map(async (summary) => {
+					summary.seen = seen;
+					summary.id = await store.setSeen(summary.id, seen);
+				}),
+			);
 			if (view === "message") {
 				back();
 			}
@@ -853,16 +1018,18 @@ export function *App(
 		const role = action === "archive"
 			? "archive"
 			: action === "spam" ? "junk" : "trash";
-		await moveTo(summary, folders.find((f) => f.role === role) ?? role, action);
+		await moveTo(chosen, folders.find((f) => f.role === role) ?? role, action);
 	};
 
 	const askDelete = () => {
-		const summary = current();
-		if (summary) {
+		const chosen = conversation();
+		if (chosen.length) {
+			const subject = chosen[0].subject || "(no subject)";
+			const count = chosen.length > 1 ? ` (${chosen.length} emails)` : "";
 			refresh(
 				() => confirming = {
-					text: `Move “${summary.subject || "(no subject)"}” to Trash? y/n`,
-					yes: () => act("delete", summary),
+					text: `Move “${subject}”${count} to Trash? y/n`,
+					yes: () => act("delete", chosen),
 				},
 			);
 		}
@@ -939,9 +1106,9 @@ export function *App(
 	};
 
 	const moveCurrent = async (name: string) => {
-		const summary = current();
+		const chosen = conversation();
 		const target = findFolder(name);
-		if (!summary) {
+		if (!chosen.length) {
 			return;
 		}
 
@@ -950,7 +1117,7 @@ export function *App(
 			return;
 		}
 
-		await moveTo(summary, target, "move");
+		await moveTo(chosen, target, "move");
 	};
 
 	const goTo = (name: string) => {
@@ -968,6 +1135,39 @@ export function *App(
 		void loadFolder(folders.indexOf(target)).catch(fail);
 	};
 
+	const undoOne = async (
+		entry: Exclude<Undo, {kind: "group"}>,
+	): Promise<{text: string; restored?: Summary | null}> => {
+		if (entry.kind === "seen") {
+			entry.summary.seen = entry.seen;
+			entry.summary.id = await store.setSeen(entry.summary.id, entry.seen);
+			return {text: entry.seen ? "Marked read again." : "Marked unread again."};
+		}
+
+		const movedTo = await entry.moved.catch(() => undefined);
+		if (movedTo === undefined) {
+			return {text: "That move failed, so there's nothing to undo."};
+		}
+
+		if (!movedTo) {
+			return {
+				text: "This server can't say where the message went, so it can't be undone.",
+			};
+		}
+
+		const id = await store.move(movedTo, entry.from);
+		const text = entry.action === "archive"
+			? "Unarchived."
+			: entry.action === "delete"
+			? "Restored from Trash."
+			: `Moved back to ${entry.from.name}.`;
+		if (here().path !== entry.from.path) {
+			return {text};
+		}
+
+		return {text, restored: id ? {...entry.summary, id} : null};
+	};
+
 	const undo = async () => {
 		const last = undos.pop();
 		if (!last) {
@@ -975,50 +1175,39 @@ export function *App(
 			return;
 		}
 
-		if (last.kind === "seen") {
-			last.summary.seen = last.seen;
-			last.summary.id = await store.setSeen(last.summary.id, last.seen);
-			say(last.seen ? "Marked read again." : "Marked unread again.");
-			return;
+		const entries = last.kind === "group" ? last.entries : [last];
+		let text = "";
+		const restored: Summary[] = [];
+		let stale = false;
+		for (const entry of entries) {
+			if (entry.kind === "group") {
+				continue;
+			}
+
+			const result = await undoOne(entry);
+			text = result.text;
+			if (result.restored) {
+				restored.push(result.restored);
+			} else if (result.restored === null) {
+				stale = true;
+			}
 		}
 
-		const movedTo = await last.moved.catch(() => undefined);
-		if (movedTo === undefined) {
-			say("That move failed, so there's nothing to undo.");
-			return;
-		}
-
-		if (!movedTo) {
-			say(
-				"This server can't say where the message went, so it can't be undone.",
-			);
-			return;
-		}
-
-		const id = await store.move(movedTo, last.from);
-		say(
-			last.action === "archive"
-				? "Unarchived."
-				: last.action === "delete"
-				? "Restored from Trash."
-				: `Moved back to ${last.from.name}.`,
-		);
-		if (here().path !== last.from.path) {
-			return;
-		}
-
-		if (!id) {
+		say(text);
+		if (stale) {
 			await refreshList();
 			return;
 		}
 
-		const restored = {...last.summary, id};
-		refresh(() => {
-			summaries = [...summaries, restored].sort(
-				(a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0),
-			);
-			move(visible().indexOf(restored));
-		});
+		if (restored.length) {
+			refresh(() => {
+				summaries = [...summaries, ...restored].sort(byDate);
+				move(
+					visible().findIndex((row) =>
+						threadOf(row).here.includes(restored[0])),
+				);
+			});
+		}
 	};
 
 	const refreshFolders = async (name: string) => {
@@ -1027,6 +1216,8 @@ export function *App(
 			await loadFolder(folder);
 		} else if (name === "Drafts") {
 			await loadDrafts();
+		} else if (name === "Sent" && folders[folder]) {
+			await loadRelated(folders[folder]);
 		}
 	};
 
@@ -1532,7 +1723,16 @@ export function *App(
 			refresh(() => help = true);
 		} else if (name === "next-message" || name === "previous-message") {
 			const step = name === "next-message" ? 1 : -1;
-			const index = opened ? visible().indexOf(opened.summary) : selected;
+			if (opened) {
+				const {messages} = opened.thread;
+				const within = messages[messages.indexOf(opened.summary) + step];
+				if (within) {
+					void showInThread(within).catch(fail);
+					return;
+				}
+			}
+
+			const index = opened ? visible().indexOf(opened.row) : selected;
 			const next = index + step;
 			if (next < 0 || next >= visible().length) {
 				say(step > 0 ? "No older messages." : "No newer messages.");
@@ -1717,20 +1917,21 @@ export function *App(
 									{chunksOf(list).map((rows, n) => {
 										const start = n * CHUNK;
 										const at = selected - start;
-										const shape = rows
-											.map((summary, i) =>
-												`${summary.id}${summary.seen ? "" : "*"}${summary.draft ? "d" : ""}${
-													summary.replyDraft ? "r" : ""
-												}${
-													i === at ? "<" : ""
-												}`,
+										const data = rows.map(describe);
+										const shape = data
+											.map((row, i) =>
+												`${row.summary.id}${row.unread ? "*" : ""}${
+													row.summary.draft ? "d" : ""
+												}${row.replyDraft ? "r" : ""}${row.count}${row.names}${
+													row.date?.getTime() ?? ""
+												}${i === at ? "<" : ""}`,
 											)
 											.join(" ");
 										const key = rows[0].id;
 										const same = drawn.get(key) === shape;
 										drawn.set(key, shape);
 										return (
-											<Rows key={key} copy={same} rows={rows} selected={at} />
+											<Rows key={key} copy={same} rows={data} selected={at} />
 										);
 									})}
 								</div>
@@ -1749,6 +1950,14 @@ export function *App(
 						{view === "message" && opened && (
 							<Pager
 								key={opened.id}
+								conversation={opened.thread.messages.map((summary) => ({
+									from: isMine(summary) ? "me" : summary.from,
+									date: summary.date,
+									snippet: snippets.get(summary.id) ?? "",
+									current: summary === opened!.summary,
+								}))}
+								onpick={(index: number) =>
+									showInThread(opened!.thread.messages[index]).catch(fail)}
 								message={opened.message}
 								mail={opened.mail}
 								plainMail={opened.plainMail}
@@ -1805,6 +2014,16 @@ export function *App(
 	}
 }
 
+export function snippetOf(text: string): string {
+	return text
+		.split(/\r?\n/)
+		.filter((line) => !/^\s*>/.test(line))
+		.join(" ")
+		.replace(/\s+/g, " ")
+		.trim()
+		.slice(0, 160);
+}
+
 function chunksOf(list: Summary[]): Summary[][] {
 	const chunks: Summary[][] = [];
 	for (let start = 0; start < list.length; start += CHUNK) {
@@ -1814,21 +2033,29 @@ function chunksOf(list: Summary[]): Summary[][] {
 	return chunks;
 }
 
-function Rows({rows, selected}: {rows: Summary[]; selected: number}): Element {
+interface RowData {
+	summary: Summary;
+	names: string;
+	count: number;
+	unread: boolean;
+	date: Date | null;
+	replyDraft: boolean;
+}
+
+function Rows({rows, selected}: {rows: RowData[]; selected: number}): Element {
 	return (
 		<>
-			{rows.map((summary, i) => (
-				<Row key={summary.id} summary={summary} selected={i === selected} />
+			{rows.map((row, i) => (
+				<Row key={row.summary.id} row={row} selected={i === selected} />
 			))}
 		</>
 	);
 }
 
-function Row(
-	{summary, selected}: {summary: Summary; selected: boolean},
-): Element {
+function Row({row, selected}: {row: RowData; selected: boolean}): Element {
+	const {summary} = row;
 	const classes = ["row"];
-	if (!summary.seen) {
+	if (row.unread) {
 		classes.push("unread");
 	}
 
@@ -1838,11 +2065,12 @@ function Row(
 
 	return (
 		<div class={classes.join(" ")}>
-			<span class="flag">{summary.seen ? "" : "●"}</span>
-			<span class="date">{formatDate(summary.date)}</span>
+			<span class="flag">{row.unread ? "●" : ""}</span>
+			<span class="date">{formatDate(row.date)}</span>
 			<span class="from">
-				<span class="name">{summary.from}</span>
-				{summary.replyDraft && <span class="draft">Draft</span>}
+				<span class="name">{row.names}</span>
+				{row.count > 1 && <span class="count">{`(${row.count})`}</span>}
+				{row.replyDraft && <span class="draft">Draft</span>}
 			</span>
 			<span class="subject">
 				{summary.draft && <span class="draft">Draft </span>}
