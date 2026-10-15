@@ -1,0 +1,79 @@
+Return-Path: <proofs@pressmandaughters.example>
+Received: from mail.pressmandaughters.example (mail.pressmandaughters.example [192.0.2.44])
+	by lace.love with ESMTPS id e44b9a08
+	for <ada@lace.love>; Wed, 18 Oct 1843 10:00:40 +0000 (GMT)
+From: Josiah Pressman <proofs@pressmandaughters.example>
+To: Ada Lovelace <ada@lace.love>
+Subject: Proofs of the Notes, sheets A to D
+Message-ID: <proofs-notes-a-d@pressmandaughters.example>
+Date: Wed, 18 Oct 1843 10:00:00 +0000
+X-Mailer: Proofing Desk 4.2
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="------------8b5c1f0a3d7e2946b1a0c3d5"
+
+--------------8b5c1f0a3d7e2946b1a0c3d5
+Content-Type: text/plain; charset=utf-8; format=flowed
+Content-Transfer-Encoding: 7bit
+
+Dear Lady Lovelace,
+
+The first proof sheets of the Notes are with you at last. Attached:
+
+ - proof-sheet-a.pdf, the first sheet, to mark up
+ - page-counts.csv, where each sheet stands
+ - proofs-due.ics, a calendar entry for the day we need them back
+ - a text file with the corrections we have found ourselves
+
+Please return the sheets by Monday 23 October if you can.
+
+With respect,
+Josiah Pressman
+Pressman & Daughters, Printers
+
+--------------8b5c1f0a3d7e2946b1a0c3d5
+Content-Type: application/pdf; name="proof-sheet-a.pdf"
+Content-Disposition: attachment; filename="proof-sheet-a.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq
+CjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq
+CjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIg
+NzkyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4g
+Pj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAxODkgPj4Kc3RyZWFtCkJUIC9GMSAyMCBU
+ZiA3MiA3MDAgVGQgKFByb29mIHNoZWV0IEEgLSBOb3RlIEcsIGZpcnN0IHBhc3MpIFRqIDAgLTI4
+IFRkIC9GMSAxMiBUZiAoUHJlc3NtYW4gJiBEYXVnaHRlcnMsIFByaW50ZXJzKSBUaiAwIC0yMCBU
+ZCAoUGFnZXMgMSB0byA4IG9mIDY0LiBDb3JyZWN0aW9ucyBpbiB0aGUgbWFyZ2luLCBwbGVhc2Uu
+KSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUg
+L1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAw
+IDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAw
+MTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDQ4MSAwMDAwMCBuIAp0cmFp
+bGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjU1MQolJUVPRgo=
+--------------8b5c1f0a3d7e2946b1a0c3d5
+Content-Type: text/csv; charset=utf-8; name="page-counts.csv"
+Content-Disposition: attachment; filename="page-counts.csv"
+Content-Transfer-Encoding: base64
+
+c2hlZXQscGFnZXMsc3RhdHVzDQpBLDEtOCxjb3JyZWN0ZWQNCkIsOS0xNix3aXRoIHRoZSBhdXRo
+b3INCkMsMTctMjQsc2V0DQpELDI1LTMyLGF3YWl0aW5nIGNvcHkNCg==
+--------------8b5c1f0a3d7e2946b1a0c3d5
+Content-Type: text/calendar; charset=utf-8; name="proofs-due.ics"
+Content-Disposition: attachment; filename="proofs-due.ics"
+Content-Transfer-Encoding: base64
+
+QkVHSU46VkNBTEVOREFSDQpWRVJTSU9OOjIuMA0KUFJPRElEOi0vL1ByZXNzbWFuICYgRGF1Z2h0
+ZXJzLy9Qcm9vZmluZy8vRU4NCk1FVEhPRDpQVUJMSVNIDQpCRUdJTjpWRVZFTlQNClVJRDpwcm9v
+ZnMtcmV0dXJuLTE4NDNAcHJlc3NtYW5kYXVnaHRlcnMuZXhhbXBsZQ0KRFRTVEFNUDoxODQzMTAx
+OFQxMDAwMDBaDQpEVFNUQVJUO1ZBTFVFPURBVEU6MTg0MzEwMjMNCkRURU5EO1ZBTFVFPURBVEU6
+MTg0MzEwMjQNClNVTU1BUlk6UHJvb2ZzIGR1ZSBiYWNrIGF0IHRoZSBwcmludGVycw0KREVTQ1JJ
+UFRJT046UmV0dXJuIHNoZWV0cyBBIHRvIEQgd2l0aCBjb3JyZWN0aW9ucyBtYXJrZWQuDQpFTkQ6
+VkVWRU5UDQpFTkQ6VkNBTEVOREFSDQo=
+--------------8b5c1f0a3d7e2946b1a0c3d5
+Content-Type: text/plain; charset=utf-8; name*=UTF-8''Note%20G%20%E2%80%94%20corrections.txt
+Content-Disposition: attachment; filename*=UTF-8''Note%20G%20%E2%80%94%20corrections.txt
+Content-Transfer-Encoding: base64
+
+Tm90ZSBHLCBjb3JyZWN0aW9ucyBzbyBmYXI6CgotIHAuIDM6ICJFbmdpbmUiIGZvciAiZW5naW5l
+IiBpbiB0aGUgaGVhZGluZy4KLSBwLiA1OiB0aGUgdGFibGUgb2YgQmVybm91bGxpIG51bWJlcnMg
+bG9zdCBhIHJvdy4KLSBwLiA3OiBhIHN0cmF5IGNvbW1hIGFmdGVyIHRoZSBsYXN0IGZvcm11bGEu
+CgpQbGVhc2UgY29uZmlybSB0aGUgdGFibGUgYmVmb3JlIHdlIHNldCBzaGVldCBFLgo=
+--------------8b5c1f0a3d7e2946b1a0c3d5--

@@ -1,0 +1,119 @@
+Return-Path: <secure@countessbank.example>
+Received: from mail.countessbank.example (mail.countessbank.example [192.0.2.90])
+	by lace.love with ESMTPS id 2f77aa10
+	for <ada@lace.love>; Fri, 13 Oct 1843 09:30:21 +0000 (GMT)
+From: Countess Bank <secure@countessbank.example>
+To: Ada Lovelace <ada@lace.love>
+Subject: Your statement is ready
+Thread-Topic: Your statement is ready
+Thread-Index: AQHaT2mQ4Xk9u0aqSEqL1c3PzO0R0A==
+Date: Fri, 13 Oct 1843 09:30:00 +0000
+Message-ID: <CWLP265MB0042A1B2C3D4E5F6@countessbank.example>
+Accept-Language: en-GB, en-US
+Content-Language: en-US
+X-MS-Has-Attach:
+X-MS-TNEF-Correlator:
+MIME-Version: 1.0
+Content-Type: multipart/signed; protocol="application/pkcs7-signature";
+	micalg=sha-256; boundary="----=_NextPart_000_0031_01D9FA11.7C2B5A40"
+
+This is a cryptographically signed message in MIME format.
+
+------=_NextPart_000_0031_01D9FA11.7C2B5A40
+Content-Type: multipart/alternative;
+	boundary="----=_NextPart_001_0032_01D9FA11.7C2B5A40"
+
+------=_NextPart_001_0032_01D9FA11.7C2B5A40
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Lady Lovelace,
+
+Your quarterly statement is now ready. For your security we do not show
+balances in email. Please sign in to view your statement.
+
+Sign in: https://example.com/countess-bank/sign-in
+
+This message was digitally signed by Countess Bank. If your mail program
+cannot verify the signature, do not follow any links, and call us on the
+number printed on your card.
+
+Countess Bank
+Secure Messaging Office
+
+------=_NextPart_001_0032_01D9FA11.7C2B5A40
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html>
+<head>
+<meta http-equiv=3D"Content-Type" content=3D"text/html; charset=3Dutf-8">
+<meta name=3D"Generator" content=3D"Microsoft Word 15 (filtered medium)">
+<style><!--
+p.MsoNormal, li.MsoNormal, div.MsoNormal
+	{margin:0in; font-size:11.0pt; font-family:"Calibri",sans-serif;}
+a:link, span.MsoHyperlink
+	{color:#0563C1; text-decoration:underline;}
+--></style>
+</head>
+<body lang=3D"EN-GB" link=3D"#0563C1" vlink=3D"#954F72" style=3D"word-wrap:=
+break-word">
+<div class=3D"WordSection1">
+<p class=3D"MsoNormal">Dear Lady Lovelace,<o:p></o:p></p>
+<p class=3D"MsoNormal"><o:p>&nbsp;</o:p></p>
+<p class=3D"MsoNormal">Your quarterly statement is now ready. For your secu=
+rity we do not show balances in email. Please sign in to view your statemen=
+t.<o:p></o:p></p>
+<p class=3D"MsoNormal"><o:p>&nbsp;</o:p></p>
+<p class=3D"MsoNormal"><a href=3D"https://example.com/countess-bank/sign-in=
+">Sign in to view your statement</a><o:p></o:p></p>
+<p class=3D"MsoNormal"><o:p>&nbsp;</o:p></p>
+<p class=3D"MsoNormal">This message was digitally signed by Countess Bank. =
+If your mail program cannot verify the signature, do not follow any links, =
+and call us on the number printed on your card.<o:p></o:p></p>
+<p class=3D"MsoNormal"><o:p>&nbsp;</o:p></p>
+<p class=3D"MsoNormal"><b>Countess Bank</b><br>Secure Messaging Office<o:p>=
+</o:p></p>
+</div>
+</body>
+</html>
+
+------=_NextPart_001_0032_01D9FA11.7C2B5A40--
+
+------=_NextPart_000_0031_01D9FA11.7C2B5A40
+Content-Type: application/pkcs7-signature; name="smime.p7s"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="smime.p7s"
+Content-Description: S/MIME Cryptographic Signature
+
+SGbzDTgy9ovfWlPdmY18ObeuTxNM3a0I2YkPV+gbAMUwdSzfv2rMrfDvJSJ3kQ1NYCR0UCOXXcq5
+qlbI9/9hwEbcymAibayz174XB4WXkKU0mYShXbaiSQffU5VUduJBCLQGShMVuIWGZYy9j0dchg2P
+eIQZyYeiqQV2xSRllPW+CBjgAK/A31+a4vyG3KX+aNMA/ic9QkHXJYJaOxg7XDKaeHxx0TXoII2d
+t8YdM4bqFU9WaIUEbvZBIW4e4d8CByqTbc27qUCKgBvasCcnjmx66MeaF/+q9WHadpuOEVIdi515
+KT0KNo84C56uTQfsqHxPFl+bUXkQoiNgtq2G8m8y1nzCayAXLYcSXn5zltOvg28iQFdOaou656kh
+weV8r+g6FhdoFnNp5gqsRyT7c9UafU4Fub+IgXsGyZZ6vl41y9YARlg/OYYM2HUM8dKRhBEsVI+p
+scEr/ltlxvvXr44T8pGUR4fjoxJQ8Ga88MXbAVqq4Vv0ls6NMBwweS65Pfv6PI9OsEX+/oJa3dJi
+JH4WDCUH4srLkiNrV6+5S3B/YvnsBoU2SUQ5RQaWFuqVIMhHBeOfuOI3LzDg/cFO21gX42J0RKg8
+1yonUMmKJUs/i1igDgG0kLTa/SQdINrj0L1mtOw2jf4JmV7LUKnmsebG1I0CN4y+MrFX34e/19uk
+SIybJ30MRzqgPtndQS7ZWFBFwZPm40/xGBg9MHSUYNCaemEUx0FtI0zyN/B6iwb8w6Y8rmaTx0fj
+A8Yt4p5WW+0hEwD3pmjWoyB8n0Utza+/sjCwLwCqlPBbyHeiycbTE9ig0zHDufI51BZA7czZINuq
+Gaxq1GtZ5qbZ0Hb+zKiXfAcDsmM51LfuuTzX+PuKCXaYXER3dtGAvKZDBAAYWZb2x/byM5n4Aye0
+uCVjJXEjfBSmKhQMvC4kFXabLbswkdiXueJiVrJXoRJcuMpvPviGfQvqrLVwa4x7qYmY64TvMGm7
+gktgykYCnx4UNmC1sRySY4sxe2YgSMTwOBbvPheMfwY3BPgezijBL+n/JNn9G/B+7wWMQ1n2jPlq
+mkhZaRxVy5jp6+8fJnONLyUp0qaWJ9KoPNUYPOdsHpn6jfxDlRbGKLZLpzXQjNBSqcL3M7ggn5V5
+CnAwVIAjTv1hyIr/vwzBoL+oiWBF8bc4lL98wY4AacHDf8q4agXRX134dBT7AbVKKwDufUS0wZj0
+aTFM5trCu7DVPKWUaqI3sDlWZj8TljZiAMbSn57wfCQXr0Gyzp74RNg2RocAlmUNWIYzA2mghR9n
+1Pjlmd1QM/7xGVxLlIsWGQunvJdYT/gyDC/Ub9oCbsPtPcifA5p4KXbl96eNOJ2v0B0fnQCG4hfW
+79kQxmDYL5TZ/oKVYVWdZ2ju6lTILL1eKkG2EHimKdMq61EkHZswzcPwOne8TwcRPC++PftOdaE9
+g6nmfad4E0fhAhP4vfUfkdQIS9ZHLHWCFHxKnP2zSWDGfXdUfeEAI3VbkZB+AB/eUa6QSsj6ozuN
+5lHLdbWAx7L9s/tyrO58ZBJneeROg0YQH5A7CsB6baJccvevHOZfBtCXW7H070fiN2yeSdLZmJr7
+UQjs9jKQWnzL9JQ+VIEwF7iXnX6wDQ85zhuOyI4u6s9rN9Kj6aPeDdaY4Hp5rgpfngNCOPDZgmOk
+UDOr5ykk81s5SiONQkRCDii2mQ0IYR2pL/Z2+lqbcQ3dIFQiuZStbrWu28ZmO6NSoOcLBVEWkulB
+vr/D3wlmBZ3EbyhU+fplV0oclMqDyzYWHBhngVs6dDUVyuKDx43GU7B3T/SpjCLd47AcWlsEeFdr
+WVuDmGh6oestIA51hoyHnUOWivDqFhnszvkRhZK/hg7QPPMXenuS36wI69ySzJlbWdxL3qoKgn6z
+r2YkSsgpw+d11xxZW/YwUSGRrSxGu1uuE0q9KU9HbRMhnBok+7YyeFk4pgAEmNn1JZKIKqVW3c8u
+iaPMMHF/aCKPZ/wNdcRELTphrBa6utDSa+13pc7iYu61I1f7lp/RtOUPUkWIsXNgHFv4E/JdYZdl
+ov7Hgsx1iG4zOmwWaDpJZWMaDSkT5pa6YKUncfz4oNFJzGt5sB6k9mMjc3dJiIN3Qj7Tbl9xbtzF
+lYSX+sZn+LbOgfwniRlPGjO3H7ojY2MjCCcSo/VUeFex2LC7Q2jS3e7EZeaNucNxNyNCZcpK
+
+------=_NextPart_000_0031_01D9FA11.7C2B5A40--

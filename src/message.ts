@@ -31,6 +31,9 @@ export interface ReadOptions {
 	charset?: string;
 }
 
+const ENCRYPTED =
+	"This email is encrypted with PGP. Riposte can't open encrypted email yet.";
+
 export async function readMessage(
 	input: Uint8Array,
 	options: ReadOptions = {},
@@ -51,13 +54,18 @@ export async function readMessage(
 	}
 
 	const email = await PostalMime.parse(input);
+	const encrypted =
+		!email.html && !email.text && email.attachments.some((part) =>
+			part.mimeType === "application/pgp-encrypted");
 	return {
 		from: formatAddresses(email.from ? [email.from] : []),
 		to: formatAddresses(email.to ?? []),
 		cc: formatAddresses(email.cc ?? []),
 		subject: email.subject ?? "",
 		date: email.date ?? "",
-		html: email.html ?? textToHTML(email.text ?? ""),
+		html: encrypted
+			? textToHTML(ENCRYPTED)
+			: email.html ?? textToHTML(email.text ?? ""),
 		text: email.text ?? "",
 		replyTo: formatAddresses(email.replyTo ?? []),
 		messageId: email.messageId ?? "",
@@ -85,7 +93,7 @@ function toInline(part: Part): InlinePart {
 }
 
 function isShown(part: Part): boolean {
-	if (part.related) {
+	if (part.related || part.mimeType === "application/pgp-encrypted") {
 		return false;
 	}
 

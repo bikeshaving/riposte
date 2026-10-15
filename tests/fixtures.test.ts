@@ -11,6 +11,9 @@ const root = new URL("../fixtures/", import.meta.url);
 const files = [
 	...(await readdir(root)).filter((name) => name.endsWith(".html")),
 	...(await readdir(new URL("eml/", root))).map((name) => `eml/${name}`),
+	...(await readdir(new URL("mail/", root)))
+		.filter((name) => name.endsWith(".eml"))
+		.map((name) => `mail/${name}`),
 ];
 
 for (const file of files) {

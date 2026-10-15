@@ -310,5 +310,101 @@
 		"seen": false,
 		"fixture": "wild/scientific-translator-job-alerts.html",
 		"folder": "inbox"
+	},
+	{
+		"from": "Meridian Astronomical Society <newsletter@meridianastro.example>",
+		"subject": "The Night Sky in October: Jupiter, the Leonids and mirror grinding",
+		"hoursAgo": 30,
+		"seen": false,
+		"fixture": "wild/platform-mailchimp-newsletter.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Tallow & Thread <hello@tallowandthread.example>",
+		"subject": "We are open on Sundays now",
+		"hoursAgo": 75,
+		"seen": true,
+		"fixture": "wild/platform-mailchimp-new-builder.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Hartley & Voss Brass <offers@hartleyvoss.example>",
+		"subject": "Autumn sale: 20% off every mouthpiece, mute and valve oil",
+		"hoursAgo": 5,
+		"seen": false,
+		"fixture": "wild/platform-klaviyo-promo.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Northern Line Rewards <statements@northernline.example>",
+		"subject": "Your September statement: 12,480 points",
+		"hoursAgo": 160,
+		"seen": true,
+		"fixture": "wild/platform-sfmc-statement.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Pocket Engine <updates@pocketengine.example>",
+		"subject": "Your engine now works on trains: what is new in 2.4",
+		"hoursAgo": 52,
+		"seen": true,
+		"fixture": "wild/platform-braze-app.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Footlight Tickets <reminders@footlight.example>",
+		"subject": "Your seats for The Clockwork Heiress are still waiting",
+		"hoursAgo": 1,
+		"seen": false,
+		"fixture": "wild/platform-iterable-reminder.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "The Gear Gazette <tobias@geargazette.example>",
+		"subject": "Why the cheapest part is the one that fails",
+		"hoursAgo": 110,
+		"seen": true,
+		"fixture": "wild/platform-beehiiv-newsletter.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Marginalia & Moss <philippa@marginaliaandmoss.example>",
+		"subject": "On Keeping a Commonplace Book",
+		"hoursAgo": 240,
+		"seen": true,
+		"fixture": "wild/platform-ghost-newsletter.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Rowan Pell <rowan@benchnotes.example>",
+		"subject": "Notes from the bench, number 52",
+		"hoursAgo": 18,
+		"seen": false,
+		"fixture": "wild/platform-kit-newsletter.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Tally Cloud <imogen@tallycloud.example>",
+		"subject": "Welcome to Tally Cloud, Ada",
+		"hoursAgo": 400,
+		"seen": true,
+		"fixture": "wild/platform-customerio-onboarding.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "Forge Tools <billing@forgetools.example>",
+		"subject": "Your receipt from Forge Tools: FT-1843-0412",
+		"hoursAgo": 300,
+		"seen": true,
+		"fixture": "wild/platform-react-email-receipt.html",
+		"folder": "inbox"
+	},
+	{
+		"from": "The Orrery Museum <news@orrerymuseum.example>",
+		"subject": "Late openings every Friday at the Orrery Museum",
+		"hoursAgo": 190,
+		"seen": false,
+		"fixture": "wild/platform-sendgrid-marketing.html",
+		"folder": "inbox"
 	}
 ]

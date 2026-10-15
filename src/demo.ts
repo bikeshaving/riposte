@@ -18,6 +18,13 @@ interface DemoMessage {
 	attachments?: string[];
 }
 
+interface DemoMail {
+	file: string;
+	hoursAgo: number;
+	seen: boolean;
+	folder?: "inbox" | "spam";
+}
+
 const ADA = "Ada Lovelace <ada@lace.love>";
 const ADA_SETS = [
 	"correspondence.json",
@@ -163,12 +170,35 @@ export async function writeDemo(
 		});
 	}
 
+	if (ada) {
+		const mail =
+			JSON.parse(await readFixtureText("demo/mail.json")) as DemoMail[];
+		for (const entry of mail) {
+			const raw = await readFixture(`mail/${entry.file}`);
+			await store.saveTo(
+				entry.folder === "spam" ? "Junk" : ".",
+				redate(raw, new Date(now - entry.hoursAgo * 3600_000)),
+				{seen: entry.seen},
+			);
+		}
+	}
+
 	for (const name of (await listFixtures("eml/")).sort()) {
 		if (name.endsWith(".eml")) {
 			const raw = await readFixture(`eml/${name}`);
 			await store.saveTo(".", shift ? shiftDate(raw, shift) : raw);
 		}
 	}
+}
+
+function redate(raw: Uint8Array, date: Date): Uint8Array {
+	const text = Buffer.from(raw)
+		.toString("latin1")
+		.replace(
+			/^Date:[^\n]*?(\r?\n)/m,
+			`Date: ${date.toUTCString().replace("GMT", "+0000")}$1`,
+		);
+	return Buffer.from(text, "latin1");
 }
 
 function shiftDate(raw: Uint8Array, years: number): Uint8Array {

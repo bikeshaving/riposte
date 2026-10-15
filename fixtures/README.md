@@ -24,16 +24,15 @@ removed and each `{{variable_name}}` became `Variable Name`.
 ## Ada's demo (`wild/`, `demo/`)
 
 `riposte --demo` opens Ada Lovelace's present-day inbox, dated 1843. Its emails
-come in four kinds:
+come in these kinds:
 
 - **Rewritten real-world mail** (`wild/*.html` without a prefix, plus the
   `receipt-` and `spam-` files). Each keeps the structure and CSS of a
   newsletter, receipt, alert or spam that arrived in a real inbox. Every word
   was replaced with fictional text, and every person, address, number and
-  link was replaced or removed. Well-known companies keep their names
-  (Amazon, GitHub, Apple Cash), while banks, trading apps, newsletters,
-  small local businesses and anything beneath a countess are invented
-  (Countess Bank, Punchcard Burgers, Gavel & Bid, The Quill & Sextant), sender domains end in `.example`, links point to
+  link was replaced or removed. Every company is invented (CodeForge,
+  Everything Emporium, Countess Cash, Punchcard Burgers, Gavel & Bid, The
+  Quill & Sextant), sender domains end in `.example`, links point to
   `https://example.com/`, and images are empty boxes. Spam keeps its tricks
   but not its content; one draws a picture from CSS gradients, now a brass
   gear. These files contain no text from the originals.
@@ -46,12 +45,32 @@ come in four kinds:
   | `exemplar-notes-on-engine-announcement.html`, `exemplar-notes-on-engine-promo.html` | [konsav/email-templates](https://github.com/konsav/email-templates), `general.html`, `promotional.html` | MIT, © 2016 Konstantin Savchenko |
   | `exemplar-reading-room-three-notes.html` | [InterNations/antwort](https://github.com/InterNations/antwort), `three-cols-images/build.html` | MIT, © 2012–2013 InterNations GmbH |
 
+- **Email platforms** (`wild/platform-*.html`), written for Riposte in the
+  markup each platform produces: Mailchimp (classic and the new builder),
+  Klaviyo, Salesforce Marketing Cloud, Braze, Iterable, beehiiv, Ghost, Kit,
+  Customer.io, React Email and SendGrid.
+- **Mail from people's mail clients** (`mail/client-*.eml`), written for
+  Riposte as raw messages with each client's headers, MIME layout and quoting
+  markup: Gmail (a nested thread, a forward, a signature with a logo),
+  Outlook for Windows (Word HTML in windows-1252) and on the web, Apple Mail,
+  iOS Mail, Thunderbird, NeoMutt (format=flowed), a message forwarded as an
+  attachment, and a long top-posted chain. Visible sign-offs that name a
+  product, like "Sent from my iPhone", are replaced; markers only software
+  reads, like `gmail_quote` or `X-Mailer`, are kept.
+- **Unusual packaging** (`mail/mime-*.eml`): a DMARC bounce, a Mailman digest,
+  PGP/MIME signed and encrypted, S/MIME signed, AMP, iso-8859-1
+  quoted-printable format=flowed, a base64 HTML-only message, inline cid:
+  images, Google Calendar and Outlook invitations, and assorted attachments.
+  The PGP and S/MIME signatures and the encrypted text are random bytes, not
+  real keys or signatures.
 - **Other languages** (`wild/intl-*.html` and `demo/international.json`):
   Italian, French, Russian, Greek, Hebrew, Korean, Japanese, Simplified
   Chinese, Arabic and Hindi, for right-to-left text, wide characters and
-  combining marks.
+  combining marks. These are not in the demo for now, because terminals
+  disagree about how wide some of these characters are.
 - **Correspondence** (`demo/correspondence.json`): threads between Ada and
   Babbage, Somerville, De Morgan, Faraday, Dickens and Grace Hopper, written
   in Markdown, with replies, quoting and threading headers.
 
-`demo/wild.json` lists each rewritten email's sender, subject, age and folder.
+`demo/wild.json` lists each HTML email's sender, subject, age and folder, and
+`demo/mail.json` lists each raw message's age and whether it has been read.

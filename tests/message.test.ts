@@ -1,5 +1,6 @@
 import {expect, test} from "@b9g/libuild/test";
 
+import {readFixture} from "../src/fixtures.ts";
 import {readMessage} from "../src/message.ts";
 
 const encoder = new TextEncoder();
@@ -63,4 +64,14 @@ test("a plain-text message is escaped into a pre", async () => {
 	const message = await readMessage(encoder.encode(raw));
 	expect(message.html).toContain("&lt;b&gt;not bold&lt;/b&gt;");
 	expect(message.html.startsWith("<pre")).toBe(true);
+});
+
+test("an encrypted email says so, and hides its control part", async () => {
+	const message = await readMessage(
+		await readFixture("mail/mime-pgp-encrypted.eml"),
+	);
+	expect(message.text).toBe("");
+	expect(message.html).toContain("encrypted with PGP");
+	expect((message.attachments ?? []).map((part) => part.filename))
+		.toEqual(["encrypted.asc"]);
 });

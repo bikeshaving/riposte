@@ -1,0 +1,49 @@
+Return-Path: <demorgan@lace.love>
+Received: from lace.love (mail.lace.love [192.0.2.11])
+	by lace.love with ESMTPS id 5e8a21c0
+	for <ada@lace.love>; Wed, 11 Oct 1843 16:20:44 +0000 (GMT)
+From: Augustus De Morgan <demorgan@lace.love>
+To: Ada Lovelace <ada@lace.love>
+Subject: Your proof of the loop rule, signed
+Message-ID: <demorgan-signed-1@lace.love>
+Date: Wed, 11 Oct 1843 16:20:00 +0000
+User-Agent: Mutt/2.2.9 (1843-09-30)
+MIME-Version: 1.0
+Content-Type: multipart/signed; micalg=pgp-sha256;
+	protocol="application/pgp-signature"; boundary="5jH3k0Pq2mXvUe1n"
+Content-Disposition: inline
+
+--5jH3k0Pq2mXvUe1n
+Content-Type: text/plain; charset=utf-8
+Content-Disposition: inline
+Content-Transfer-Encoding: 7bit
+
+Dear Ada,
+
+I have read your proof of the loop rule twice, once with a pencil and once
+with a clear head. It holds. The step from the third line to the fourth is
+the neat part, and I would not change a word of it.
+
+I sign this letter so that you may be sure it is mine, and so that you may
+show it to Babbage without his asking whether I wrote it in a fever.
+
+Yours ever,
+A. De Morgan
+--5jH3k0Pq2mXvUe1n
+Content-Type: application/pgp-signature; name="signature.asc"
+Content-Description: OpenPGP digital signature
+Content-Disposition: attachment; filename="signature.asc"
+
+-----BEGIN PGP SIGNATURE-----
+
+ynVmi5I1lhSNJ+Jhe8laARKdJ1KaYpFB+dgRFx8irfMiMnOOGYrPYDehgAm4qT3R
+JfO+w52Iy7RTCCFrOqXp7YOUEVOH03QHlz892q2NUyBzTjiW1F4PTUksSSkmlqJq
+8G67jo3XFA7sllOP/T194fEi9MSTQMmS0xdFd2pG/yDTWqN/oLwurw/ZGfPEO9o3
+NhmZl2zvevJNGyYxxOb4p/7k7WQfV/v0uq8JYZTv3bGWPrjHSaJ3bpCQwhAbSBU+
+PzCB1s155KA82o3gvBurWxn6Rc5Ykx5d/7jfSBnmpor/ockFPsYNZQk+xIK+eOz8
+gIv/cotSfLDN8MOaYaJaacN8GYtQrDzMbPLwbOC63A0p+5NbvFRHF6n3pBlkHipf
+mD13jfXATP0wRS9+q3gpj/z2/7nzaA==
+=cPEM
+-----END PGP SIGNATURE-----
+
+--5jH3k0Pq2mXvUe1n--

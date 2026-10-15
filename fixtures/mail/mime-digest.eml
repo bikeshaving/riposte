@@ -1,0 +1,182 @@
+Return-Path: <engine-users-bounces@lists.engine.example>
+Received: from lists.engine.example (lists.engine.example [192.0.2.60])
+	by lace.love with ESMTP id 9c1e44aa
+	for <ada@lace.love>; Tue, 10 Oct 1843 06:00:03 +0000 (GMT)
+From: engine-users-request@lists.engine.example
+Subject: Engine-Users Digest, Vol 12, Issue 7
+To: engine-users@lists.engine.example
+Reply-To: engine-users@lists.engine.example
+Date: Tue, 10 Oct 1843 06:00:00 +0000
+Message-ID: <mailman.7.1696921200.4321.engine-users@lists.engine.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============1843100901234567890=="
+X-BeenThere: engine-users@lists.engine.example
+X-Mailman-Version: 2.1.39
+Precedence: list
+List-Id: Engine-Users <engine-users.lists.engine.example>
+List-Unsubscribe: <https://example.com/mailman/options/engine-users>,
+	<mailto:engine-users-request@lists.engine.example?subject=unsubscribe>
+List-Archive: <https://example.com/pipermail/engine-users/>
+List-Post: <mailto:engine-users@lists.engine.example>
+List-Help: <mailto:engine-users-request@lists.engine.example?subject=help>
+List-Subscribe: <https://example.com/mailman/listinfo/engine-users>,
+	<mailto:engine-users-request@lists.engine.example?subject=subscribe>
+Errors-To: engine-users-bounces@lists.engine.example
+
+--===============1843100901234567890==
+Content-Type: text/plain; charset="us-ascii"
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+
+Send Engine-Users mailing list submissions to
+	engine-users@lists.engine.example
+
+To subscribe or unsubscribe via the World Wide Web, visit
+	https://example.com/mailman/listinfo/engine-users
+or, via email, send a message with subject or body 'help' to
+	engine-users-request@lists.engine.example
+
+You can reach the person managing the list at
+	engine-users-owner@lists.engine.example
+
+When replying, please edit your Subject line so it is more specific
+than "Re: Contents of Engine-Users digest..."
+
+
+Today's Topics:
+
+   1. Card 7 jams on damp days (Hester Quill)
+   2. Re: Card 7 jams on damp days (Charles Babbage)
+   3. Brass or steel for the small wheels? (Obadiah Fenn)
+   4. Re: Brass or steel for the small wheels? (Priya Raman)
+
+--===============1843100901234567890==
+Content-Type: multipart/digest; boundary="===============1843100907654321098=="
+MIME-Version: 1.0
+
+--===============1843100907654321098==
+Content-Type: message/rfc822
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+Content-Description: Card 7 jams on damp days
+
+From: Hester Quill <hester@quill.example>
+To: engine-users@lists.engine.example
+Subject: Card 7 jams on damp days
+Date: Sun, 08 Oct 1843 09:12:00 +0000
+Message-ID: <hq-card7-001@quill.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+Precedence: list
+List-Id: Engine-Users <engine-users.lists.engine.example>
+
+Friends,
+
+Has anyone else found that their card reader sticks when the weather turns
+damp? Mine runs sweetly all August and then, the first wet week of October,
+it begins chewing cards. I keep the cards in a tin with a heel of bread,
+which helps, but I would like a real answer.
+
+Hester
+
+--===============1843100907654321098==
+Content-Type: message/rfc822
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+Content-Description: Re: Card 7 jams on damp days
+
+From: Charles Babbage <babbage@lace.love>
+To: engine-users@lists.engine.example
+Subject: Re: Card 7 jams on damp days
+Date: Sun, 08 Oct 1843 14:03:00 +0000
+Message-ID: <cb-card7-002@lace.love>
+In-Reply-To: <hq-card7-001@quill.example>
+References: <hq-card7-001@quill.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+Precedence: list
+List-Id: Engine-Users <engine-users.lists.engine.example>
+
+Hester,
+
+Damp swells the card stock. Cut your cards from a stiffer board and rule
+the holes a hair larger. I have done so and the reader now behaves like a
+lamb. The bread, I fear, is superstition, though I do not forbid it.
+
+C.B.
+
+> Has anyone else found that their card reader sticks when the weather turns
+> damp?
+
+--===============1843100907654321098==
+Content-Type: message/rfc822
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+Content-Description: Brass or steel for the small wheels?
+
+From: Obadiah Fenn <obadiah@fenn.example>
+To: engine-users@lists.engine.example
+Subject: Brass or steel for the small wheels?
+Date: Mon, 09 Oct 1843 07:48:00 +0000
+Message-ID: <of-wheels-003@fenn.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+Precedence: list
+List-Id: Engine-Users <engine-users.lists.engine.example>
+
+Good morning all,
+
+I am turning the small wheels for a table engine and cannot decide between
+brass and steel. Brass is kinder to the lathe. Steel is kinder to the
+years. What have you found holds its teeth after a season of use?
+
+Obadiah
+
+--===============1843100907654321098==
+Content-Type: message/rfc822
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+Content-Description: Re: Brass or steel for the small wheels?
+
+From: Priya Raman <priya@raman.example>
+To: engine-users@lists.engine.example
+Subject: Re: Brass or steel for the small wheels?
+Date: Mon, 09 Oct 1843 11:30:00 +0000
+Message-ID: <pr-wheels-004@raman.example>
+In-Reply-To: <of-wheels-003@fenn.example>
+References: <of-wheels-003@fenn.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+Precedence: list
+List-Id: Engine-Users <engine-users.lists.engine.example>
+
+Obadiah,
+
+Brass for the wheels, steel for the pinions that drive them. The soft
+metal wears first, and it is cheaper to replace a wheel than a pinion.
+Oil lightly and often, and keep a spare of each.
+
+Priya
+
+--===============1843100907654321098==--
+
+--===============1843100901234567890==
+Content-Type: text/plain; charset="us-ascii"
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+Content-Description: Digest Footer
+
+_______________________________________________
+Engine-Users mailing list
+engine-users@lists.engine.example
+https://example.com/mailman/listinfo/engine-users
+
+
+End of Engine-Users Digest, Vol 12, Issue 7
+*******************************************
+
+--===============1843100901234567890==--

@@ -1,0 +1,127 @@
+Return-Path: <bookings@quietfolio.example>
+Received: from mail.quietfolio.example (mail.quietfolio.example [192.0.2.71])
+	by lace.love with ESMTPS id 41cc9ab2
+	for <ada@lace.love>; Sat, 14 Oct 1843 07:15:09 +0000 (GMT)
+From: Quiet Folio Reading Room <bookings@quietfolio.example>
+To: Ada Lovelace <ada@lace.love>
+Subject: Pick a seat for Thursday
+Message-ID: <amp-seat-18431014@quietfolio.example>
+Date: Sat, 14 Oct 1843 07:15:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="000000000000b7c2f40606a1amp1"
+
+--000000000000b7c2f40606a1amp1
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
+
+Your reading-room booking
+
+Hello Lady Lovelace,
+
+Pick a seat for Thursday 19 October at the Quiet Folio Reading Room. Open
+the web version of this message to choose a time and book it in one step:
+https://example.com/folio/book
+
+Quiet Folio Reading Room, Seat Bookings
+
+--000000000000b7c2f40606a1amp1
+Content-Type: text/x-amp-html; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!doctype html>
+<html =E2=9A=A14email data-css-strict>
+<head>
+<meta charset=3D"utf-8">
+<script async src=3D"https://example.com/v0.js"></script>
+<script async custom-element=3D"amp-form" src=3D"https://example.com/v0.js"=
+></script>
+<script async custom-element=3D"amp-list" src=3D"https://example.com/v0.js"=
+></script>
+<script async custom-template=3D"amp-mustache" src=3D"https://example.com/v=
+0.js"></script>
+<style amp4email-boilerplate>body{visibility:hidden}</style>
+<style amp-custom>
+body { font-family: Georgia, serif; background: #f6f1e4; color: #2f2a22; ma=
+rgin: 0; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 22px; margin: 0 0 8px; }
+.slot { padding: 10px 12px; margin: 6px 0; background: #fff; border: 1px so=
+lid #d8cdb2; border-radius: 4px; }
+.slot b { color: #7a5a1c; }
+label { display: block; margin: 12px 0 4px; font-size: 14px; }
+input, select { width: 100%; box-sizing: border-box; padding: 8px; font-siz=
+e: 16px; }
+input[type=3Dsubmit] { background: #7a5a1c; color: #fff; border: 0; margin-=
+top: 16px; border-radius: 4px; }
+.ok { color: #2d6a3a; }
+.bad { color: #a33; }
+</style>
+</head>
+<body>
+<div class=3D"wrap">
+<h1>Book a seat in the Reading Room</h1>
+<p>Open times for Thursday 19 October 1843:</p>
+<amp-list width=3D"auto" height=3D"170" layout=3D"fixed-height" src=3D"http=
+s://example.com/folio/slots.json" items=3D"slots">
+<template type=3D"amp-mustache">
+<div class=3D"slot"><b>{{time}}</b> &middot; {{seats}} seats free</div>
+</template>
+<div placeholder>Loading times&hellip;</div>
+<div fallback>The times could not be loaded.</div>
+</amp-list>
+<form method=3D"post" action-xhr=3D"https://example.com/folio/book" target=
+=3D"_top">
+<label for=3D"name">Your name</label>
+<input type=3D"text" id=3D"name" name=3D"name" value=3D"Lady Lovelace" requ=
+ired>
+<label for=3D"time">Time</label>
+<select id=3D"time" name=3D"time">
+<option value=3D"10:00">10:00</option>
+<option value=3D"13:00">13:00</option>
+<option value=3D"16:00">16:00</option>
+</select>
+<input type=3D"submit" value=3D"Book this seat">
+<div submit-success><template type=3D"amp-mustache"><p class=3D"ok">Booked =
+for {{time}}. Your seat is held until a quarter past.</p></template></div>
+<div submit-error><template type=3D"amp-mustache"><p class=3D"bad">Sorry, t=
+hat did not work. Please try again.</p></template></div>
+</form>
+</div>
+</body>
+</html>
+
+--000000000000b7c2f40606a1amp1
+Content-Type: text/html; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv=3D"Content-Type" content=3D"text/html; charset=3DUTF-8">
+<meta name=3D"viewport" content=3D"width=3Ddevice-width, initial-scale=3D1">
+<title>Your reading-room booking</title>
+</head>
+<body style=3D"margin:0;padding:0;background:#f6f1e4;">
+<table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspacing=
+=3D"0" border=3D"0" style=3D"background:#f6f1e4;">
+<tr><td align=3D"center" style=3D"padding:24px 16px;">
+<table role=3D"presentation" width=3D"560" cellpadding=3D"0" cellspacing=3D=
+"0" border=3D"0" style=3D"max-width:560px;width:100%;font-family:Georgia,se=
+rif;color:#2f2a22;">
+<tr><td style=3D"font-size:22px;padding-bottom:8px;">Your reading-room book=
+ing</td></tr>
+<tr><td style=3D"font-size:16px;line-height:24px;padding-bottom:16px;">Hell=
+o Lady Lovelace,<br><br>Pick a seat for Thursday 19 October at the Quiet Fo=
+lio Reading Room.</td></tr>
+<tr><td><a href=3D"https://example.com/folio/book" style=3D"display:inline-=
+block;background:#7a5a1c;color:#ffffff;text-decoration:none;padding:10px 18=
+px;border-radius:4px;font-size:16px;">Choose a time</a></td></tr>
+<tr><td style=3D"font-size:12px;color:#777;padding-top:24px;">Quiet Folio R=
+eading Room, Seat Bookings</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+
+--000000000000b7c2f40606a1amp1--

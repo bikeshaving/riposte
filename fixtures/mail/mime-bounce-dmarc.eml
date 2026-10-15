@@ -1,0 +1,129 @@
+Return-Path: <>
+Received: from post.example (mx.post.example [192.0.2.80])
+	by lace.love with ESMTPS id d7a1b2c3
+	for <ada@lace.love>; Mon, 09 Oct 1843 08:41:10 +0000 (GMT)
+X-Failed-Recipients: hugh@fairweather.example
+Auto-Submitted: auto-replied
+From: Mail Delivery Subsystem <mailer-daemon@post.example>
+To: ada@lace.love
+Message-ID: <0000000000009f3c1d0606e1a0b2@post.example>
+Date: Mon, 09 Oct 1843 08:41:00 +0000
+Subject: Delivery Status Notification (Failure)
+References: <loom-hugh-1843-10-09@loom.example>
+In-Reply-To: <loom-hugh-1843-10-09@loom.example>
+Content-Type: multipart/report; boundary="000000000000a1b2c3d4e5f60001"; report-type=delivery-status
+MIME-Version: 1.0
+
+--000000000000a1b2c3d4e5f60001
+Content-Type: multipart/related; boundary="000000000000a1b2c3d4e5f60002"
+
+--000000000000a1b2c3d4e5f60002
+Content-Type: multipart/alternative; boundary="000000000000a1b2c3d4e5f60003"
+
+--000000000000a1b2c3d4e5f60003
+Content-Type: text/plain; charset="UTF-8"
+
+** Message blocked **
+
+Your message to hugh@fairweather.example has been blocked. See technical
+details below for more information.
+
+The response from the remote server was:
+
+550 5.7.26 Unauthenticated email from loom.example is not accepted due to
+domain's DMARC policy. Please contact the administrator of loom.example
+domain if this was a legitimate mail. Please visit
+https://example.com/support/dmarc to learn about the DMARC initiative.
+
+--000000000000a1b2c3d4e5f60003
+Content-Type: text/html; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv=3D"Content-Type" content=3D"text/html; charset=3Dutf-8">
+<style>
+.mdsw { color: #212121; font-family: Arial, Helvetica, sans-serif; font-siz=
+e: 14px; }
+.mdsw h2 { color: #d93025; font-size: 20px; font-weight: normal; margin: 0 =
+0 12px 0; }
+.mdsw .box { border-left: 4px solid #d93025; padding: 4px 0 4px 14px; margi=
+n: 16px 0; }
+.mdsw .tech { color: #5f6368; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class=3D"mdsw">
+<table role=3D"presentation" cellpadding=3D"0" cellspacing=3D"0" border=3D"=
+0" width=3D"100%">
+<tr>
+<td width=3D"56" valign=3D"top"><div style=3D"width:40px;height:40px;border=
+-radius:20px;background:#d93025;color:#fff;font-size:26px;line-height:40px;=
+text-align:center;font-weight:bold">!</div></td>
+<td valign=3D"top">
+<h2>Message blocked</h2>
+<p>Your message to <b>hugh@fairweather.example</b> has been blocked. See te=
+chnical details below for more information.</p>
+<div class=3D"box">
+<p><b>The response from the remote server was:</b></p>
+<p>550 5.7.26 Unauthenticated email from loom.example is not accepted due t=
+o domain's DMARC policy. Please contact the administrator of loom.example d=
+omain if this was a legitimate mail. Please visit <a href=3D"https://exampl=
+e.com/support/dmarc">the DMARC explainer</a> to learn about the DMARC initi=
+ative.</p>
+</div>
+<p class=3D"tech">Final-Recipient: rfc822; hugh@fairweather.example<br>Acti=
+on: failed<br>Status: 5.7.26</p>
+</td>
+</tr>
+</table>
+</div>
+</body>
+</html>
+
+--000000000000a1b2c3d4e5f60003--
+
+--000000000000a1b2c3d4e5f60002--
+--000000000000a1b2c3d4e5f60001
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; post.example
+Received-From-MTA: dns; mx.loom.example
+Arrival-Date: Mon, 9 Oct 1843 08:41:07 +0000 (GMT)
+X-Original-Message-ID: <loom-hugh-1843-10-09@loom.example>
+
+Final-Recipient: rfc822; hugh@fairweather.example
+Action: failed
+Status: 5.7.26
+Remote-MTA: dns; mx.fairweather.example. (192.0.2.25, the IP address
+ of the remote server)
+Diagnostic-Code: smtp; 550-5.7.26 Unauthenticated email from loom.example is not accepted due to
+ domain's DMARC policy. Please contact the administrator of loom.example
+ domain if this was a legitimate mail. Please visit
+ https://example.com/support/dmarc to learn about the DMARC initiative.
+Last-Attempt-Date: Mon, 9 Oct 1843 08:41:09 +0000 (GMT)
+
+--000000000000a1b2c3d4e5f60001
+Content-Type: text/rfc822-headers; charset="UTF-8"
+
+Received: by 2002:a05:6000:1a8e:b0:2c1:0:0 with SMTP id f14csp123456abc;
+        Mon, 9 Oct 1843 08:41:07 +0000 (GMT)
+X-Received: by 2002:a17:906:1b0c:b0:5f2:0:0 with SMTP id v12mr1843abc.7.1696840867000;
+        Mon, 09 Oct 1843 08:41:07 +0000 (GMT)
+Return-Path: <ada@loom.example>
+Received: from [192.0.2.7] (loom.example. [192.0.2.7])
+        by mx.loom.example with ESMTPSA id g1234abcdef
+        for <hugh@fairweather.example>
+        (version=TLS1_3 cipher=TLS_AES_128_GCM_SHA256 bits=128/128);
+        Mon, 09 Oct 1843 08:41:06 +0000 (GMT)
+From: Ada Lovelace <ada@loom.example>
+To: Sir Hugh Fairweather <hugh@fairweather.example>
+Subject: The ledger for the Notes
+Message-ID: <loom-hugh-1843-10-09@loom.example>
+Date: Mon, 9 Oct 1843 08:41:05 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 7bit
+
+--000000000000a1b2c3d4e5f60001--

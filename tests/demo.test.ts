@@ -7,10 +7,12 @@ import {TermDOM} from "@b9g/termdom";
 
 import {writeDemo} from "../src/demo.ts";
 import {LocalStore} from "../src/mailbox.ts";
+import {readMessage} from "../src/message.ts";
 import {type ParserWindow, prepare} from "../src/render.ts";
 import {FakeTerminal} from "./terminal.ts";
 
 const wild = new URL("../fixtures/wild/", import.meta.url);
+const mail = new URL("../fixtures/mail/", import.meta.url);
 
 test("Ada's demo files her mail, spam and replies in the right folders", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-ada-"));
@@ -62,5 +64,28 @@ test("the wild emails load nothing remote and name nobody real", async () => {
 		expect({file, blocked: blocked.length}).toEqual({file, blocked: 0});
 		expect(document.body.textContent.trim().length).toBeGreaterThan(0);
 		expect(html).not.toMatch(/brian|kimpossible|@gmail/i);
+	}
+});
+
+test("the mail fixtures load nothing remote, name nobody real, and are all in the demo", async () => {
+	const term = new TermDOM({
+		transport: new FakeTerminal().transport,
+		cellSize: {width: 8, height: 16},
+	});
+	const window = term.window as unknown as ParserWindow;
+	const files = (await readdir(mail)).filter((name) => name.endsWith(".eml"));
+	const listed = JSON.parse(
+		await readFile(
+			new URL("../fixtures/demo/mail.json", import.meta.url),
+			"utf8",
+		),
+	) as Array<{file: string}>;
+	expect(listed.map((entry) => entry.file).sort()).toEqual(files.sort());
+	for (const file of files) {
+		const raw = await readFile(new URL(file, mail));
+		expect(raw.toString("latin1")).not.toMatch(/brian|kimpossible|@gmail/i);
+		const message = await readMessage(raw);
+		const {blocked} = prepare(window, message.html);
+		expect({file, blocked: blocked.length}).toEqual({file, blocked: 0});
 	}
 });

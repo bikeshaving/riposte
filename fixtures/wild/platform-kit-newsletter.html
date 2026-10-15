@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="x-apple-disable-message-reformatting">
+<title>Notes from the bench, number 52</title>
+<style type="text/css">
+body{margin:0;padding:0;}
+.ck-wrapper{width:100%;background-color:#ffffff;}
+.ck-content{max-width:600px;margin:0 auto;}
+.ck-content p{margin:0 0 1em 0;}
+.ck-content a{color:#1a56a0;}
+.ck-content pre,.ck-content code{font-family:Menlo,Consolas,monospace;font-size:14px;}
+.ck-content pre{background-color:#f4f4f4;padding:12px;overflow-x:auto;}
+@media only screen and (max-width:480px){
+.ck-content{width:100% !important;}
+.ck-content td{font-size:16px !important;}
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;">
+<div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:#ffffff;">Why I stopped trusting my own tests, and what I do instead.</div>
+<table class="ck-wrapper" width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="width:100%;background-color:#ffffff;">
+<tr><td align="center" style="padding:20px 10px;">
+<table class="ck-content" width="600" cellpadding="0" cellspacing="0" border="0" role="presentation" style="width:600px;max-width:100%;">
+<tr><td style="font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.6;color:#222222;">
+<p>Hi Ada,</p>
+<p>This week I broke a bridge. Not a real one: a small suspension bridge I model in code, to see how much load the cables can carry. The tests passed, the picture looked fine, and the bridge fell down anyway when I gave it to someone else to try.</p>
+<p>The tests were checking what I had thought of. The visitor brought something I had not.</p>
+<h2 style="font-size:22px;line-height:1.3;margin:1.4em 0 0.5em 0;">What I do instead</h2>
+<p>I now keep a file called <code>surprises.txt</code>. Each time someone breaks my work in a way I did not expect, I write down what they did, in their words. Then once a month I turn the five best surprises into tests.</p>
+<pre style="background-color:#f4f4f4;padding:12px;font-family:Menlo,Consolas,monospace;font-size:14px;line-height:1.4;overflow-x:auto;">load = 40 stones
+cables = 3
+expect: holds
+actual: folds at the second tower</pre>
+<p>It is a humbling file. It is also the most useful one in the project.</p>
+<p>If you have your own file of surprises, reply and tell me one. I read every answer.</p>
+<p>Until next week,<br>Rowan Pell</p>
+<p style="font-size:15px;color:#555555;">P.S. The bench notes archive now has a search box. <a href="https://example.com/archive" style="color:#1a56a0;">Try it here</a>.</p>
+</td></tr>
+<tr><td style="padding-top:30px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#777777;text-align:center;">
+<a href="https://example.com/unsubscribe" style="color:#777777;text-decoration:underline;">Unsubscribe</a> | <a href="https://example.com/profile" style="color:#777777;text-decoration:underline;">Update your profile</a> | 17 Rivet Street, Sheffield S1 2AA, United Kingdom
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,48 @@
+Date: Tue, 10 Oct 1843 19:26:41 +0000
+From: Augustus De Morgan <demorgan@lace.love>
+To: Ada Lovelace <ada@lace.love>
+Subject: Re: Two odd numbers
+Message-ID: <20431010192641.GB2290@lace.love>
+References: <20231010150000.GA4417@lace.love>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii; format=flowed
+Content-Disposition: inline
+In-Reply-To: <20231010150000.GA4417@lace.love>
+User-Agent: NeoMutt/20240425
+
+On Tue, Oct 10, 1843 at 03:12:00PM +0000, Ada Lovelace wrote:
+> Augustus,
+>
+> I have a small claim and I cannot decide whether it is obvious or 
+> false. The sum of any two odd numbers is even. Is that really true, or 
+> only true of the numbers I have tried?
+
+It is true, and you do not need an afternoon, let alone a thousand 
+pairs. Every odd number can be written 2a+1 for some whole number a. 
+Take two of them, 2a+1 and 2b+1. Add them and you get 2a+2b+2, which is 
+2(a+b+1). That has a factor of two, so it is even. One line covers every 
+pair there will ever be.
+
+> I tried 3 and 5, 7 and 9, and 11 and 13, and they all came out even. 
+> But I have only ever tried the small ones.
+
+Trying small numbers is how most of us start, but it is a habit to be 
+watched. A hundred cases agree with the claim that n^2+n+41 is always 
+prime, and then n=40 comes along and breaks it.
+
+> Also, would the engine be any use here? It could check a thousand 
+> pairs in an afternoon.
+
+The engine is very useful for finding the n=40 of a claim. It is no use 
+for proving that there isn't one. Those two jobs are different, and it 
+is worth being clear in your own mind which one you are asking it to do.
+
+Do write again when you have found a claim that is false. They are far more interesting.
+
+Yours,
+A. De Morgan
+
+-- 
+Augustus De Morgan
+Professor of Mathematics, University College
+https://example.com/demorgan

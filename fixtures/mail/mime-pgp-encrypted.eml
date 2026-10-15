@@ -1,0 +1,51 @@
+Return-Path: <babbage@lace.love>
+Received: from lace.love (mail.lace.love [192.0.2.11])
+	by lace.love with ESMTPS id 7b02de19
+	for <ada@lace.love>; Thu, 12 Oct 1843 21:05:12 +0000 (GMT)
+From: Charles Babbage <babbage@lace.love>
+To: Ada Lovelace <ada@lace.love>
+Subject: For your eyes only
+Message-ID: <babbage-encrypted-1@lace.love>
+Date: Thu, 12 Oct 1843 21:05:00 +0000
+User-Agent: Mutt/2.2.9 (1843-09-30)
+MIME-Version: 1.0
+Content-Type: multipart/encrypted; protocol="application/pgp-encrypted";
+	boundary="Yq7vC9sLw2aZ8dBt"
+Content-Disposition: inline
+
+--Yq7vC9sLw2aZ8dBt
+Content-Type: application/pgp-encrypted
+Content-Description: PGP/MIME version identification
+
+Version: 1
+
+--Yq7vC9sLw2aZ8dBt
+Content-Type: application/octet-stream; name="encrypted.asc"
+Content-Description: OpenPGP encrypted message
+Content-Disposition: inline; filename="encrypted.asc"
+
+-----BEGIN PGP MESSAGE-----
+
+AhhnOH/xg8Su9ZgHs0k0aEBpRvWok6kdKfS+QAcVS1dGzBoV0M6iLUdLTtvVf8TK
+HH/nAPEd3riC4z1BWpAtcRM6yd+WNwQ8uvmvzIVLhKmeety4kMXa5C6XZVcDHJFZ
+RTEWWAKVYVT9Dwyx7FfW2qZ573cW1MhisLks3YItdM2rE/lN/4dkbjulo+WTC0fd
+Br27SP7tXfb6nWSeu4lEa7V9VxtFnfPXeDd4V51xYK/NYU+VY9/36L0FLxkwasUg
+jmECdBffmS11Y78hacZYEdB/EGCnl40vn81CJlmspkoUtewrZ/9P8F7+e0I0Wz3Y
+DnYOh7oxD7mMF3YwOKEgUlUx+Oo+3VsMKRvGwz2uezV0VeIbBhv0ObVPsS9UvVgP
+EfNOxy/R4QsTk/wz2P4eA206hmB3/6GyxS2mLnSieh2DXjpyabvfNvjZLfvpPNUa
+gprQQD4BtFTxQWrNU+ABIRaWF95DjcLhQvt6nwPKjdfMBnSEvpPHvYiJ7v0q3m3u
+5EOYfIx1Sa1mHNjRcZ9y6iKTpbTw0m614JJslq00OoWVKOps5PKSffzUg68Jqy8R
+oLYJdvOSHqBY5F1YDmUVp8SVWg0t0s/K5K7/4sGMTEulwigYfxTiweFTvgDCrPkl
+KlFUO32lSTvfcfO8SgGBCAqqqFCy7Q+IjCtaxMMXir309YyYvfgxC1WE8+wRfdda
+aGHMpYis8FuGh0B/vbvpUFWlk3dppcdSC1FVi0H3wciU8rqM0dRaZxApu8w2FYbT
+ph3qJepa3ixW6sBdOhLx6APEKQX9v5EeYvGFhl3IZ5v2xiENJklBxDdb1iRxdk+x
+HWTK556/ZR0rF5bj1Zhp5XdJJ7Qh82smvdsB9xHXdfzUSNrAAVdya9QpErbSvwfU
+GuHQkUXRX/IsIiVB01pqnrYLWhoXCnouHINUzhQJzpZPGZP0HSaRdwxrizzTU896
+rp/JRmSXGeFrONYd67qny0i9Ra2MsWQhTiwu1azV5+vOr9KEb9pR8zXeFWvEtRCp
+NX8xk9iuLnDP1N6FfX0JglZTkCQnIUFzMS+p3iiM0MzEOV6MqdGCig36OtebfAh4
+/zwwdpshLs7w72rq5tIFgP+f7VRv8UZcQXd1hOx7/xMA27emCfghJppKed9tSq3G
+SMpyVEEm2V0Mc/B2vi2iUC3G0w9HjT59aVw0zxky1HBFBYuD
+=Bjw7
+-----END PGP MESSAGE-----
+
+--Yq7vC9sLw2aZ8dBt--
