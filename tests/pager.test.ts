@@ -155,6 +155,10 @@ test("/ finds text, scrolls to it and n N step through matches", async () => {
 		await type("/");
 		expect(document.querySelector(".find input")).not.toBe(null);
 		await type("line 50");
+		for (let i = 0; i < 100 && selected() !== "line 50"; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
 		expect(selected()).toBe("line 50");
 		expect(scroller.scrollTop).toBeGreaterThan(0);
 		await type("\r");
