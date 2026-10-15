@@ -48,6 +48,8 @@ export class IMAPStore implements Store {
 	config: IMAPConfig;
 	client: ImapFlow | null;
 	connecting: Promise<ImapFlow> | null;
+	reader: Promise<ImapFlow> | null;
+	secret: Promise<string> | null;
 	known: Folder[];
 	cachePath: string | null;
 	opening: Promise<Cache | null> | null;
@@ -68,6 +70,8 @@ export class IMAPStore implements Store {
 		this.config = config;
 		this.client = null;
 		this.connecting = null;
+		this.reader = null;
+		this.secret = null;
 		this.known = [];
 		this.cachePath = cache;
 		this.opening = null;
@@ -96,19 +100,7 @@ export class IMAPStore implements Store {
 		}
 
 		this.connecting ??= (async () => {
-			const {host, port, secure = true, user, passwordCommand} = this.config;
-			const client = new ImapFlow({
-				host,
-				port: port ?? (secure ? 993 : 143),
-				secure,
-				auth: {
-					user,
-					pass: passwordCommand ? await password(passwordCommand) : "",
-				},
-				logger: false,
-				autoIdleDelay: 2000,
-			});
-			client.on("error", () => undefined);
+			const client = await this.newClient();
 			client.on("close", () => {
 				this.counts.drops++;
 				this.forget(client);
@@ -146,6 +138,71 @@ export class IMAPStore implements Store {
 		return connecting;
 	}
 
+	async newClient(): Promise<ImapFlow> {
+		const {host, port, secure = true, user, passwordCommand} = this.config;
+		if (passwordCommand && !this.secret) {
+			const secret = password(passwordCommand);
+			secret.catch(() => {
+				if (this.secret === secret) {
+					this.secret = null;
+				}
+			});
+			this.secret = secret;
+		}
+
+		const client = new ImapFlow({
+			host,
+			port: port ?? (secure ? 993 : 143),
+			secure,
+			auth: {user, pass: this.secret ? await this.secret : ""},
+			logger: false,
+			autoIdleDelay: 2000,
+		});
+		client.on("error", () => undefined);
+		return client;
+	}
+
+	connectReader(): Promise<ImapFlow> {
+		if (this.closed) {
+			return Promise.reject(new Error("The mail connection is closed."));
+		}
+
+		this.reader ??= (async () => {
+			const client = await this.newClient();
+			const reader = this.reader;
+			client.on("close", () => {
+				if (this.reader === reader) {
+					this.reader = null;
+				}
+			});
+			await client.connect();
+			if (this.closed) {
+				await client.logout().catch(() => client.close());
+				throw new Error("The mail connection is closed.");
+			}
+
+			return client;
+		})();
+		const reader = this.reader;
+		reader.then((client) => {
+			if (!client.usable && this.reader === reader) {
+				this.reader = null;
+			}
+		}, () => {
+			if (this.reader === reader) {
+				this.reader = null;
+			}
+		});
+		return reader;
+	}
+
+	async dropReader(): Promise<void> {
+		const reader = this.reader;
+		this.reader = null;
+		const client = await reader?.catch(() => null);
+		client?.close();
+	}
+
 	forget(client: ImapFlow): void {
 		if (this.client === client) {
 			this.client = null;
@@ -174,6 +231,7 @@ export class IMAPStore implements Store {
 
 	async folders(): Promise<Folder[]> {
 		const client = await this.connect();
+		this.connectReader().catch(() => undefined);
 		const list = await client.list();
 		this.known = sortFolders(
 			list
@@ -492,7 +550,7 @@ export class IMAPStore implements Store {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const stalled = new Promise<never>((_, reject) => {
 			timer = setTimeout(() => {
-				void this.drop();
+				void this.dropReader();
 				reject(
 					new Error("The server stopped answering. Reconnecting; try again."),
 				);
@@ -516,7 +574,7 @@ export class IMAPStore implements Store {
 
 	async fetchSource(id: string): Promise<Uint8Array> {
 		const [path, uid] = decodeId(id);
-		const client = await this.connect();
+		const client = await this.connectReader();
 		const lock = await client.getMailboxLock(path);
 		try {
 			const message = await client.fetchOne(
@@ -673,6 +731,10 @@ export class IMAPStore implements Store {
 		this.opening = null;
 		const cache = opening ? await opening.catch(() => null) : null;
 		await cache?.close();
+		const reader = this.reader;
+		this.reader = null;
+		void reader?.then((client) =>
+			client.logout().catch(() => client.close()), () => undefined);
 		const connecting = this.connecting;
 		const client = this.client;
 		this.client = null;

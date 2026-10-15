@@ -65,7 +65,7 @@ export const PAGER_STYLE = `
 	.headers .check.bad { color: #ff5f5f; font-weight: bold; }
 	.headers .check.unsure { color: #ffd75f; }
 	.headers .via { flex: none; margin-left: 1ch; color: #8a8a8a; }
-	.headers .to { flex: 0 1000 auto; margin-left: 1ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.headers .to { flex: 0 1000 auto; margin-left: auto; padding-left: 2ch; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.headers .extras { display: flex; white-space: nowrap; }
 	.headers .attached { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 3ch; }
 	.headers .list { flex: none; }

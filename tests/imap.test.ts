@@ -403,12 +403,32 @@ test("after a drop, a watched folder reconnects by itself and notices new mail",
 	}
 });
 
+test("an email opens while a sync holds the main connection", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const [inbox] = await store.folders();
+		const list = await store.list(inbox);
+		const client = await store.connect();
+		const lock = await client.getMailboxLock("Sent");
+		try {
+			const source = new TextDecoder().decode(await store.read(list[0].id));
+			expect(source).toContain("Subject: Newer");
+		} finally {
+			lock.release();
+		}
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
 test("a read that stalls gives up, drops the connection and says so", async () => {
 	const store = storeFor(1);
 	store.readTimeout = 50;
 	let dropped = false;
 	store.fetchSource = () => new Promise<Uint8Array>(() => undefined);
-	store.drop = async () => {
+	store.dropReader = async () => {
 		dropped = true;
 	};
 	await expect(store.read(JSON.stringify(["INBOX", 1]))).rejects.toThrow(
