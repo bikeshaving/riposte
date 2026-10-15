@@ -27,7 +27,12 @@ import {
 	replyDraft,
 } from "./outgoing.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
-import {type ParserWindow, prepare, preparePlain} from "./render.ts";
+import {
+	type ParserWindow,
+	prepare,
+	prepareMail,
+	preparePlain,
+} from "./render.ts";
 import {deliver} from "./smtp.ts";
 import type {Folder, Role, Sighting, Store, Summary} from "./store.ts";
 import {messageKey, type Thread, threadsOf} from "./threads.ts";
@@ -166,7 +171,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		":  command   q  quit   ?  close this",
 	],
 	message: [
-		"j k  scroll   n p  next, previous email in the conversation, then on",
+		"j k  scroll   n p  next, previous email in the conversation",
+		"J K  next, previous conversation   Tab  links, emails and quotes   Enter  open",
 		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
 		"Tab  next link   Enter  open it",
 		"/  find   n N  next, previous match   Esc  stop finding",
@@ -188,16 +194,28 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	],
 };
 
-interface Opened {
+interface Shown {
 	id: string;
 	summary: Summary;
-	row: Summary;
-	thread: Thread;
 	message: Message;
 	mail: Document;
 	plainMail: Document | null;
 	images?: boolean;
 	plain?: boolean;
+}
+
+interface ThreadEmail {
+	summary: Summary;
+	shown: Shown | null;
+	open: boolean;
+}
+
+interface Opened extends Shown {
+	row: Summary;
+	thread: Thread;
+	emails: ThreadEmail[];
+	active: number;
+	reveal: number;
 }
 
 export interface AppProps {
@@ -412,11 +430,21 @@ export function *App(
 		refresh(() => plain = !plain);
 		remember();
 	};
-	const plainFor = (shown: Opened) => shown.plain ?? plain;
+	const plainFor = (shown: Shown) => shown.plain ?? plain;
+	const updateActive = (patch: Partial<Shown>) => {
+		if (opened) {
+			const email = opened.emails[opened.active];
+			if (email.shown) {
+				email.shown = {...email.shown, ...patch};
+			}
+
+			opened = {...opened, ...patch};
+		}
+	};
 	const toggleShown = () => {
 		if (opened) {
 			const next = !plainFor(opened);
-			refresh(() => opened = {...opened!, plain: next});
+			refresh(() => updateActive({plain: next}));
 		}
 	};
 
@@ -638,25 +666,25 @@ export function *App(
 		}, 150);
 	};
 
-	const readSummary =
-		async (summary: Summary, row: Summary): Promise<Opened> => {
-			const id = summary.id;
-			const message = await readMessage(await source(id));
-			const thread = threadOf(row);
-			const where = here();
-			for (const each of thread.here.filter((candidate) => !candidate.seen)) {
-				each.seen = true;
-				void store.setSeen(each.id, true).then((next) => {
-					each.id = next;
-					return updateCount(where);
-				}).catch(fail);
-			}
+	const readShown = async (summary: Summary): Promise<Shown> => {
+		const id = summary.id;
+		const message = await readMessage(await source(id));
+		showLoads(message);
+		const {document: mail} = prepareMail(window, message, {remote: true});
+		const plainMail = preparePlain(window, message);
+		return {id, summary, message, mail, plainMail};
+	};
 
-			showLoads(message);
-			const {document: mail} = prepare(window, message.html, {remote: true});
-			const plainMail = preparePlain(window, message);
-			return {id, summary, row, thread, message, mail, plainMail};
-		};
+	const markRead = (thread: Thread) => {
+		const where = here();
+		for (const each of thread.here.filter((candidate) => !candidate.seen)) {
+			each.seen = true;
+			void store.setSeen(each.id, true).then((next) => {
+				each.id = next;
+				return updateCount(where);
+			}).catch(fail);
+		}
+	};
 
 	const readSelected = async (): Promise<Opened | null> => {
 		const row = visible()[selected];
@@ -665,15 +693,41 @@ export function *App(
 		}
 
 		const thread = threadOf(row);
-		const summary =
-			thread.messages.find((each) =>
-				!each.seen && thread.here.includes(each)) ?? thread.latest;
-		return readSummary(summary, row);
+		const emails: ThreadEmail[] = [...thread.messages]
+			.reverse()
+			.map((summary, i) => ({
+				summary,
+				shown: null,
+				open: i === 0 || (!summary.seen && thread.here.includes(summary)),
+			}));
+		await Promise.all(
+			emails.map(async (email, i) => {
+				if (!email.open) {
+					return;
+				}
+
+				email.shown = await readShown(email.summary).catch((error: unknown) => {
+					if (i === 0) {
+						throw error;
+					}
+
+					email.open = false;
+					return null;
+				});
+			}),
+		);
+		markRead(thread);
+		return {...emails[0].shown!, row, thread, emails, active: 0, reveal: 0};
 	};
 
-	const readRow = async (): Promise<Opened | null> => {
+	const readRow = async (): Promise<Shown | null> => {
 		const row = visible()[selected];
-		return row ? readSummary(row, row) : null;
+		if (!row) {
+			return null;
+		}
+
+		markRead(threadOf(row));
+		return readShown(row);
 	};
 
 	let identities = identitiesOf(config.from, config.identities ?? []);
@@ -784,17 +838,44 @@ export function *App(
 		}
 	};
 
-	const showInThread = async (summary: Summary) => {
-		if (!opened) {
+	const activate = async (index: number, reveal: boolean) => {
+		const conversation = opened;
+		const email = conversation?.emails[index];
+		if (!conversation || !email) {
 			return;
 		}
 
-		const next = await readSummary(summary, opened.row);
+		email.shown ??= await readShown(email.summary);
+		email.open = true;
+		if (opened?.row !== conversation.row) {
+			return;
+		}
+
 		refresh(() => {
-			opened = next;
+			opened = {
+				...opened!,
+				...email.shown!,
+				active: index,
+				reveal: reveal ? opened!.reveal + 1 : opened!.reveal,
+			};
 			notice = "";
 		});
-		loadSnippets(next.thread);
+	};
+
+	const toggleEmail = (index: number) => {
+		const email = opened?.emails[index];
+		if (!email) {
+			return;
+		}
+
+		if (email.open) {
+			refresh(() => {
+				email.open = false;
+				opened = {...opened!};
+			});
+		} else {
+			void activate(index, true).catch(fail);
+		}
 	};
 
 	const toggleImages = () => {
@@ -805,8 +886,8 @@ export function *App(
 		const {message} = opened;
 		const images = !opened.images;
 		showLoads(message, images);
-		const {document: mail} = prepare(window, message.html, {remote: true});
-		refresh(() => opened = {...opened!, mail, images});
+		const {document: mail} = prepareMail(window, message, {remote: true});
+		refresh(() => updateActive({mail, images}));
 		say(images ? "Images on for this email." : "Images off.");
 	};
 
@@ -1722,20 +1803,30 @@ export function *App(
 		} else if (name === "help") {
 			refresh(() => help = true);
 		} else if (name === "next-message" || name === "previous-message") {
-			const step = name === "next-message" ? 1 : -1;
-			if (opened) {
-				const {messages} = opened.thread;
-				const within = messages[messages.indexOf(opened.summary) + step];
-				if (within) {
-					void showInThread(within).catch(fail);
-					return;
-				}
+			if (!opened) {
+				return;
 			}
 
+			const next = opened.active + (name === "next-message" ? 1 : -1);
+			if (next < 0) {
+				say("This is the newest email in the conversation.");
+			} else if (next >= opened.emails.length) {
+				say(
+					opened.emails.length > 1
+						? "This is the oldest email in the conversation."
+						: "This conversation has one email.",
+				);
+			} else {
+				void activate(next, true).catch(fail);
+			}
+		} else if (
+			name === "next-conversation" || name === "previous-conversation"
+		) {
+			const step = name === "next-conversation" ? 1 : -1;
 			const index = opened ? visible().indexOf(opened.row) : selected;
 			const next = index + step;
 			if (next < 0 || next >= visible().length) {
-				say(step > 0 ? "No older messages." : "No newer messages.");
+				say(step > 0 ? "No older conversations." : "No newer conversations.");
 				return;
 			}
 
@@ -1949,15 +2040,22 @@ export function *App(
 						)}
 						{view === "message" && opened && (
 							<Pager
-								key={opened.id}
-								conversation={opened.thread.messages.map((summary) => ({
-									from: isMine(summary) ? "me" : summary.from,
-									date: summary.date,
-									snippet: snippets.get(summary.id) ?? "",
-									current: summary === opened!.summary,
+								key={opened.thread}
+								emails={opened.emails.map((email, i) => ({
+									key: messageKey(email.summary.messageId) || String(i),
+									from: isMine(email.summary) ? "me" : email.summary.from,
+									date: email.summary.date,
+									snippet: snippets.get(email.summary.id) ?? "",
+									open: email.open && !!email.shown,
+									mail: email.shown?.mail,
+									plainMail: email.shown?.plainMail,
+									plain: email.shown ? plainFor(email.shown) : false,
+									active: i === opened!.active,
 								}))}
-								onpick={(index: number) =>
-									showInThread(opened!.thread.messages[index]).catch(fail)}
+								reveal={opened.reveal}
+								ontoggle={toggleEmail}
+								onactivate={(index: number) =>
+									activate(index, false).catch(fail)}
 								message={opened.message}
 								mail={opened.mail}
 								plainMail={opened.plainMail}
@@ -2017,8 +2115,9 @@ export function *App(
 export function snippetOf(text: string): string {
 	return text
 		.split(/\r?\n/)
-		.filter((line) => !/^\s*>/.test(line))
+		.filter((line) => !/^\s*>/.test(line) && !/wrote:\s*$/i.test(line))
 		.join(" ")
+		.replace(/\*\*|__/g, "")
 		.replace(/\s+/g, " ")
 		.trim()
 		.slice(0, 160);

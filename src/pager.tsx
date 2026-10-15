@@ -26,6 +26,7 @@ import {
 } from "./links.ts";
 import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
 import {type Message, textToHTML} from "./message.ts";
+import {toggleQuote} from "./quotes.ts";
 import {
 	authVerdict,
 	formatVerdict,
@@ -41,13 +42,15 @@ export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; }
 	.headers { padding: 0 1ch; border-bottom: 1px solid #444444; }
-	.conversation { padding: 0 1ch; border-bottom: 1px solid #444444; }
-	.conversation .entry { display: flex; white-space: nowrap; color: #8a8a8a; }
-	.conversation .entry.current { color: #e4e4e4; font-weight: bold; }
-	.conversation .mark { width: 2ch; flex: none; }
-	.conversation .who { width: 18ch; flex: none; margin-right: 2ch; overflow: hidden; text-overflow: ellipsis; }
-	.conversation .when { width: 18ch; flex: none; margin-right: 1ch; }
-	.conversation .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.email-line { display: flex; white-space: nowrap; padding: 0 1ch; color: #8a8a8a; border-top: 1px solid #444444; }
+	.email:first-child .email-line { border-top: none; }
+	.email.active .email-line { color: #e4e4e4; }
+	.email-line:focus { background-color: #ffd75f; color: #000000; }
+	.email-line .mark { width: 2ch; flex: none; }
+	.email-line .who { width: 20ch; flex: none; margin-right: 2ch; overflow: hidden; text-overflow: ellipsis; }
+	.email-line .when { width: 18ch; flex: none; margin-right: 1ch; }
+	.email-line .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.thread.hidden { display: none; }
 	.headers dt { display: inline; color: #808080; }
 	.headers dd { display: inline; margin: 0; }
 	.headers .subject { font-weight: bold; }
@@ -82,11 +85,16 @@ export const PAGER_STYLE = `
 	.status .found { color: #ffffff; margin-right: 2ch; }
 `;
 
-export interface ConversationEntry {
+export interface ThreadEmailView {
+	key: string;
 	from: string;
 	date: Date | null;
 	snippet: string;
-	current: boolean;
+	open: boolean;
+	mail?: Document;
+	plainMail?: Document | null;
+	plain: boolean;
+	active: boolean;
 }
 
 const WHEN = new Intl.DateTimeFormat("en-US", {
@@ -96,24 +104,11 @@ const WHEN = new Intl.DateTimeFormat("en-US", {
 	minute: "2-digit",
 });
 
-function conversationRows(
-	entries: ConversationEntry[],
-): Array<ConversationEntry & {index: number} | {more: number}> {
-	const at = entries.findIndex((entry) => entry.current);
-	const first = Math.max(0, at - 3);
-	const last = Math.min(entries.length, at + 4);
-	return [
-		...first > 0 ? [{more: first}] : [],
-		...entries
-			.slice(first, last)
-			.map((entry, i) => ({...entry, index: first + i})),
-		...last < entries.length ? [{more: entries.length - last}] : [],
-	];
-}
-
 export interface PagerProps {
-	conversation?: ConversationEntry[];
-	onpick?(index: number): unknown;
+	emails?: ThreadEmailView[];
+	reveal?: number;
+	ontoggle?(index: number): unknown;
+	onactivate?(index: number): unknown;
 	message: Message;
 	mail: Document;
 	plainMail?: Document | null;
@@ -172,6 +167,8 @@ export function *Pager(
 
 		return verdict;
 	};
+
+	const threaded = () => !!props.emails && props.emails.length > 1;
 
 	const listOf = () => {
 		const headers = props.message.headers ?? [];
@@ -252,7 +249,8 @@ export function *Pager(
 
 	const makePlain = (): Document | null => {
 		const {message} = props;
-		const shown = scroller && scroller.querySelector(".version mail-view");
+		const shown =
+			scroller && scroller.querySelector(".email.active .version mail-view");
 		const root = shown && shown.shadowRoot;
 		const body = root && root.querySelector<HTMLElement>("mail-body");
 		if (!body || message.html === textToHTML(message.text)) {
@@ -275,7 +273,8 @@ export function *Pager(
 
 	const view = () => {
 		const mail =
-			scroller && scroller.querySelector(".version:not(.hidden) mail-view");
+			scroller &&
+			scroller.querySelector(".email.active .version:not(.hidden) mail-view");
 		return mail && mail.shadowRoot;
 	};
 
@@ -383,6 +382,15 @@ export function *Pager(
 	};
 
 	const onclick = (ev: Event) => {
+		const fold = ev.composedPath().find((node) =>
+			(node as HTMLElement).hasAttribute?.("data-riposte-fold")) as
+				HTMLElement | undefined;
+		if (fold) {
+			ev.preventDefault();
+			this.refresh(() => toggleQuote(fold));
+			return;
+		}
+
 		const link = linkIn(ev);
 		const href = link && link.getAttribute("href");
 		if (!href) {
@@ -563,14 +571,36 @@ export function *Pager(
 		this.refresh(() => command && run(command.name, command.count));
 	};
 
-	const onscroll = () => this.refresh();
+	const onscroll = () => this.refresh(() => {
+		if (!scroller || !threaded() || finding) {
+			return;
+		}
+
+		const top = scroller.getBoundingClientRect().top + 1;
+		const emails = [...scroller.querySelectorAll(".email")];
+		let index = 0;
+		emails.forEach((email, i) => {
+			if (email.getBoundingClientRect().top <= top) {
+				index = i;
+			}
+		});
+		if (!emails[index].classList.contains("active")) {
+			props.onactivate?.(index);
+		}
+	});
 	const onfocuschange = () => {
 		if (this.isUnmounted) {
 			return;
 		}
 
-		const host =
-			scroller && scroller.querySelector(".version:not(.hidden) mail-view");
+		const focused = scroller && scroller.ownerDocument.activeElement;
+		const email = focused && focused.closest(".email");
+		if (email && threaded() && !email.classList.contains("active")) {
+			const index = [...scroller!.querySelectorAll(".email")].indexOf(email);
+			props.onactivate?.(index);
+		}
+
+		const host = focused && focused.localName === "mail-view" ? focused : null;
 		const active = host && host.shadowRoot && host.shadowRoot.activeElement;
 		const link = active && active.closest("a[href]");
 		const next = link ? link.getAttribute("href") ?? "" : "";
@@ -637,14 +667,54 @@ export function *Pager(
 		host?.removeEventListener("resize", onresize);
 	});
 
+	const versions =
+		(mail: Document, plainMail: Document | null, plain: boolean) => (
+			<>
+				<div class={plain ? "version hidden" : "version"}>
+					<MessageView mail={mail} onmount={onmount} />
+				</div>
+				{plainMail && (
+					<div class={plain ? "version" : "version hidden"}>
+						<MessageView mail={plainMail} onmount={onmount} />
+					</div>
+				)}
+			</>
+		);
+
+	const activeEmail = () =>
+		scroller && scroller.querySelector<HTMLElement>(".email.active");
+	const revealActive = () => {
+		const email = activeEmail();
+		if (scroller && email && threaded()) {
+			scroller.scrollBy(
+				0,
+				email.getBoundingClientRect().top -
+					scroller.getBoundingClientRect().top,
+			);
+		} else {
+			scroller?.scrollTo(0, 0);
+		}
+	};
+
+	let revealed = props.reveal ?? 0;
+	let plainFor = null as Message | null;
 	for (props of this) {
 		const {message, blocked} = props;
 		const plainMail = plainVersion();
 		const wanted = props.ontoggleplain ? !!props.plain : localPlain;
-		if (!!plainMail && wanted !== showPlain) {
+		if (plainFor !== message) {
+			plainFor = message;
+			showPlain = !!plainMail && wanted;
+		} else if (!!plainMail && wanted !== showPlain) {
 			showPlain = wanted;
 			stopFinding();
-			this.after(() => scroller?.scrollTo(0, 0));
+			this.after(revealActive);
+		}
+
+		if ((props.reveal ?? 0) !== revealed) {
+			revealed = props.reveal ?? 0;
+			stopFinding();
+			this.after(revealActive);
 		}
 
 		updatePosition();
@@ -660,29 +730,6 @@ export function *Pager(
 
 		yield (
 			<div class="pager">
-				{props.conversation && props.conversation.length > 1 && (
-					<div class="conversation">
-						{conversationRows(props.conversation).map((entry) =>
-							"more" in entry
-								? <div class="entry more">{`  ${entry.more} more`}</div>
-								: (
-									<div
-										class={entry.current ? "entry current" : "entry"}
-										onclick={() => props.onpick?.(entry.index)}
-									>
-										<span class="mark">{entry.current ? "▾" : "▸"}</span>
-										<span class="who">{entry.from}</span>
-										<span class="when">
-											{entry.date ? WHEN.format(entry.date) : ""}
-										</span>
-										<span class="snippet">
-											{entry.current ? "" : entry.snippet}
-										</span>
-									</div>
-								),
-						)}
-					</div>
-				)}
 				<dl class="headers">
 					{message.from && (
 						<div>
@@ -757,14 +804,48 @@ export function *Pager(
 							{rawText(raw, message.headers ?? [], message.source)}
 						</pre>
 					)}
-					<div class={raw || showPlain ? "version hidden" : "version"}>
-						<MessageView mail={props.mail} onmount={onmount} />
+					<div class={raw ? "thread hidden" : "thread"}>
+						{threaded()
+							? props.emails!.map((email, i) => (
+								<div
+									key={email.key}
+									class={email.active ? "email active" : "email"}
+								>
+									<div
+										class="email-line"
+										tabindex="0"
+										onclick={() => props.ontoggle?.(i)}
+										onkeydown={(ev: Event) => {
+											const key = keyName(ev as KeyboardEvent);
+											if (key === "<CR>" || key === "o") {
+												ev.preventDefault();
+												props.ontoggle?.(i);
+											}
+										}}
+									>
+										<span class="mark">{email.open ? "▾" : "▸"}</span>
+										<span class="who">{email.from}</span>
+										<span class="when">
+											{email.date ? WHEN.format(email.date) : ""}
+										</span>
+										<span class="snippet">{email.open ? "" : email.snippet}</span>
+									</div>
+									{email.open &&
+										(email.active
+											? versions(props.mail, plainMail, showPlain)
+											: versions(
+												email.mail!,
+												email.plainMail ?? null,
+												email.plain && !!email.plainMail,
+											))}
+								</div>
+							))
+							: (
+								<div class="email active">
+									{versions(props.mail, plainMail, showPlain)}
+								</div>
+							)}
 					</div>
-					{plainMail && (
-						<div class={!raw && showPlain ? "version" : "version hidden"}>
-							<MessageView mail={plainMail} onmount={onmount} />
-						</div>
-					)}
 				</div>
 				<div class="status">
 					{finding && (

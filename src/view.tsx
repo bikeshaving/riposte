@@ -9,7 +9,7 @@ import {MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
 import type {Bindings} from "./keys.ts";
 import type {Message} from "./message.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
-import {type ParserWindow, prepare, preparePlain} from "./render.ts";
+import {type ParserWindow, prepareMail, preparePlain} from "./render.ts";
 
 export interface PagerOptions {
 	transport?: TerminalTransport;
@@ -45,7 +45,7 @@ export async function openPager(
 	};
 	serveMail(term, () => shown);
 	const {document, window} = term;
-	let mail = prepare(window as unknown as ParserWindow, message.html, {
+	let mail = prepareMail(window as unknown as ParserWindow, message, {
 		remote: true,
 	}).document;
 	const plainMail = preparePlain(window as unknown as ParserWindow, message);
@@ -72,7 +72,7 @@ export async function openPager(
 	const toggleImages = () => {
 		shown.remote = !shown.remote;
 		blocked.clear();
-		mail = prepare(window as unknown as ParserWindow, message.html, {
+		mail = prepareMail(window as unknown as ParserWindow, message, {
 			remote: true,
 		}).document;
 		show();

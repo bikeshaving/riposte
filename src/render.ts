@@ -1,4 +1,5 @@
 import {type Message, textToHTML} from "./message.ts";
+import {foldQuotes, QUOTE_STYLE} from "./quotes.ts";
 import {sanitize, type SanitizeOptions} from "./sanitize.ts";
 
 export const MESSAGE_BASE_STYLE = `
@@ -87,6 +88,16 @@ export function prepare(
 	return {document, blocked};
 }
 
+export function prepareMail(
+	window: ParserWindow,
+	message: Message,
+	options: SanitizeOptions = {},
+): Prepared {
+	const prepared = prepare(window, message.html, options);
+	foldQuotes(prepared.document, message.subject);
+	return prepared;
+}
+
 export function preparePlain(
 	window: ParserWindow,
 	message: Message,
@@ -95,7 +106,9 @@ export function preparePlain(
 		return null;
 	}
 
-	return prepare(window, textToHTML(message.text)).document;
+	const {document} = prepare(window, textToHTML(message.text));
+	foldQuotes(document, message.subject);
+	return document;
 }
 
 export function mountMessage(host: Element, mail: Document): ShadowRoot {
@@ -111,7 +124,7 @@ export function mountMessage(host: Element, mail: Document): ShadowRoot {
 
 	const document = host.ownerDocument;
 	const base = document.createElement("style");
-	base.textContent = `mail-body { display: block; }${MESSAGE_BASE_STYLE}${
+	base.textContent = `mail-body { display: block; }${MESSAGE_BASE_STYLE}${QUOTE_STYLE}${
 		light ? LIGHT_PAGE_STYLE : ""
 	}`;
 	const body = document.createElement("mail-body");

@@ -30,9 +30,15 @@ with who took part ("Babbage, me (4)") and the date of the newest email,
 counting your replies from Sent. Replies are matched by `In-Reply-To` and
 `References`, and on Gmail by Gmail's own thread ID, so a reply to something
 you sent always lands in that conversation. Archive, delete, spam, move and
-read/unread act on every email of the conversation in that folder. Opening one
-lists the whole conversation above the email, with a line from each; it opens
-at the oldest unread email, or else the newest.
+read/unread act on every email of the conversation in that folder.
+
+An open conversation is one page, newest email first. Unread emails start
+open and the rest are one line each; `Enter` or a click on a line opens or
+folds it. The From, To, Date and Subject block at the top never moves: it
+shows whichever email you're on, as you scroll, Tab or step with `n`/`p`.
+Quoted history at the end of an email (Gmail, Outlook, Apple Mail, iOS Mail,
+Thunderbird and plain-text `>` quotes) is folded behind "··· show quoted
+text"; replies written between the quotes, and forwards, stay as they are.
 
 The mouse works too: click an email to select it, double-click to open it,
 click a folder to open it, and click the folder name in the title bar to show
@@ -46,8 +52,8 @@ Spam, so
 
 In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
 `Ctrl+D`/`Ctrl+U` move half a page, `n`/`p` go to the next or
-previous email in the conversation and then on to the next conversation
-(clicking a line in the conversation opens that email too), `Tab` moves between links, `Enter` opens the focused one, and `h`, `u`, `Esc` or
+previous email in the conversation, `J`/`K` to the next or previous
+conversation, `Tab` moves between links, emails and folded quotes, `Enter` opens the focused one, and `h`, `u`, `Esc` or
 `q` go back.
 
 The status line shows where the focused link goes, and riposte asks before

@@ -640,18 +640,28 @@ test("a reply to your sent email joins its conversation, and n and p walk it", a
 	expect(row.querySelector(".name").textContent).toBe("Brunel, me");
 	expect(row.querySelector(".count").textContent).toBe("(3)");
 	expect(row.classList.contains("unread")).toBe(true);
-	const strip = () =>
-		[...document.querySelectorAll(".conversation .entry")].map((el: any) =>
-			`${el.classList.contains("current") ? ">" : " "}${
-				el.querySelector(".who").textContent
-			}`);
+	const lines = () =>
+		[...document.querySelectorAll(".email-line")].map((el: any) =>
+			`${el.parentElement.classList.contains("active") ? ">" : " "}${
+				el.querySelector(".mark").textContent
+			}${el.querySelector(".who").textContent}`);
+	const headers = () => document.querySelector(".headers").textContent;
+	const shown = () => [...document.querySelectorAll(".email.active mail-view")]
+		.map((view: any) => view.shadowRoot.textContent).join("");
 	await press("\r");
-	await until(() => document.querySelector(".conversation"));
-	expect(strip()).toEqual([" Isambard Brunel", " me", ">Isambard Brunel"]);
-	await press("p");
-	await until(() => strip()[1] === ">me");
-	expect(document.querySelector("mail-view").shadowRoot.textContent)
-		.toContain("Brass, please.");
+	await until(() => document.querySelector(".email-line"));
+	expect(lines()).toEqual([">▾Isambard Brunel", " ▸me", " ▸Isambard Brunel"]);
+	expect(headers()).toContain("Re: Re: Hinges");
+	expect(shown()).toContain("Brass it is.");
+	await until(
+		() =>
+			document.querySelectorAll(".email-line .snippet")[2].textContent ===
+			"Brass or iron for the hinges?",
+	);
+	await press("n");
+	await until(() => lines()[1] === ">▾me");
+	expect(headers()).toContain("From: You <you@example.com>");
+	expect(shown()).toContain("Brass, please.");
 	await press("r");
 	await until(() => document.querySelector(".compose"));
 	expect(document.querySelector(".compose").textContent)
@@ -659,21 +669,26 @@ test("a reply to your sent email joins its conversation, and n and p walk it", a
 	await press("\x1b");
 	await until(() => !document.querySelector(".compose"));
 	await press("\r");
-	await until(() => strip()[2] === ">Isambard Brunel");
+	await until(() => lines()[0] === ">▾Isambard Brunel");
+	await press("n");
+	await until(() => lines()[1] === ">▾me");
+	await press("n");
+	await until(() => lines()[2] === ">▾Isambard Brunel");
+	expect(headers()).toContain("Subject: Hinges");
+	await press("n");
+	await until(() =>
+		notice() === "This is the oldest email in the conversation.");
 	await press("p");
-	await until(() => strip()[1] === ">me");
-	await until(
-		() =>
-			document.querySelector(".conversation .entry .snippet").textContent ===
-			"Brass or iron for the hinges?",
-	);
-	await press("p");
-	await until(() => strip()[0] === ">Isambard Brunel");
-	await press("p");
-	await until(
-		() => document.querySelector(".notice")?.textContent ===
-		"No newer messages.",
-	);
+	await until(() => lines()[1] === ">▾me");
+	document.querySelectorAll(".email-line")[2].focus();
+	await press("\r");
+	await until(() => lines()[2] === ">▸Isambard Brunel");
+	await press("J");
+	await until(() => !headers().includes("Hinges"));
+	await press("K");
+	await until(() => headers().includes("Re: Re: Hinges"));
+	await press("q");
+	await until(() => rows().length === 11);
 	await press("e");
 	await until(() => rows().length === 10 && notice() === "Archived.");
 	await press("z");

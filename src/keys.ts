@@ -124,6 +124,8 @@ export const PAGER_BINDINGS: Bindings = {
 	"<Left>": "quit",
 	n: "next-message",
 	p: "previous-message",
+	J: "next-conversation",
+	K: "previous-conversation",
 	u: "quit",
 	q: "quit",
 	"<Esc>": "quit",
