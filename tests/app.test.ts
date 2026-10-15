@@ -9,7 +9,7 @@ import {type Config, readState} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
 import {LocalStore} from "../src/mailbox.ts";
 import {openApp} from "../src/start.tsx";
-import {CELL, FakeTerminal, type} from "./terminal.ts";
+import {CELL, FakeTerminal, frame, type} from "./terminal.ts";
 
 const delivered: string[] = [];
 const server = new SMTPServer({
@@ -699,6 +699,56 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 	await press("e");
 	await until(() => rows().length === 10 && notice() === "Archived.");
 	await store.discard(sent);
+});
+
+test("Enter shows the email's outline at once, and q leaves while it loads", async () => {
+	const fresh = await store.saveTo(
+		".",
+		new TextEncoder().encode(
+			"From: Mary Somerville <mary@example.com>\r\nTo: you@example.com\r\nSubject: Tides\r\nMessage-ID: <tides@example.com>\r\nDate: Wed, 2 Jan 2030 09:00:00 +0000\r\n\r\nThe moon, mostly.\r\n",
+		),
+		{seen: true},
+	);
+	await press("R");
+	await until(() => rows().length === 11);
+	await press("\x1b[H");
+	expect(selected()).toBe("Tides");
+	const read = store.read.bind(store);
+	let release = () => {};
+	const held = new Promise<void>((resolve) => release = resolve);
+	store.read = async (id: string) => {
+		await held;
+		return read(id);
+	};
+	try {
+		await press("\r");
+		await until(() => document.querySelector(".skeleton"));
+		expect(document.querySelector(".skeleton .subject").textContent)
+			.toBe("Tides");
+		expect(document.querySelector(".skeleton .from").textContent)
+			.toBe("Mary Somerville");
+		expect(document.querySelector(".skeleton .status").textContent)
+			.toBe("Opening…");
+		expect(document.querySelectorAll(".skeleton .bone").length)
+			.toBeGreaterThan(1);
+		await press("q");
+		await until(() => rows().length === 11);
+		release();
+		await held;
+		await frame(session.term);
+		expect(document.querySelector("mail-view")).toBe(null);
+		await press("\r");
+		await until(() => document.querySelector("mail-view"));
+		expect(document.querySelector(".skeleton")).toBe(null);
+		expect(document.querySelector(".headers .from").textContent)
+			.toBe("Mary Somerville <mary@example.com>");
+		await press("q");
+		await until(() => rows().length === 11);
+	} finally {
+		store.read = read;
+		release();
+		await store.discard(fresh);
+	}
 });
 
 test("q quits", async () => {

@@ -26,7 +26,7 @@ import {
 	replyAllDraft,
 	replyDraft,
 } from "./outgoing.ts";
-import {Pager, PAGER_STYLE} from "./pager.tsx";
+import {Pager, PAGER_STYLE, Skeleton} from "./pager.tsx";
 import {
 	type ParserWindow,
 	prepare,
@@ -139,7 +139,7 @@ export const APP_STYLE = `
 	${ACTIVITY_STYLE}
 `;
 
-type View = "list" | "message" | "compose";
+type View = "list" | "opening" | "message" | "compose";
 
 interface Prompt {
 	kind: ":" | "/" | "move" | "go";
@@ -288,6 +288,7 @@ export function *App(
 	let notice = "";
 	let view = "list" as View;
 	let opened = null as Opened | null;
+	let opening = null as Summary | null;
 	let draft = null as Draft | null;
 	let pristine = "";
 	let loading = true;
@@ -655,7 +656,6 @@ export function *App(
 	};
 
 	let prefetchTimer: ReturnType<typeof setTimeout> | undefined;
-	let openTimer: ReturnType<typeof setTimeout> | undefined;
 	const prefetch = () => {
 		clearTimeout(prefetchTimer);
 		prefetchTimer = setTimeout(() => {
@@ -686,19 +686,17 @@ export function *App(
 		}
 	};
 
-	const readSelected = async (): Promise<Opened | null> => {
-		const row = visible()[selected];
-		if (!row) {
-			return null;
-		}
+	const startsOpen = (thread: Thread, summary: Summary, i: number) =>
+		i === 0 || (!summary.seen && thread.here.includes(summary));
 
+	const readConversation = async (row: Summary): Promise<Opened> => {
 		const thread = threadOf(row);
 		const emails: ThreadEmail[] = [...thread.messages]
 			.reverse()
 			.map((summary, i) => ({
 				summary,
 				shown: null,
-				open: i === 0 || (!summary.seen && thread.here.includes(summary)),
+				open: startsOpen(thread, summary, i),
 			}));
 		await Promise.all(
 			emails.map(async (email, i) => {
@@ -822,17 +820,32 @@ export function *App(
 			return;
 		}
 
-		clearTimeout(openTimer);
-		openTimer = setTimeout(() => begin("open", "Opening"), 200);
-		const next = await readSelected().finally(() => {
-			clearTimeout(openTimer);
-			end("open");
+		const row = visible()[selected];
+		if (!row) {
+			return;
+		}
+
+		refresh(() => {
+			opening = row;
+			view = "opening";
+			notice = "";
 		});
-		if (next) {
+		await new Promise((resolve) => window.requestAnimationFrame(resolve));
+		const next = await readConversation(row).catch((error: unknown) => {
+			if (opening === row) {
+				refresh(() => {
+					opening = null;
+					view = "list";
+				});
+			}
+
+			throw error;
+		});
+		if (opening === row && view === "opening") {
 			refresh(() => {
+				opening = null;
 				opened = next;
 				view = "message";
-				notice = "";
 			});
 			loadSnippets(next.thread);
 		}
@@ -944,6 +957,7 @@ export function *App(
 		refresh(() => {
 			view = "list";
 			opened = null;
+			opening = null;
 			draft = null;
 		});
 	};
@@ -1508,7 +1522,7 @@ export function *App(
 	};
 
 	const ontitleclick = () => {
-		if (view === "message") {
+		if (view === "message" || view === "opening") {
 			back();
 		} else if (view === "list") {
 			refresh(() => {
@@ -1701,6 +1715,15 @@ export function *App(
 			return;
 		}
 
+		if (view === "opening") {
+			ev.preventDefault();
+			if (key === "q" || key === "<Esc>") {
+				back();
+			}
+
+			return;
+		}
+
 		if (view !== "list") {
 			if (notice) {
 				say("");
@@ -1844,7 +1867,6 @@ export function *App(
 	this.cleanup(() => {
 		clearTimeout(blockedTimer);
 		clearTimeout(prefetchTimer);
-		clearTimeout(openTimer);
 		clearTimeout(browseTimer);
 		document.removeEventListener("keydown", onkeydown);
 		window.removeEventListener("resize", onresize);
@@ -2038,6 +2060,26 @@ export function *App(
 								</div>
 							</>
 						)}
+						{view === "opening" && opening && (() => {
+							const thread = threadOf(opening);
+							const latest = thread.latest;
+							return (
+								<Skeleton
+									subject={latest.subject}
+									from={latest.from}
+									date={latest.date}
+									emails={[...thread.messages]
+										.reverse()
+										.map((summary, i) => ({
+											key: messageKey(summary.messageId) || String(i),
+											from: isMine(summary) ? "me" : summary.from,
+											date: summary.date,
+											snippet: snippets.get(summary.id) ?? "",
+											open: startsOpen(thread, summary, i),
+										}))}
+								/>
+							);
+						})()}
 						{view === "message" && opened && (
 							<Pager
 								key={opened.thread}
@@ -2094,7 +2136,9 @@ export function *App(
 				{help && (
 					<div class="help">
 						<div class="help-title">Keys</div>
-						{HELP[view].map((line) => <div>{line}</div>)}
+						{HELP[view === "opening" ? "message" : view].map((line) =>
+							<div>{line}</div>,
+						)}
 					</div>
 				)}
 				{prompt && (

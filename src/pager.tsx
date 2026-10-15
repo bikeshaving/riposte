@@ -69,6 +69,9 @@ export const PAGER_STYLE = `
 	.headers .extras { display: flex; white-space: nowrap; }
 	.headers .attached { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 3ch; }
 	.headers .list { flex: none; }
+	.bone { display: inline-block; height: 1em; background-color: #303030; }
+	.bones { padding: 1em 1ch; }
+	.bones .bone { display: block; margin-bottom: 1em; }
 	.raw { margin: 0; padding: 0 1ch; white-space: pre-wrap; overflow-wrap: anywhere; color: #d0d0d0; }
 	.headers .hint { color: #6c6c6c; margin-left: 1ch; }
 	.headers .attachment { display: flex; padding-left: 2ch; white-space: nowrap; }
@@ -127,6 +130,68 @@ const DATE = new Intl.DateTimeFormat("en-US", {
 	hour: "numeric",
 	minute: "2-digit",
 });
+
+export interface SkeletonProps {
+	subject: string;
+	from: string;
+	date: Date | null;
+	emails: Array<Pick<
+		ThreadEmailView,
+		"key" | "from" | "date" | "snippet" | "open"
+	>>;
+}
+
+const BONES = ["70%", "85%", "60%", "80%", "40%"];
+
+export function Skeleton(props: SkeletonProps): Element {
+	const bones = (
+		<div class="bones">
+			{BONES.map((width) => <span class="bone" style={`width: ${width}`} />)}
+		</div>
+	);
+	return (
+		<div class="pager skeleton">
+			<div class="headers">
+				<div class="top">
+					<span class="subject">{props.subject}</span>
+					{props.date && (
+						<span class="date">{formatDate(props.date)}</span>
+					)}
+				</div>
+				<div class="people">
+					<span class="from">{props.from}</span>
+					<span class="to">
+						<span class="label">to </span>
+						<span class="bone" style="width: 24ch" />
+					</span>
+				</div>
+			</div>
+			<div class="scroller">
+				<div class="thread">
+					{props.emails.length > 1
+						? props.emails.map((email, i) => (
+							<div key={email.key} class={i === 0 ? "email active" : "email"}>
+								<div class="email-line">
+									<span class="mark">{email.open ? "▾" : "▸"}</span>
+									<span class="who">{email.from}</span>
+									<span class="when">
+										{email.date ? WHEN.format(email.date) : ""}
+									</span>
+									<span class="snippet">{email.open ? "" : email.snippet}</span>
+								</div>
+								{email.open && bones}
+							</div>
+						))
+						: <div class="email active">{bones}</div>}
+				</div>
+			</div>
+			<div class="status">
+				<span class="notice">Opening…</span>
+				<span class="spacer" />
+			</div>
+		</div>
+	);
+}
 
 export interface PagerProps {
 	emails?: ThreadEmailView[];
@@ -960,9 +1025,9 @@ export function *Pager(
 	}
 }
 
-function formatDate(date: string): string {
+function formatDate(date: string | Date): string {
 	const parsed = new Date(date);
-	return Number.isNaN(parsed.getTime()) ? date : DATE.format(parsed);
+	return Number.isNaN(parsed.getTime()) ? String(date) : DATE.format(parsed);
 }
 
 function linkIn(ev: Event): HTMLAnchorElement | null {
