@@ -605,7 +605,7 @@ test("X unsubscribes from a list by email, after asking", async () => {
 		notice() === "This email has no unsubscribe link in its headers.");
 });
 
-test("a reply to your sent email joins its conversation, and n and p walk it", async () => {
+test("a reply to your sent email joins its conversation, and J and K walk it", async () => {
 	const mail = (headers: string, body: string) =>
 		new TextEncoder().encode(`${headers}\r\n\r\n${body}\r\n`);
 	await store.saveTo(
@@ -658,7 +658,7 @@ test("a reply to your sent email joins its conversation, and n and p walk it", a
 			document.querySelectorAll(".email-line .snippet")[2].textContent ===
 			"Brass or iron for the hinges?",
 	);
-	await press("n");
+	await press("J");
 	await until(() => lines()[1] === ">▾me");
 	expect(headers()).toContain("From: You <you@example.com>");
 	expect(shown()).toContain("Brass, please.");
@@ -670,22 +670,22 @@ test("a reply to your sent email joins its conversation, and n and p walk it", a
 	await until(() => !document.querySelector(".compose"));
 	await press("\r");
 	await until(() => lines()[0] === ">▾Isambard Brunel");
-	await press("n");
+	await press("J");
 	await until(() => lines()[1] === ">▾me");
-	await press("n");
+	await press("J");
 	await until(() => lines()[2] === ">▾Isambard Brunel");
 	expect(headers()).toContain("Subject: Hinges");
-	await press("n");
+	await press("J");
 	await until(() =>
 		notice() === "This is the oldest email in the conversation.");
-	await press("p");
+	await press("K");
 	await until(() => lines()[1] === ">▾me");
 	document.querySelectorAll(".email-line")[2].focus();
 	await press("\r");
 	await until(() => lines()[2] === ">▸Isambard Brunel");
-	await press("J");
+	await press("n");
 	await until(() => !headers().includes("Hinges"));
-	await press("K");
+	await press("p");
 	await until(() => headers().includes("Re: Re: Hinges"));
 	await press("q");
 	await until(() => rows().length === 11);

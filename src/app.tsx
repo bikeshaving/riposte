@@ -171,8 +171,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		":  command   q  quit   ?  close this",
 	],
 	message: [
-		"j k  scroll   n p  next, previous email in the conversation",
-		"J K  next, previous conversation   Tab  links, emails and quotes   Enter  open",
+		"j k  scroll   J K  next, previous email in the conversation",
+		"n p  next, previous conversation   Tab  links, emails and quotes   Enter  open",
 		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
 		"Tab  next link   Enter  open it",
 		"/  find   n N  next, previous match   Esc  stop finding",

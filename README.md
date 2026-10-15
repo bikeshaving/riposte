@@ -35,7 +35,7 @@ read/unread act on every email of the conversation in that folder.
 An open conversation is one page, newest email first. Unread emails start
 open and the rest are one line each; `Enter` or a click on a line opens or
 folds it. The From, To, Date and Subject block at the top never moves: it
-shows whichever email you're on, as you scroll, Tab or step with `n`/`p`.
+shows whichever email you're on, as you scroll, Tab or step with `J`/`K`.
 Quoted history at the end of an email (Gmail, Outlook, Apple Mail, iOS Mail,
 Thunderbird and plain-text `>` quotes) is folded behind "··· show quoted
 text"; replies written between the quotes, and forwards, stay as they are.
@@ -52,8 +52,8 @@ Spam, so
 
 In a message: `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages,
 `Ctrl+D`/`Ctrl+U` move half a page, `n`/`p` go to the next or
-previous email in the conversation, `J`/`K` to the next or previous
-conversation, `Tab` moves between links, emails and folded quotes, `Enter` opens the focused one, and `h`, `u`, `Esc` or
+previous conversation in the list, `J`/`K` to the next or previous email
+in the conversation, `Tab` moves between links, emails and folded quotes, `Enter` opens the focused one, and `h`, `u`, `Esc` or
 `q` go back.
 
 The status line shows where the focused link goes, and riposte asks before
