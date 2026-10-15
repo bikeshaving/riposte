@@ -42,8 +42,10 @@ test(
 			);
 
 			const editor = document.querySelector(".editor");
-			const last = [...document.querySelectorAll(".text > div")]
+			const lastLine = () => [...document.querySelectorAll(".text > div")]
 				.find((line: any) => line.textContent === "line 25");
+			await until(lastLine);
+			const last = lastLine();
 			await until(() => editor.scrollTop > 0);
 			expect(document.querySelector(".titlebar").getBoundingClientRect().top)
 				.toBe(0);
