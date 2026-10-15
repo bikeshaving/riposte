@@ -581,7 +581,7 @@ test("X unsubscribes from a list by email, after asking", async () => {
 	await press("\r");
 	await until(() => document.querySelector(".headers .list"));
 	expect(document.querySelector(".headers .list").textContent).toBe(
-		"List: Shapelib DevelopmentX unsubscribe",
+		"List: Shapelib DevelopmentX",
 	);
 	await press("X");
 	await until(() => document.querySelector(".prompt.confirm"));

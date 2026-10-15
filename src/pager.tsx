@@ -33,7 +33,6 @@ import {
 	RAW_TITLES,
 	rawText,
 	type RawView,
-	signerOf,
 	type Verdict,
 	verdictMark,
 } from "./trust.ts";
@@ -43,7 +42,7 @@ import {listName, unsubscribeOf} from "./unsubscribe.ts";
 export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; }
-	.headers { padding: 0 1ch; border-bottom: 1px solid #444444; }
+	.headers { padding: 0 1ch; border-bottom: 1px solid #005f87; }
 	.email-line { display: flex; white-space: nowrap; padding: 0 1ch; color: #8a8a8a; border-top: 1px solid #444444; }
 	.email:first-child .email-line { border-top: none; }
 	.email.active .email-line { color: #e4e4e4; }
@@ -54,21 +53,20 @@ export const PAGER_STYLE = `
 	.email-line .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.thread.hidden { display: none; }
 	.headers .label { color: #808080; }
-	.headers .top { display: flex; }
-	.headers .subject { flex: 1; min-width: 0; font-weight: bold; }
+	.headers .top, .headers .people, .headers .extras { display: flex; height: 1em; white-space: nowrap; }
+	.headers .subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
 	.headers .date { flex: none; margin-left: 2ch; color: #8a8a8a; }
-	.headers .people { display: flex; white-space: nowrap; }
 	.headers .from { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-	.headers .check { flex: none; margin-left: 1ch; }
+	.headers .check { flex: none; margin: 0 0 0 1ch; padding: 0; border: none; background: none; font: inherit; }
+	.headers .check::before, .headers .check::after { content: none; }
 	.headers .check:focus { background-color: #ffd75f; color: #000000; }
 	.headers .check.good { color: #87d787; }
 	.headers .check.bad { color: #ff5f5f; font-weight: bold; }
 	.headers .check.unsure { color: #ffd75f; }
-	.headers .via { flex: none; margin-left: 1ch; color: #8a8a8a; }
-	.headers .to { flex: 0 1000 auto; margin-left: auto; padding-left: 2ch; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-	.headers .extras { display: flex; white-space: nowrap; }
-	.headers .attached { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 3ch; }
-	.headers .list { flex: none; }
+	.headers .to { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.headers .attached { flex: none; max-width: 30ch; overflow: hidden; text-overflow: ellipsis; margin-left: auto; padding-left: 3ch; }
+	.headers .list { flex: none; max-width: 30ch; overflow: hidden; text-overflow: ellipsis; margin-left: auto; padding-left: 3ch; }
+	.headers .attached + .list { margin-left: 0; }
 	.bone { display: inline-block; height: 1em; background-color: #303030; }
 	.bones { padding: 1em 1ch; }
 	.bones .bone { display: block; margin-bottom: 1em; }
@@ -160,6 +158,8 @@ export function Skeleton(props: SkeletonProps): Element {
 				</div>
 				<div class="people">
 					<span class="from">{props.from}</span>
+				</div>
+				<div class="extras">
 					<span class="to">
 						<span class="label">to </span>
 						<span class="bone" style="width: 24ch" />
@@ -245,11 +245,6 @@ export function *Pager(
 	let verdictFor = null as Message | null;
 	let verdict = null as Verdict | null;
 	let checking = false;
-	const showCheck = (shown: boolean) => {
-		if (shown !== checking) {
-			this.refresh(() => checking = shown);
-		}
-	};
 	const verdictOf = () => {
 		if (verdictFor !== props.message) {
 			verdictFor = props.message;
@@ -273,9 +268,9 @@ export function *Pager(
 
 	const attachments = () => props.message.attachments ?? [];
 	const attachedSummary = () =>
-		attachments()
-			.map((each) => `${safeName(each)} ${formatSize(each.size)}`)
-			.join(" · ");
+		attachments().length === 1
+			? `${safeName(attachments()[0])} ${formatSize(attachments()[0].size)}`
+			: `${attachments().length} attachments`;
 	const attachmentClass = (i: number) =>
 		i === attachment ? "attachment selected" : "attachment";
 
@@ -590,6 +585,14 @@ export function *Pager(
 				break;
 			}
 
+			case "checks":
+				if (verdictOf()) {
+					checking = true;
+				} else {
+					notice = "Your provider didn't check this email's sender.";
+				}
+
+				break;
 			case "attachments":
 				if (attachments().length) {
 					attaching = true;
@@ -641,8 +644,11 @@ export function *Pager(
 			return;
 		}
 
-		if (notice) {
-			this.refresh(() => notice = "");
+		if (notice || checking) {
+			this.refresh(() => {
+				notice = "";
+				checking = false;
+			});
 		}
 
 		const command = reader.feed(key);
@@ -835,45 +841,36 @@ export function *Pager(
 					<div class="people">
 						<span class="from">{message.from}</span>
 						{verdictOf() && (
-							<span
+							<button
+								type="button"
 								class={`check ${verdictOf()!.level}`}
-								tabindex="0"
-								onfocus={() => showCheck(true)}
-								onblur={() => showCheck(false)}
-								onmouseover={() => showCheck(true)}
-								onmouseout={() => showCheck(false)}
+								onclick={() => this.refresh(() => checking = !checking)}
 							>
 								{verdictMark(verdictOf()!)}
-							</span>
+							</button>
 						)}
-						{verdictOf() && signerOf(verdictOf()!) && (
-							<span class="via">{`via ${signerOf(verdictOf()!)}`}</span>
-						)}
+					</div>
+					<div class="extras">
 						<span class="to">
 							{message.to && <span class="label">to </span>}
 							{message.to}
 							{message.cc && <span class="label"> cc </span>}
 							{message.cc}
 						</span>
+						{attachments().length > 0 && !attaching && (
+							<span class="attached">
+								{attachedSummary()}
+								<span class="hint">A</span>
+							</span>
+						)}
+						{listOf() && (
+							<span class="list">
+								<span class="label">List: </span>
+								{listOf()}
+								<span class="hint">X</span>
+							</span>
+						)}
 					</div>
-					{(attachments().length > 0 || listOf()) && (
-						<div class="extras">
-							{attachments().length > 0 && (
-								<span class="attached">
-									<span class="label">Attached: </span>
-									{!attaching && attachedSummary()}
-									{!attaching && <span class="hint">A open</span>}
-								</span>
-							)}
-							{listOf() && (
-								<span class="list">
-									<span class="label">List: </span>
-									{listOf()}
-									<span class="hint">X unsubscribe</span>
-								</span>
-							)}
-						</div>
-					)}
 					{attaching && attachments().map((each, i) => (
 						<div class={attachmentClass(i)}>
 							<span class="name">{safeName(each)}</span>

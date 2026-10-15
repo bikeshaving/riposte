@@ -147,6 +147,7 @@ export const PAGER_BINDINGS: Bindings = {
 	gr: "raw-route",
 	gm: "raw-mime",
 	gs: "raw-source",
+	gc: "checks",
 	"?": "help",
 };
 

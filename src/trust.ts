@@ -137,18 +137,7 @@ export function formatVerdict(verdict: Verdict): string {
 }
 
 export function verdictMark(verdict: Verdict): string {
-	return verdict.level === "good"
-		? "✓"
-		: verdict.level === "bad" ? "✗ not verified" : "?";
-}
-
-export function signerOf(verdict: Verdict): string {
-	if (verdict.dkim.some((each) => each.aligned && each.result === "pass")) {
-		return "";
-	}
-
-	return verdict.dkim.find((each) => each.result === "pass" && each.domain)
-		?.domain ?? "";
+	return verdict.level === "good" ? "✓" : verdict.level === "bad" ? "✗" : "?";
 }
 
 export function describeVerdict(verdict: Verdict, from: string): string {

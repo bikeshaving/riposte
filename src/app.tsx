@@ -180,6 +180,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"i  show or hide images in this email",
 		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
 		"gh  headers   gr  delivery route   gm  parts   gs  source",
+		"gc  sender checks (or click the mark after From)",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   d #  delete (asks first)   !  spam   v  move to   U  mark unread",
 		"X  unsubscribe from a mailing list (asks first)",

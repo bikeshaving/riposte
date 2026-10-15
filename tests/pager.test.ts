@@ -358,11 +358,9 @@ test("A lists the attachments, and o opens the chosen one", async () => {
 		const press = (data: string) => type(terminal, session.term, data);
 		const text = (selector: string) =>
 			document.querySelector(selector)?.textContent ?? null;
-		expect(text(".attached")).toBe(
-			"Attached: notes.pdf 120 KB · run.command 12 BA open",
-		);
+		expect(text(".attached")).toBe("2 attachmentsA");
 		await press("A");
-		expect(text(".attached")).toBe("Attached: ");
+		expect(text(".attached")).toBe(null);
 		expect(text(".attachment.selected")).toBe("notes.pdfPDF120 KB");
 		await press("j");
 		expect(text(".attachment.selected .name")).toBe("run.command");
@@ -383,13 +381,13 @@ test("A lists the attachments, and o opens the chosen one", async () => {
 		expect(text(".status .notice")).toBe("Opened notes.pdf.");
 		await press("\x1b");
 		expect(document.querySelector(".attachment")).toBe(null);
-		expect(text(".attached")).not.toBe("Attached: ");
+		expect(text(".attached")).not.toBe(null);
 	} finally {
 		await session.term.dispose();
 	}
 });
 
-test("From carries the check mark, and Tab to it explains the checks", async () => {
+test("From carries the check mark, and gc or a click explains the checks", async () => {
 	const terminal = new FakeTerminal({cols: 100, rows: 14});
 	const session = await openPager(
 		{
@@ -408,15 +406,20 @@ test("From carries the check mark, and Tab to it explains the checks", async () 
 	try {
 		await frame(session.term);
 		const document = session.term.document as any;
+		const press = (data: string) => type(terminal, session.term, data);
 		const text = (selector: string) =>
 			document.querySelector(selector)?.textContent ?? null;
-		expect(text(".headers .check")).toBe("✗ not verified");
-		expect(text(".headers .via")).toBe("via sendgrid.net");
+		const details =
+			"This email failed mx.google.com's checks for bank.example: SPF pass · DKIM pass (sendgrid.net, not the From domain) · DMARC fail";
+		expect(text(".headers .check")).toBe("✗");
 		expect(text(".status .verdict")).toBe(null);
-		await type(terminal, session.term, "\t");
-		expect(text(".status .verdict")).toBe(
-			"This email failed mx.google.com's checks for bank.example: SPF pass · DKIM pass (sendgrid.net, not the From domain) · DMARC fail",
-		);
+		await press("gc");
+		expect(text(".status .verdict")).toBe(details);
+		await press("j");
+		expect(text(".status .verdict")).toBe(null);
+		await press("\t");
+		await press("\r");
+		expect(text(".status .verdict")).toBe(details);
 	} finally {
 		await session.term.dispose();
 	}

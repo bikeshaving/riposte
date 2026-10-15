@@ -10,6 +10,7 @@ export const QUOTE_STYLE = `
 		font: inherit;
 		text-align: left;
 	}
+	[data-riposte-fold]::before, [data-riposte-fold]::after { content: none; }
 `;
 
 const SHOW = "··· show quoted text";
