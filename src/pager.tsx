@@ -55,7 +55,7 @@ export const PAGER_STYLE = `
 	.headers .label { color: #808080; }
 	.headers .top, .headers .people, .headers .extras { display: flex; height: 1em; white-space: nowrap; }
 	.headers .subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
-	.headers .date { flex: none; margin-left: 2ch; color: #8a8a8a; }
+	.headers .date { flex: none; margin-left: auto; padding-left: 2ch; color: #8a8a8a; }
 	.headers .from { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.headers .check { flex: none; margin: 0 0 0 1ch; padding: 0; border: none; background: none; font: inherit; }
 	.headers .check::before, .headers .check::after { content: none; }
@@ -124,10 +124,57 @@ const DATE = new Intl.DateTimeFormat("en-US", {
 	weekday: "short",
 	month: "short",
 	day: "numeric",
+	hour: "numeric",
+	minute: "2-digit",
+});
+
+const DATE_YEAR = new Intl.DateTimeFormat("en-US", {
+	weekday: "short",
+	month: "short",
+	day: "numeric",
 	year: "numeric",
 	hour: "numeric",
 	minute: "2-digit",
 });
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+function age(date: Date, now: Date): string {
+	const ms = now.getTime() - date.getTime();
+	return ms < 0 || ms >= 30 * DAY
+		? ""
+		: ms < MINUTE
+		? "now"
+		: ms < HOUR
+		? `${Math.floor(ms / MINUTE)}m`
+		: ms < DAY ? `${Math.floor(ms / HOUR)}h` : `${Math.floor(ms / DAY)}d`;
+}
+
+export function formatDate(date: string | Date, now = new Date()): string {
+	const parsed = new Date(date);
+	if (Number.isNaN(parsed.getTime())) {
+		return String(date);
+	}
+
+	const format = parsed.getFullYear() === now.getFullYear() ? DATE : DATE_YEAR;
+	const ago = age(parsed, now);
+	return ago ? `${format.format(parsed)} (${ago})` : format.format(parsed);
+}
+
+const ADDRESS = /(?:"[^"]*"|[^,<"])*(?:<[^>]*>)?/g;
+
+function addressesIn(list: string): string[] {
+	return (list.match(ADDRESS) ?? []).map((part) => part.trim()).filter(Boolean);
+}
+
+export function namesOnly(list: string): string {
+	return addressesIn(list).map((part) => {
+		const name = part.replace(/<[^>]*>/, "").trim().replace(/^"|"$/g, "");
+		return name || part.replace(/^<|>$/g, "");
+	}).join(", ");
+}
 
 export interface SkeletonProps {
 	subject: string;
@@ -152,12 +199,12 @@ export function Skeleton(props: SkeletonProps): Element {
 			<div class="headers">
 				<div class="top">
 					<span class="subject">{props.subject}</span>
-					{props.date && (
-						<span class="date">{formatDate(props.date)}</span>
-					)}
 				</div>
 				<div class="people">
 					<span class="from">{props.from}</span>
+					{props.date && (
+						<span class="date">{formatDate(props.date)}</span>
+					)}
 				</div>
 				<div class="extras">
 					<span class="to">
@@ -801,6 +848,8 @@ export function *Pager(
 	let plainFor = null as Message | null;
 	for (props of this) {
 		const {message, blocked} = props;
+		const several =
+			addressesIn(message.to).length + addressesIn(message.cc).length > 1;
 		const plainMail = plainVersion();
 		const wanted = props.ontoggleplain ? !!props.plain : localPlain;
 		if (plainFor !== message) {
@@ -834,9 +883,6 @@ export function *Pager(
 				<div class="headers">
 					<div class="top">
 						<span class="subject">{message.subject}</span>
-						{message.date && (
-							<span class="date">{formatDate(message.date)}</span>
-						)}
 					</div>
 					<div class="people">
 						<span class="from">{message.from}</span>
@@ -849,13 +895,16 @@ export function *Pager(
 								{verdictMark(verdictOf()!)}
 							</button>
 						)}
+						{message.date && (
+							<span class="date">{formatDate(message.date)}</span>
+						)}
 					</div>
 					<div class="extras">
 						<span class="to">
 							{message.to && <span class="label">to </span>}
-							{message.to}
+							{several ? namesOnly(message.to) : message.to}
 							{message.cc && <span class="label"> cc </span>}
-							{message.cc}
+							{several ? namesOnly(message.cc) : message.cc}
 						</span>
 						{attachments().length > 0 && !attaching && (
 							<span class="attached">
@@ -1020,11 +1069,6 @@ export function *Pager(
 			</div>
 		);
 	}
-}
-
-function formatDate(date: string | Date): string {
-	const parsed = new Date(date);
-	return Number.isNaN(parsed.getTime()) ? String(date) : DATE.format(parsed);
 }
 
 function linkIn(ev: Event): HTMLAnchorElement | null {

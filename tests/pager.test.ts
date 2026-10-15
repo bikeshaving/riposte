@@ -1,6 +1,7 @@
 import {expect, test} from "@b9g/libuild/test";
 
 import {type Message, textToHTML} from "../src/message.ts";
+import {formatDate, namesOnly} from "../src/pager.tsx";
 import {openPager, type PagerOptions, type PagerSession} from "../src/view.tsx";
 import {CELL, FakeTerminal, frame, type} from "./terminal.ts";
 
@@ -423,4 +424,23 @@ test("From carries the check mark, and gc or a click explains the checks", async
 	} finally {
 		await session.term.dispose();
 	}
+});
+
+test("dates leave out this year and add how long ago", () => {
+	const now = new Date(2026, 9, 15, 12, 0);
+	expect(formatDate(new Date(2026, 9, 15, 11, 15), now))
+		.toMatch(/^Thu, Oct 15.*11:15 AM \(45m\)$/);
+	expect(formatDate(new Date(2026, 9, 12, 9, 0), now))
+		.toMatch(/^Mon, Oct 12.*9:00 AM \(3d\)$/);
+	expect(formatDate(new Date(2025, 0, 2, 9, 0), now))
+		.toMatch(/^Thu, Jan 2, 2025.*9:00 AM$/);
+	expect(formatDate("not a date", now)).toBe("not a date");
+});
+
+test("several recipients are shown by name", () => {
+	expect(
+		namesOnly(
+			"Ada Lovelace <ada@example.com>, \"Babbage, Charles\" <cb@example.com>, mary@example.org",
+		),
+	).toBe("Ada Lovelace, Babbage, Charles, mary@example.org");
 });
