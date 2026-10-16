@@ -79,6 +79,7 @@ export const PAGER_STYLE = `
 	.headers .attachment.selected { background-color: #d0d0d0; color: #000000; }
 	.headers .attachment.selected .type, .headers .attachment.selected .size { color: #444444; }
 	.scroller { flex: 1; overflow: auto; }
+	.version { contain: layout paint; }
 	.version.hidden { display: none; }
 	.status {
 		display: flex;

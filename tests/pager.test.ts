@@ -448,3 +448,23 @@ test("several recipients are shown by name", () => {
 		),
 	).toBe("Ada Lovelace, Babbage, Charles, mary@example.org");
 });
+
+test("an email's fixed and absolute boxes can't cover the headers", async () => {
+	const html = `<style>html { contain: none !important; }</style>
+		<div style="position: fixed; top: 0; left: 0; right: 0; height: 3em">Fake fixed</div>
+		<div style="position: absolute; top: -20em; left: 0; height: 30em">Fake absolute</div>
+		${LONG}`;
+	await withPager(html, async ({session}) => {
+		const screen = session.term.renderANSI()
+			.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")
+			.split("\n")
+			.map((line) => line.trim());
+		expect(screen.slice(0, 4)).toEqual([
+			"Weekly digest",
+			"Ada <ada@example.com>",
+			"to bob@example.com",
+			"─".repeat(40),
+		]);
+		expect(screen[4]).toBe("Fake fixed");
+	});
+});
