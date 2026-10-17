@@ -502,8 +502,8 @@ test("pressing e twice quickly archives two emails, not one twice", async () => 
 	expect(subjects().sort()).toEqual([...before].sort());
 });
 
-test("R checks for new mail and says how much arrived", async () => {
-	await press("R");
+test("R and Ctrl+R check for new mail and say how much arrived", async () => {
+	await press("\x12");
 	await until(() => notice() === "No new mail.");
 	const saved = await store.saveTo(
 		".",

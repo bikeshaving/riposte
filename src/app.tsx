@@ -165,7 +165,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Each row is a conversation, and these act on all of its emails here:",
 		"  e  archive   d #  delete (asks first)   !  spam   v  move to",
 		"  U  mark unread   I  mark read",
-		"z  undo   R  check for new mail",
+		"z  undo   R Ctrl+R  check for new mail",
 		"X  unsubscribe from a mailing list (asks first)",
 		"/  filter, then Enter to search the server   Esc  back to the folder",
 		":  command   q  quit   ?  close this",
@@ -184,6 +184,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"r  reply   a  reply all   f  forward",
 		"e  archive   d #  delete (asks first)   !  spam   v  move to   U  mark unread",
 		"X  unsubscribe from a mailing list (asks first)",
+		"R Ctrl+R  check for new mail",
 		"h u Esc q  back to the list   ?  close this",
 	],
 	compose: [
@@ -1824,6 +1825,8 @@ export function *App(
 			refresh(() => prompt = {kind: "move", value: ""});
 		} else if (name === "images") {
 			toggleImages();
+		} else if (name === "refresh") {
+			void checkMail().catch(fail);
 		} else if (name === "help") {
 			refresh(() => help = true);
 		} else if (name === "next-message" || name === "previous-message") {

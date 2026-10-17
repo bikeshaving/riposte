@@ -148,6 +148,8 @@ export const PAGER_BINDINGS: Bindings = {
 	gm: "raw-mime",
 	gs: "raw-source",
 	gc: "checks",
+	R: "refresh",
+	"<C-r>": "refresh",
 	"?": "help",
 };
 
@@ -174,6 +176,8 @@ export const FOLDER_BINDINGS: Bindings = {
 	a: "go-archive",
 	"!": "go-junk",
 	"/": "go-folder",
+	R: "refresh",
+	"<C-r>": "refresh",
 	c: "compose",
 	":": "command",
 	"?": "help",
@@ -214,6 +218,7 @@ export const MAILBOX_BINDINGS: Bindings = {
 	z: "undo",
 	t: "toggle-plain",
 	R: "refresh",
+	"<C-r>": "refresh",
 	g: "toggle-folders",
 	"<C-n>": "toggle-folders",
 	"/": "search",
