@@ -5,15 +5,22 @@ import {dirname, join} from "node:path";
 import {Database, table, z} from "@b9g/zen";
 import BunDriver from "@b9g/zen/bun";
 
-import type {Summary} from "./store.ts";
+import type {Folder, Role, Summary} from "./store.ts";
 
-const VERSION = 6;
+const VERSION = 7;
 
 const Mailboxes = table("mailboxes", {
 	path: z.string().db.primary(),
 	validity: z.string(),
 	next: z.number().int(),
 	complete: z.boolean(),
+});
+
+const Folders = table("folders", {
+	path: z.string().db.primary(),
+	name: z.string(),
+	role: z.string().nullable(),
+	position: z.number().int(),
 });
 
 const Messages = table(
@@ -70,18 +77,42 @@ export class Cache {
 		const driver = new BunDriver(`sqlite://${path}`);
 		const db = new Database(driver);
 		db.addEventListener("upgradeneeded", (ev) => {
-			(ev as Event & {waitUntil(promise: Promise<unknown>): void}).waitUntil(
+			const upgrade = ev as Event &
+				{oldVersion: number; waitUntil(promise: Promise<unknown>): void};
+			upgrade.waitUntil(
 				(async () => {
-					await db.exec`DROP TABLE IF EXISTS ${Messages}`;
-					await db.exec`DROP TABLE IF EXISTS ${Mailboxes}`;
-					await db.ensureTable(Mailboxes);
-					await db.ensureTable(Messages);
+					if (upgrade.oldVersion < 6) {
+						await db.exec`DROP TABLE IF EXISTS ${Messages}`;
+						await db.exec`DROP TABLE IF EXISTS ${Mailboxes}`;
+						await db.ensureTable(Mailboxes);
+						await db.ensureTable(Messages);
+					}
+
+					await db.ensureTable(Folders);
 				})(),
 			);
 		});
 		await db.open(VERSION);
 		await chmod(path, 0o600);
 		return new Cache(db, driver);
+	}
+
+	async folders(): Promise<Folder[]> {
+		const rows = await this.db.all(Folders)`ORDER BY position`;
+		return rows.map((row) => ({
+			name: row.name,
+			path: row.path,
+			...(row.role ? {role: row.role as Role} : {}),
+		}));
+	}
+
+	async setFolders(folders: Folder[]): Promise<void> {
+		await this.db.exec`DELETE FROM ${Folders}`;
+		if (folders.length) {
+			await this.db.exec`
+				INSERT INTO ${Folders} ${Folders.values(folders.map((folder, i) => ({path: folder.path, name: folder.name, role: folder.role ?? null, position: i})))}
+			`;
+		}
 	}
 
 	async mailbox(path: string): Promise<MailboxState | null> {

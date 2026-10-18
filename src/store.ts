@@ -40,6 +40,7 @@ export interface Store {
 	readonly name: string;
 	readonly counts?: Record<string, number>;
 	folders(): Promise<Folder[]>;
+	cachedFolders?(): Promise<Folder[]>;
 	list(folder: Folder, options?: {limit?: number}): Promise<Summary[]>;
 	read(id: string): Promise<Uint8Array>;
 	setSeen(id: string, seen: boolean): Promise<string>;

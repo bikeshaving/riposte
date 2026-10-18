@@ -535,6 +535,48 @@ test("listing again soon does not sync again until new mail arrives", async () =
 	}
 });
 
+test("the app opens the cached folders and inbox without the server", async () => {
+	const server = await serve();
+	const dir = await mkdtemp(join(tmpdir(), "riposte-offline-"));
+	const account = {
+		host: "127.0.0.1",
+		port: server.port,
+		secure: false,
+		user: "testuser",
+		passwordCommand: "printf testpass",
+	};
+	const first = new IMAPStore(account, {cache: join(dir, "cache.db")});
+	const folders = await first.folders();
+	await first.list(folders[0]);
+	await first.close();
+	await server.close();
+
+	const store = new IMAPStore(account, {cache: join(dir, "cache.db")});
+	expect(await store.cachedFolders()).toEqual(folders);
+	const terminal = new FakeTerminal({cols: 80, rows: 20});
+	const config: Config = {from: "you@example.com", smtp: null, imap: null};
+	const session = await openApp(store, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const rows = () =>
+		[...document.querySelectorAll(".row .subject")].map(
+			(el: any) => el.textContent,
+		);
+	try {
+		for (let i = 0; i < 100 && rows().length < 2; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		expect(rows()).toEqual(["Newer", "Older"]);
+	} finally {
+		terminal.send("q");
+		await session.closed;
+		await rm(dir, {recursive: true, force: true});
+	}
+});
+
 test("contacts come from Sent recipients and Inbox senders", async () => {
 	const server = await serve();
 	const store = storeFor(server.port);

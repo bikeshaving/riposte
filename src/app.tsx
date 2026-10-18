@@ -1876,10 +1876,38 @@ export function *App(
 		window.removeEventListener("resize", onresize);
 	});
 
+	const takeFolders = (fresh: Folder[]) => {
+		const open = folders[folder]?.path;
+		const at = (path: string | undefined) =>
+			Math.max(0, fresh.findIndex((each) => each.path === path));
+		const kept = fresh.some((each) => each.path === open);
+		refresh(() => {
+			cursor = at(folders[cursor]?.path);
+			folders = fresh;
+			folder = at(open);
+		});
+		return kept;
+	};
+
 	void (async () => {
-		folders = await store.folders();
+		const cached = store.cachedFolders
+			? await store.cachedFolders().catch(() => [])
+			: [];
+		if (cached.length) {
+			folders = cached;
+			void loadFolder(0).catch(fail);
+			if (!takeFolders(await store.folders())) {
+				await loadFolder(0);
+			}
+		} else {
+			folders = await store.folders();
+		}
+
 		if (folders.length) {
-			await loadFolder(0);
+			if (!cached.length) {
+				await loadFolder(0);
+			}
+
 			for (const each of folders) {
 				await updateCount(each);
 			}

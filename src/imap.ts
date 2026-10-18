@@ -238,7 +238,19 @@ export class IMAPStore implements Store {
 				.filter((box) => !box.flags.has("\\Noselect"))
 				.map((box) => toFolder(box)),
 		);
+		const cache = await this.cache();
+		await cache?.setFolders(this.known).catch(() => undefined);
 		return this.known;
+	}
+
+	async cachedFolders(): Promise<Folder[]> {
+		const cache = await this.cache();
+		const folders = cache ? await cache.folders() : [];
+		if (folders.length && !this.known.length) {
+			this.known = folders;
+		}
+
+		return folders;
 	}
 
 	async list(

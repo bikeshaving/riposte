@@ -35,10 +35,10 @@ the raw headers, how it was authenticated, and where its links really go.
   archive and trash, drafts and sent saved to the server (except Sent on
   Gmail, which files it itself), and new mail noticed through IDLE.
 - A local cache of message lists (ZenDB on SQLite, under `~/.cache/riposte`):
-  folders open from the cache and then sync new, read and deleted mail; older
-  mail loads 200 at a time as you scroll. Still to come: caching the folder
-  list, message bodies with a size limit, Gmail labels and threads, and
-  server search.
+  the folder list and each folder open from the cache, before the server
+  answers, and then sync new, read and deleted mail; older mail loads 200 at
+  a time as you scroll. Still to come: message bodies with a size limit,
+  Gmail labels and threads, and server search.
 - Undo for archive, delete and read state.
 
 ## v1
