@@ -164,7 +164,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"c  compose",
 		"r  reply   a  reply all   f  forward",
 		"Each row is a conversation, and these act on all of its emails here:",
-		"  e  archive   d #  delete (asks first)   !  spam   v  move to",
+		"  e  archive   dd ##  delete   !  spam   v  move to",
 		"  U  mark unread   I  mark read",
 		"z  undo   R Ctrl+R  check for new mail",
 		"X  unsubscribe from a mailing list (asks first)",
@@ -183,7 +183,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"gh  headers   gr  delivery route   gm  parts   gs  source",
 		"gc  sender checks (or click the mark after From)",
 		"r  reply   a  reply all   f  forward",
-		"e  archive   d #  delete (asks first)   !  spam   v  move to   U  mark unread",
+		"e  archive   dd ##  delete   !  spam   v  move to   U  mark unread",
 		"X  unsubscribe from a mailing list (asks first)",
 		"R Ctrl+R  check for new mail",
 		"Ctrl+C  copy the selected text   Ctrl+Q  quit",
@@ -289,7 +289,8 @@ export function *App(
 	let filter = "";
 	let prompt = null as Prompt | null;
 	let help = false;
-	let confirming = null as {text: string; yes(): Promise<unknown>} | null;
+	let confirming = null as
+		{text: string; again?: string[]; yes(): Promise<unknown>} | null;
 	let notice = "";
 	let view = "list" as View;
 	let opened = null as Opened | null;
@@ -1124,7 +1125,8 @@ export function *App(
 			const count = chosen.length > 1 ? ` (${chosen.length} emails)` : "";
 			refresh(
 				() => confirming = {
-					text: `Move “${subject}”${count} to Trash? y/n`,
+					text: `Move “${subject}”${count} to Trash? d again or y`,
+					again: ["d", "#"],
 					yes: () => act("delete", chosen),
 				},
 			);
@@ -1698,9 +1700,9 @@ export function *App(
 		const key = keyName(ev as KeyboardEvent);
 		if (confirming) {
 			ev.preventDefault();
-			const {yes} = confirming;
+			const {yes, again} = confirming;
 			refresh(() => confirming = null);
-			if (key === "y" || key === "<CR>") {
+			if (key === "y" || key === "<CR>" || again?.includes(key)) {
 				void yes().catch(fail);
 			}
 

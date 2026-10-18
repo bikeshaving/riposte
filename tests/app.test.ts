@@ -457,7 +457,7 @@ test("z undoes archive, delete, move and unread in the list", async () => {
 	expect(selected()).toBe("Your receipt from Product Name");
 	await press("d");
 	expect(document.querySelector(".prompt.confirm").textContent).toBe(
-		"Move “Your receipt from Product Name” to Trash? y/n",
+		"Move “Your receipt from Product Name” to Trash? d again or y",
 	);
 	await press("n");
 	expect(document.querySelector(".prompt.confirm")).toBe(null);
@@ -468,6 +468,10 @@ test("z undoes archive, delete, move and unread in the list", async () => {
 	await press("z");
 	await until(() => rows().length === 10);
 	expect(notice()).toBe("Restored from Trash.");
+	await press("dd");
+	await until(() => rows().length === 9);
+	await press("z");
+	await until(() => rows().length === 10);
 	await press("v");
 	await until(() => document.querySelector(".prompt input"));
 	await press("drafts\r");
