@@ -468,3 +468,42 @@ test("an email's fixed and absolute boxes can't cover the headers", async () => 
 		expect(screen[4]).toBe("Fake fixed");
 	});
 });
+
+test("Ctrl+C copies the selection and keeps it, and Ctrl+Q quits", async () => {
+	const {calls, run} = {
+		calls: [] as string[],
+		run: (command: string, _: string[], input: string) => {
+			calls.push(`${command}: ${input}`);
+			return Promise.resolve();
+		},
+	};
+	await withPager(
+		"<p>first</p><p>second</p>",
+		async ({document, session, terminal, type}) => {
+			const selection = session.term.window.getSelection()!;
+			const view = document.querySelector(".version:not(.hidden) mail-view");
+			const range = document.createRange();
+			range.selectNodeContents(view.shadowRoot.querySelectorAll("p")[1]);
+			selection.removeAllRanges();
+			selection.addRange(range);
+			await type("\x03");
+			for (let i = 0; i < 50 && !calls.length; i++) {
+				await new Promise((resolve) => setTimeout(resolve, 10));
+			}
+
+			expect(calls).toEqual(["pbcopy: second"]);
+			await type("");
+			expect(document.querySelector(".status").textContent).toContain(
+				"Copied.",
+			);
+			expect(selection.toString()).toBe("second");
+			terminal.send("\x11");
+			for (let i = 0; i < 50 && document.querySelector(".pager"); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 10));
+			}
+
+			expect(document.querySelector(".pager")).toBe(null);
+		},
+		{clipboard: {env: {}, platform: "darwin", run}},
+	);
+});

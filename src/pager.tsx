@@ -8,6 +8,7 @@ import {
 	safeName,
 	typeOf,
 } from "./attachments.ts";
+import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
 import {findText} from "./find.ts";
 import {
 	type Bindings,
@@ -255,6 +256,7 @@ export interface PagerProps {
 	blocked: number;
 	bindings?: Bindings;
 	keys: EventTarget;
+	clipboard?: Partial<ClipboardOptions>;
 	onquit(): unknown;
 	oncommand?(name: string): unknown;
 	onopen?(url: URL): unknown;
@@ -811,7 +813,22 @@ export function *Pager(
 
 	const {keys} = props;
 	keys.addEventListener("keydown", onkeydown);
+	const owner = (keys as Document).defaultView;
+	const stopCopying = props.clipboard && owner
+		? copyOnInterrupt(
+			owner,
+			(copying) => {
+				copying.then(
+					() => this.refresh(() => notice = "Copied."),
+					(error: unknown) =>
+						this.refresh(() => notice = `Couldn't copy: ${String(error)}`),
+				);
+			},
+			props.clipboard,
+		)
+		: () => {};
 	this.cleanup(() => {
+		stopCopying();
 		keys.removeEventListener("keydown", onkeydown);
 		host?.removeEventListener("resize", onresize);
 	});

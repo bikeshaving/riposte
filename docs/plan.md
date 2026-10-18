@@ -259,7 +259,7 @@ become shared packages only when a second program needs them.
 - Gmail sign-in: app passwords work for early users; OAuth with full mailbox
   access needs Google's security review before public release.
 - Whether PGP reading is in v1.
-- How selected text reaches the clipboard. TermDOM never copies on its own:
-  the terminal keeps Cmd-C and Ctrl-C is an interrupt. Riposte could copy when
-  a mouse selection ends, copy on a key, or both.
+- Whether copying belongs in TermDOM. For now riposte does it: Ctrl-C with
+  text selected copies it (cancelling TermDOM's close through
+  `beforeunload`), and with nothing selected it quits; Ctrl-Q always quits.
 - The key bindings, after the user's feedback on the current set.

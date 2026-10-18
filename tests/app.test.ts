@@ -40,9 +40,18 @@ const config: Config = {
 	statePath: join(root, "state", "riposte.db"),
 };
 const terminal = new FakeTerminal({cols: 100, rows: 30});
+const copied: string[] = [];
 const session = await openApp(store, config, {
 	transport: terminal.transport,
 	cellSize: CELL,
+	clipboard: {
+		env: {},
+		platform: "darwin",
+		run: (_, __, input) => {
+			copied.push(input);
+			return Promise.resolve();
+		},
+	},
 });
 const document = session.term.document as any;
 
@@ -442,7 +451,7 @@ test("z undoes archive, delete, move and unread in the list", async () => {
 	await press("j");
 	expect(selected()).toBe("Your receipt from Product Name");
 	await press("e");
-	await until(() => rows().length === 9 && notice() === "Archived.");
+	await until(() => rows().length === 9 && notice() === "Archived. z undoes.");
 	await press("z");
 	await until(() => rows().length === 10 && notice() === "Unarchived.");
 	expect(selected()).toBe("Your receipt from Product Name");
@@ -462,7 +471,9 @@ test("z undoes archive, delete, move and unread in the list", async () => {
 	await press("v");
 	await until(() => document.querySelector(".prompt input"));
 	await press("drafts\r");
-	await until(() => rows().length === 9 && notice() === "Moved to Drafts.");
+	await until(
+		() => rows().length === 9 && notice() === "Moved to Drafts. z undoes.",
+	);
 	await press("z");
 	await until(
 		() => rows().length === 10 && notice() === "Moved back to Inbox.",
@@ -490,7 +501,7 @@ test("pressing e twice quickly archives two emails, not one twice", async () => 
 		rows().map((row: any) => row.querySelector(".subject").textContent);
 	const before = subjects();
 	await press("ee");
-	await until(() => rows().length === 8 && notice() === "Archived.");
+	await until(() => rows().length === 8 && notice() === "Archived. z undoes.");
 	const gone = before.filter(
 		(subject: string) => !subjects().includes(subject),
 	);
@@ -500,6 +511,20 @@ test("pressing e twice quickly archives two emails, not one twice", async () => 
 	await press("z");
 	await until(() => rows().length === 10);
 	expect(subjects().sort()).toEqual([...before].sort());
+});
+
+test("Ctrl+C copies selected text and says so", async () => {
+	await until(() => rows().length === 10);
+	const subject = rows()[0].querySelector(".subject");
+	const range = document.createRange();
+	range.selectNodeContents(subject);
+	const selection = session.term.window.getSelection()!;
+	selection.removeAllRanges();
+	selection.addRange(range);
+	await press("\x03");
+	await until(() => notice() === "Copied.");
+	expect(copied).toEqual([subject.textContent]);
+	selection.removeAllRanges();
 });
 
 test("R and Ctrl+R check for new mail and say how much arrived", async () => {
@@ -692,12 +717,12 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 	await press("q");
 	await until(() => rows().length === 11);
 	await press("e");
-	await until(() => rows().length === 10 && notice() === "Archived.");
+	await until(() => rows().length === 10 && notice() === "Archived. z undoes.");
 	await press("z");
 	await until(() => rows().length === 11 && notice() === "Unarchived.");
 	expect(selected()).toBe("Re: Re: Hinges");
 	await press("e");
-	await until(() => rows().length === 10 && notice() === "Archived.");
+	await until(() => rows().length === 10 && notice() === "Archived. z undoes.");
 	await store.discard(sent);
 });
 

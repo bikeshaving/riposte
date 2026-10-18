@@ -5,6 +5,7 @@ import {
 	type TerminalTransport,
 } from "@b9g/termdom";
 
+import type {ClipboardOptions} from "./clipboard.ts";
 import {MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
 import type {Bindings} from "./keys.ts";
 import type {Message} from "./message.ts";
@@ -16,6 +17,7 @@ export interface PagerOptions {
 	cellSize?: TermDOMOptions["cellSize"];
 	remote?: boolean;
 	bindings?: Bindings;
+	clipboard?: Partial<ClipboardOptions>;
 	onopen?(url: URL): unknown;
 }
 
@@ -69,6 +71,24 @@ export async function openPager(
 		resolveClosed();
 	};
 
+	document.addEventListener(
+		"keydown",
+		(ev: Event) => {
+			const key = ev as KeyboardEvent;
+			if (
+				key.ctrlKey &&
+				!key.altKey &&
+				!key.metaKey &&
+				key.key.toLowerCase() === "q"
+			) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				void onquit();
+			}
+		},
+		{capture: true},
+	);
+
 	const toggleImages = () => {
 		shown.remote = !shown.remote;
 		blocked.clear();
@@ -87,6 +107,7 @@ export async function openPager(
 				blocked={blocked.size}
 				bindings={options.bindings}
 				keys={document}
+				clipboard={options.clipboard ?? {}}
 				onquit={onquit}
 				oncommand={(name: string) => name === "images" && toggleImages()}
 				onopen={options.onopen}

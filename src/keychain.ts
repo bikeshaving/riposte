@@ -62,7 +62,7 @@ export function shellQuote(value: string): string {
 	return `'${value.replace(/'/g, "'\\''")}'`;
 }
 
-function runWithInput(
+export function runWithInput(
 	command: string,
 	args: string[],
 	input: string,

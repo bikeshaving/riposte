@@ -2,6 +2,7 @@ import type {Context, Element} from "@b9g/crank";
 
 import {Activity, ACTIVITY_STYLE} from "./activity.tsx";
 import {readAddressBook} from "./addressbook.ts";
+import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
 import {Compose, COMPOSE_STYLE} from "./compose.tsx";
 import {type Config, saveState} from "./config.ts";
 import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
@@ -168,7 +169,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"z  undo   R Ctrl+R  check for new mail",
 		"X  unsubscribe from a mailing list (asks first)",
 		"/  filter, then Enter to search the server   Esc  back to the folder",
-		":  command   q  quit   ?  close this",
+		":  command   q Ctrl+Q  quit   Ctrl+C  copy the selected text   ?  close this",
 	],
 	message: [
 		"j k  scroll   J K  next, previous email in the conversation",
@@ -185,6 +186,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"e  archive   d #  delete (asks first)   !  spam   v  move to   U  mark unread",
 		"X  unsubscribe from a mailing list (asks first)",
 		"R Ctrl+R  check for new mail",
+		"Ctrl+C  copy the selected text   Ctrl+Q  quit",
 		"h u Esc q  back to the list   ?  close this",
 	],
 	compose: [
@@ -224,6 +226,7 @@ export interface AppProps {
 	store: Store;
 	config: Config;
 	window: ParserWindow & Window;
+	clipboard?: Partial<ClipboardOptions>;
 	document: Document;
 	onshown?(loads: MailLoads): unknown;
 	onquit(): unknown;
@@ -1069,13 +1072,9 @@ export function *App(
 
 		refresh(() => move(selected));
 		say(
-			action === "archive"
-				? "Archived."
-				: action === "delete"
-				? "Moved to Trash."
-				: action === "spam"
-				? "Marked as spam."
-				: `Moved to ${typeof target === "string" ? target : target.name}.`,
+			`${
+				action === "archive" ? "Archived." : action === "delete" ? "Moved to Trash." : action === "spam" ? "Marked as spam." : `Moved to ${typeof target === "string" ? target : target.name}.`
+			} z undoes.`,
 		);
 	};
 
@@ -1868,7 +1867,15 @@ export function *App(
 	});
 	document.addEventListener("keydown", onkeydown);
 	window.addEventListener("resize", onresize);
+	const stopCopying = copyOnInterrupt(
+		window,
+		(copying) => {
+			copying.then(() => say("Copied."), fail);
+		},
+		props.clipboard,
+	);
 	this.cleanup(() => {
+		stopCopying();
 		clearTimeout(blockedTimer);
 		clearTimeout(prefetchTimer);
 		clearTimeout(browseTimer);

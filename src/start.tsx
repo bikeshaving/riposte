@@ -7,6 +7,7 @@ import {
 
 import {App, APP_STYLE, type AppProps} from "./app.tsx";
 import {cachePath} from "./cache.ts";
+import type {ClipboardOptions} from "./clipboard.ts";
 import {loadEditor} from "./compose.tsx";
 import {type AccountConfig, type Config, saveAccount} from "./config.ts";
 import {installGlobals} from "./globals.ts";
@@ -38,6 +39,7 @@ export interface AppOptions {
 	cellSize?: TermDOMOptions["cellSize"];
 	setup?: Partial<SetupSteps>;
 	createStore?(account: AccountConfig): Store;
+	clipboard?: Partial<ClipboardOptions>;
 }
 
 export async function openApp(
@@ -81,6 +83,24 @@ export async function openApp(
 		resolveClosed();
 	};
 
+	document.addEventListener(
+		"keydown",
+		(ev: Event) => {
+			const key = ev as KeyboardEvent;
+			if (
+				key.ctrlKey &&
+				!key.altKey &&
+				!key.metaKey &&
+				key.key.toLowerCase() === "q"
+			) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				void onquit();
+			}
+		},
+		{capture: true},
+	);
+
 	const showApp = (next: Store, settings: Config) => {
 		store = next;
 		renderer.render(
@@ -91,6 +111,7 @@ export async function openApp(
 					window={window as unknown as AppProps["window"]}
 					document={document}
 					onshown={(loads: MailLoads) => shown = loads}
+					clipboard={options.clipboard}
 					onquit={onquit}
 				/>
 			),

@@ -40,6 +40,12 @@ Quoted history at the end of an email (Gmail, Outlook, Apple Mail, iOS Mail,
 Thunderbird and plain-text `>` quotes) is folded behind "··· show quoted
 text"; replies written between the quotes, and forwards, stay as they are.
 
+Drag with the mouse to select text, and `Ctrl+C` copies it; the selection
+stays, so `Ctrl+C` with nothing selected still quits, and `Ctrl+Q` always
+does. riposte copies with `pbcopy` (or `wl-copy`, `xclip` or `xsel` on
+Linux), and over SSH it asks the terminal to copy, which needs a terminal
+that supports OSC 52.
+
 The mouse works too: click an email to select it, double-click to open it,
 click a folder to open it, and click the folder name in the title bar to show
 or hide the folders (in a message, it goes back to the list).
