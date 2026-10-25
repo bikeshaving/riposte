@@ -38,6 +38,23 @@ test("message styles stay inside the shadow root", async () => {
 	await term.dispose();
 });
 
+test("a message can be mounted again, as when a folded email is opened", async () => {
+	const term = new TermDOM();
+	const {document, window} = term as any;
+	const {document: mail} = prepare(
+		window,
+		"<style>body { color: blue }</style><body><p>mail</p></body>",
+	);
+	document.body.innerHTML = "<div id=first></div><div id=second></div>";
+	mountMessage(document.getElementById("first"), mail);
+	document.getElementById("first").remove();
+	const root = mountMessage(document.getElementById("second"), mail);
+	const p = root.querySelector("p");
+	expect(p?.textContent).toBe("mail");
+	expect(window.getComputedStyle(p).color).toBe("rgb(0, 0, 255)");
+	await term.dispose();
+});
+
 test("cells of borderless tables have no border, but mail's own rules win", async () => {
 	const term = new TermDOM();
 	const {document, window} = term as any;

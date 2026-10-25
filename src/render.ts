@@ -132,11 +132,15 @@ export function mountMessage(host: Element, mail: Document): ShadowRoot {
 		body.setAttribute(name, value);
 	}
 
+	// Copied, not moved, so that the mail can be mounted again, as when a
+	// folded email in a conversation is opened.
 	body.append(
-		...Array.from(mail.body.childNodes).map((node) => document.adoptNode(node)),
+		...Array.from(mail.body.childNodes, (node) =>
+			document.importNode(node, true),
+		),
 	);
 	const styles = Array.from(mail.head.querySelectorAll("style"))
-		.map((style) => document.adoptNode(style));
+		.map((style) => document.importNode(style, true));
 	const root = host.shadowRoot ?? host.attachShadow({mode: "open"});
 	const current = Array.from(root.children)
 		.filter((child) => child.localName === "style");
