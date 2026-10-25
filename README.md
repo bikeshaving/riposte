@@ -13,6 +13,10 @@ riposte --demo      # a sample mailbox in a temporary folder
 riposte ~/Mail      # your own Maildir
 ```
 
+![Ada Lovelace's inbox in the demo, one row per conversation](docs/screenshots/inbox.svg)
+
+![A newsletter from the demo with its product pictures drawn in half blocks](docs/screenshots/newsletter.svg)
+
 The keys follow Gmail's, with `h`/`j`/`k`/`l` for moving around. `?` shows
 them all.
 

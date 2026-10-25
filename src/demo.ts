@@ -143,6 +143,9 @@ export async function writeDemo(
 			? await readFixtureText(message.fixture)
 			: message.markdown ? renderMarkdown(message.markdown) : undefined;
 		const fromAda = ada && message.from.includes("ada@lace.love");
+		const images = new Set(
+			Array.from(html?.matchAll(/src="cid:([^"]+)"/g) ?? [], (m) => m[1]),
+		);
 		const raw = await new MailComposer({
 			from: message.from,
 			to: !ada
@@ -155,14 +158,20 @@ export async function writeDemo(
 			references: referencesOf(message.inReplyTo),
 			text: message.markdown ?? message.text,
 			html,
-			attachments: await Promise.all(
-				(message.attachments ?? []).map(async (filename) => ({
+			attachments: await Promise.all([
+				...(message.attachments ?? []).map(async (filename) => ({
 					filename,
 					content: Buffer.from(
 						await readFixture(`demo/attachments/${filename}`),
 					),
 				})),
-			),
+				...Array.from(images, async (filename) => ({
+					filename,
+					cid: filename,
+					contentDisposition: "inline" as const,
+					content: Buffer.from(await readFixture(`demo/images/${filename}`)),
+				})),
+			]),
 		}).compile().build();
 		const folder = message.folder === "spam" ? "Junk" : fromAda ? "Sent" : ".";
 		await store.saveTo(folder, raw, {

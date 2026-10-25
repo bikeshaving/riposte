@@ -72,5 +72,10 @@ come in these kinds:
   Babbage, Somerville, De Morgan, Faraday, Dickens and Grace Hopper, written
   in Markdown, with replies, quoting and threading headers.
 
+- **Pictures** (`demo/images/`), drawn for Riposte by
+  `scripts/demo-images.ts`: a masthead, product photos, an orrery, a fern
+  notebook and so on, for the emails whose `<img>` names one as
+  `cid:<file>`. The demo sends each as an inline part of that email.
+
 `demo/wild.json` lists each HTML email's sender, subject, age and folder, and
 `demo/mail.json` lists each raw message's age and whether it has been read.
