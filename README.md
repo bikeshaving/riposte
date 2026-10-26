@@ -24,10 +24,12 @@ In the mailbox: `j`/`k` to move, `Ctrl+D`/`Ctrl+U` for half a page,
 `Ctrl+E`/`Ctrl+Y` to scroll a line, `l`, `Enter` or `o` to open, `c` to write,
 `r`/`a`/`f` to reply, reply all and forward (a message you've started replying to shows a red Draft by the sender, and replying opens that draft), `e` to archive, `d` (or `#`) to delete after a y/n check,
 `!` for spam, `v` to move to a folder, `U`/`I` to mark unread or read, `z` to
-undo, `R` or `Ctrl+R` to check for new mail now (in a message too), `/` to filter and `q` to quit. `/` filters the loaded messages as you
-type; Enter then searches the server. On Gmail that is a Gmail search of All
-Mail, so `from:`, `has:attachment` and the rest work. `Esc` goes back to the
-folder.
+undo, `R` or `Ctrl+R` to check for new mail now (in a message too), `/` to search and `q` to quit. `/` filters the loaded messages as you
+type, highlighting the matching words, and when you pause it asks the server
+too and adds what it finds to the same list. On Gmail that is a Gmail search
+of All Mail, so `from:`, `has:attachment` and the rest work; results from
+another folder are labeled with it. Enter closes the prompt and keeps the
+results; one `Esc` clears the search and goes back to where you were.
 
 Mail is grouped into conversations, Gmail-style: one row per conversation,
 with who took part ("Babbage, me (4)") and the date of the newest email,

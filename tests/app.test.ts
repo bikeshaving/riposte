@@ -166,38 +166,50 @@ test("the folders show the key that jumps to each one", async () => {
 	expect(document.querySelector(".side")).toBe(null);
 });
 
-test("/ filters the list and Esc clears it", async () => {
+test("/ filters the list, highlights matches, and Esc clears it", async () => {
 	await press("/");
 	await until(() => document.querySelector(".prompt input"));
 	await press("postmark");
 	expect(rows().length).toBe(3);
+	const marks = [...document.querySelectorAll(".row .match")];
+	expect(marks.length).toBeGreaterThan(0);
+	for (const mark of marks) {
+		expect((mark as any).textContent.toLowerCase()).toBe("postmark");
+	}
+
 	await press("\x1b");
 	expect(document.querySelector(".prompt")).toBe(null);
 	await until(() => rows().length === 10);
+	expect(document.querySelector(".row .match")).toBe(null);
 });
 
-test("Enter after / searches message text, and Esc goes back", async () => {
+test("/ adds what the server finds, Enter keeps it, and one Esc goes back", async () => {
+	await press("j");
+	expect(selected()).toBe("Your receipt from Product Name");
 	await press("/");
 	await until(() => document.querySelector(".prompt input"));
 	await press("jacquard loom");
 	expect(rows().length).toBe(0);
-	await press("\r");
-	await until(() => document.querySelector(".titlebar .search"));
 	await until(() => rows().length > 0);
-	expect(document.querySelector(".titlebar .search").textContent).toBe(
-		"“jacquard loom” in Inbox",
-	);
 	expect(selected()).toBe("Notes on the Analytical Engine");
-	expect(document.querySelector(".titlebar .count").textContent).toBe(
-		`${rows().length} found`,
+	expect(document.querySelector(".titlebar .search").textContent).toBe(
+		"“jacquard loom”",
 	);
+	expect(document.querySelector(".titlebar .count").textContent).toBe(
+		rows().length === 1 ? "1 match" : `${rows().length} matches`,
+	);
+	await press("\r");
+	expect(document.querySelector(".prompt")).toBe(null);
+	expect(rows().length).toBeGreaterThan(0);
 	await press("/");
 	await until(() => document.querySelector(".prompt input"));
 	expect(document.querySelector(".prompt input").value).toBe("jacquard loom");
-	await press("\x1b");
+	await press("\r");
 	await press("\x1b");
 	await until(() => rows().length === 10);
 	expect(document.querySelector(".titlebar .search")).toBe(null);
+	expect(selected()).toBe("Your receipt from Product Name");
+	await press("\x1b[H");
 });
 
 test("r replies in Markdown with a live preview", async () => {

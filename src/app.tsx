@@ -1,4 +1,4 @@
-import type {Context, Element} from "@b9g/crank";
+import type {Children, Context, Element} from "@b9g/crank";
 
 import {Activity, ACTIVITY_STYLE} from "./activity.tsx";
 import {readAddressBook} from "./addressbook.ts";
@@ -29,6 +29,7 @@ import {
 	replyDraft,
 } from "./outgoing.ts";
 import {Pager, PAGER_STYLE, Skeleton} from "./pager.tsx";
+import {highlight, isEmpty, matches, parseQuery, termsOf} from "./query.ts";
 import {
 	type ParserWindow,
 	prepare,
@@ -109,6 +110,10 @@ export const APP_STYLE = `
 	.row .draft { color: #ff5f5f; }
 	.row.selected .draft { color: #af0000; }
 	.row .subject { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+	.row .match { background-color: #5f5f00; color: #ffffd7; }
+	.row.selected .match { background-color: #ffd75f; color: #000000; }
+	.row .where { color: #8a8a8a; margin-right: 1ch; }
+	.row.selected .where { color: #444444; }
 	.empty { padding: 1lh 2ch; color: #808080; }
 	.list-status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
 	.list-status .spacer { flex: 1; }
@@ -171,7 +176,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"z  undo, including a send in its first 10 seconds",
 		"R Ctrl+R  check for new mail",
 		"X  unsubscribe from a mailing list (asks first)",
-		"/  filter, then Enter to search the server   Esc  back to the folder",
+		"/  search: filters as you type, then adds matches from the server   Esc  clear",
 		":  command   q Ctrl+Q  quit   Ctrl+C  copy the selected text   ?  close this",
 	],
 	message: [
@@ -306,8 +311,11 @@ export function *App(
 	let cursor = 0;
 	const counts = new Map<string, number>();
 	let browseTimer: ReturnType<typeof setTimeout> | undefined;
-	let search = null as {query: string; folder: Folder} | null;
-	const here = () => search ? search.folder : folders[folder];
+	let found = null as {query: string; folder: Folder; results: Summary[]} |
+		null;
+	let beforeSearch = null as string | null;
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+	const here = () => folders[folder];
 
 	let marked = {summaries, drafts, related, rows: [] as Summary[]};
 	const threads = new Map<Summary, Thread>();
@@ -317,11 +325,11 @@ export function *App(
 			marked.drafts !== drafts ||
 			marked.related !== related
 		) {
-			markDrafts(summaries, search ? [] : drafts);
+			markDrafts(summaries, drafts);
 			threads.clear();
 			const grouped = here()?.role === "drafts"
 				? summaries.map((summary) => threadsOf([summary], [])[0])
-				: threadsOf(summaries, search ? [] : related);
+				: threadsOf(summaries, related);
 			for (const thread of grouped) {
 				threads.set(thread.here[0], thread);
 			}
@@ -336,20 +344,79 @@ export function *App(
 
 		return marked.rows;
 	};
+	const foundThreads = new Map<Summary, Thread>();
 	const threadOf = (row: Summary): Thread =>
-		threads.get(row) ?? threadsOf([row], [])[0];
+		threads.get(row) ?? foundThreads.get(row) ?? threadsOf([row], [])[0];
 
+	let filtered = {
+		rows: [] as Summary[],
+		base: [] as Summary[],
+		filter: "",
+		found: null as typeof found,
+		extra: new Set<Summary>(),
+	};
 	const visible = () => {
-		if (!filter) {
-			return listed();
+		const base = listed();
+		const query = parseQuery(filter);
+		if (isEmpty(query)) {
+			return base;
 		}
 
-		const needle = filter.toLowerCase();
-		return listed().filter((row) =>
-			threadOf(row).messages.some(({from, subject}) =>
-				`${from} ${subject}`.toLowerCase().includes(needle)),
+		if (
+			filtered.base === base &&
+			filtered.filter === filter &&
+			filtered.found === found
+		) {
+			return filtered.rows;
+		}
+
+		const exact = found && found.query === filter.trim() ? found : null;
+		const keys = new Set<string>();
+		for (const summary of exact?.results ?? []) {
+			keys.add(summary.id);
+			const key = messageKey(summary.messageId);
+			if (key) {
+				keys.add(key);
+			}
+		}
+
+		const isFound = (summary: Summary) =>
+			keys.has(summary.id) || keys.has(messageKey(summary.messageId) ?? "");
+		const local = base.filter((row) =>
+			threadOf(row).messages.some((summary) =>
+				matches(query, summary) || isFound(summary)));
+		const present = new Set<string>();
+		for (const summary of summaries) {
+			present.add(summary.id);
+			const key = messageKey(summary.messageId);
+			if (key) {
+				present.add(key);
+			}
+		}
+
+		const others = (found?.results ?? []).filter(
+			(summary) =>
+				!present.has(summary.id) &&
+			!present.has(messageKey(summary.messageId) ?? "") &&
+			(exact || matches(query, summary)),
 		);
+		foundThreads.clear();
+		const extra = new Set<Summary>();
+		for (const thread of threadsOf(others, [])) {
+			foundThreads.set(thread.here[0], thread);
+			extra.add(thread.here[0]);
+		}
+
+		const latest = (row: Summary) =>
+			threadOf(row).latest.date?.getTime() ?? 0;
+		const rows = [...local, ...extra].sort((a, b) => latest(b) - latest(a));
+		filtered = {rows, base, filter, found, extra};
+		return rows;
 	};
+	const originOf = (summary: Summary): Folder =>
+		found && !summaries.includes(summary) && found.results.includes(summary)
+			? found.folder
+			: here();
 
 	let line = 0;
 	const rows = () => {
@@ -510,10 +577,6 @@ export function *App(
 
 	let loads = 0;
 	const refreshList = async () => {
-		if (search) {
-			return;
-		}
-
 		const load = loads;
 		const next = await store.list(folders[folder], {limit});
 		if (load !== loads) {
@@ -538,7 +601,7 @@ export function *App(
 	let checking = false;
 	const checkMail = async () => {
 		const where = folders[folder];
-		if (!where || search || checking) {
+		if (!where || checking) {
 			return;
 		}
 
@@ -572,7 +635,9 @@ export function *App(
 
 	const loadFolder = async (index: number) => {
 		const load = ++loads;
-		search = null;
+		clearTimeout(searchTimer);
+		found = null;
+		beforeSearch = null;
 		folder = (index + folders.length) % folders.length;
 		cursor = folder;
 		loading = true;
@@ -611,43 +676,63 @@ export function *App(
 		}
 	};
 
-	const runSearch = async (query: string) => {
-		if (!store.search) {
+	const keepSelection = (update: () => void) => {
+		const current = visible()[selected];
+		update();
+		const index = current
+			? visible().findIndex((row) =>
+				threadOf(row).here.some((summary) => summary.id === current.id))
+			: -1;
+		move(index >= 0 ? index : selected);
+	};
+
+	const pullIn = async (query: string) => {
+		const where = folders[folder];
+		if (!store.search || !where || query.length < 2 || found?.query === query) {
 			return;
 		}
 
-		const load = ++loads;
-		const where = folders[folder];
-		refresh(() => {
-			search = {query, folder: where};
-			filter = "";
-			summaries = [];
-			selected = 0;
-			more = false;
-			loading = true;
-		});
+		const load = loads;
+		begin("search", "Searching");
 		try {
-			const found = await store.search(query, where);
-			if (load !== loads) {
-				return;
+			const result = await store.search(query, where);
+			if (load === loads && filter.trim() === query) {
+				refresh(() => keepSelection(() => {
+					found = {query, folder: result.folder, results: result.results};
+				}));
 			}
-
-			refresh(() => {
-				search = {query, folder: found.folder};
-				summaries = found.results;
-				move(0);
-			});
 		} finally {
-			if (load === loads) {
-				refresh(() => loading = false);
-			}
+			end("search");
 		}
 	};
 
-	const endSearch = () => {
-		if (search) {
-			void loadFolder(folder).catch(fail);
+	const setFilter = (value: string) => {
+		if (!filter.trim() && value.trim()) {
+			beforeSearch = visible()[selected]?.id ?? null;
 		}
+
+		filter = value;
+		move(0);
+		clearTimeout(searchTimer);
+		const query = value.trim();
+		if (query) {
+			searchTimer = setTimeout(() => {
+				pullIn(query).catch(fail);
+			}, 400);
+		}
+	};
+
+	const clearSearch = () => {
+		clearTimeout(searchTimer);
+		const before = beforeSearch;
+		filter = "";
+		found = null;
+		beforeSearch = null;
+		const index = before
+			? visible().findIndex((row) =>
+				threadOf(row).here.some((summary) => summary.id === before))
+			: -1;
+		move(Math.max(0, index));
 	};
 
 	const sources = new Map<string, Promise<Uint8Array>>();
@@ -1008,6 +1093,13 @@ export function *App(
 			unread: thread.here.some((summary) => !summary.seen),
 			date: thread.latest.date,
 			replyDraft: thread.messages.some((summary) => summary.replyDraft),
+			terms: filter.trim() ? termsOf(parseQuery(filter)) : undefined,
+			where:
+				filtered.extra.has(row) &&
+				found &&
+					found.folder.path !== here()?.path
+					? found.folder.name
+					: undefined,
 		};
 	};
 	const byDate = (a: Summary, b: Summary) =>
@@ -1025,7 +1117,7 @@ export function *App(
 		target: Folder | Role,
 		action: "archive" | "delete" | "spam" | "move",
 	) => {
-		const from = here();
+		const from = originOf(chosen[0]);
 		const same = typeof target === "string"
 			? from.role === target
 			: target.path === from.path;
@@ -1036,6 +1128,14 @@ export function *App(
 
 		refresh(() => {
 			summaries = summaries.filter((candidate) => !chosen.includes(candidate));
+			if (found) {
+				found = {
+					...found,
+					results: found.results.filter((candidate) =>
+						!chosen.includes(candidate)),
+				};
+			}
+
 			move(selected);
 		});
 		if (view === "message") {
@@ -1746,19 +1846,19 @@ export function *App(
 				void loadFolder(folder - n).catch(fail);
 				break;
 			case "search":
-				prompt = {kind: "/", value: search && !filter ? search.query : filter};
+				prompt = {kind: "/", value: filter};
 				break;
 			case "command":
 				prompt = {kind: ":", value: ""};
 				break;
 			case "clear":
-				if (!filter) {
-					endSearch();
+				if (filter) {
+					clearSearch();
+				} else {
+					move(0);
 				}
 
-				filter = "";
 				notice = "";
-				move(0);
 				break;
 			case "quit":
 				props.onquit();
@@ -1845,15 +1945,13 @@ export function *App(
 			const {kind, value} = prompt;
 			refresh(() => {
 				prompt = null;
-				if (kind === "/") {
-					filter = value;
-					move(0);
+				if (kind === "/" && !value.trim()) {
+					clearSearch();
 				}
 			});
-			if (kind === "/" && store.search && value.trim()) {
-				void runSearch(value.trim()).catch(fail);
-			} else if (kind === "/" && !value.trim()) {
-				endSearch();
+			if (kind === "/" && value.trim()) {
+				clearTimeout(searchTimer);
+				void pullIn(value.trim()).catch(fail);
 			}
 			if (kind === ":") {
 				execute(value);
@@ -1866,7 +1964,7 @@ export function *App(
 			ev.preventDefault();
 			refresh(() => {
 				if (prompt?.kind === "/") {
-					filter = "";
+					clearSearch();
 				}
 
 				prompt = null;
@@ -1880,8 +1978,7 @@ export function *App(
 			if (prompt) {
 				prompt.value = value;
 				if (prompt.kind === "/") {
-					filter = value;
-					move(0);
+					setFilter(value);
 				}
 			}
 		});
@@ -1967,6 +2064,7 @@ export function *App(
 	});
 	void outbox.restore().catch(fail);
 	this.cleanup(() => {
+		clearTimeout(searchTimer);
 		outbox.dispose();
 		window.removeEventListener("beforeunload", sendBeforeClosing);
 		stopCopying();
@@ -2079,14 +2177,12 @@ export function *App(
 							? `Draft · ${draft.subject || "(no subject)"}`
 							: folders[folder] ? folders[folder].name : ""}
 					</span>
-					{search && (
-						<span class="search">
-							{`“${search.query}” in ${search.folder.name}`}
-						</span>
+					{filter.trim() && view === "list" && (
+						<span class="search">{`“${filter.trim()}”`}</span>
 					)}
 					<Activity
 						label={loading
-							? search ? "Searching" : `Loading ${here()?.name ?? "mail"}`
+							? `Loading ${here()?.name ?? "mail"}`
 							: [...busy.values()].at(-1) ?? ""}
 					/>
 					{(view === "message" && opened ? plainFor(opened) : plain) && (
@@ -2099,8 +2195,8 @@ export function *App(
 								: draft.saved ? "saved" : "not saved yet"
 							: loading
 							? ""
-							: search
-							? `${summaries.length}${summaries.length >= PAGE ? "+" : ""} found`
+							: filter.trim() && view === "list"
+							? `${list.length} ${list.length === 1 ? "match" : "matches"}`
 							: `${
 								folders[folder] ? counts.get(folders[folder].path) ?? unread : unread
 							} unread`}
@@ -2153,26 +2249,27 @@ export function *App(
 									)}
 									{!loading && !list.length && (
 										<div class="empty">
-											{filter
-												? `Nothing matches “${filter}”.`
-												: search
-												? `Nothing found for “${search.query}”.`
-												: "No messages."}
+											{!filter.trim()
+												? "No messages."
+												: busy.has("search")
+												? "Searching…"
+												: `Nothing matches “${filter.trim()}”.`}
 										</div>
 									)}
 									{chunksOf(list).map((rows, n) => {
 										const start = n * CHUNK;
 										const at = selected - start;
 										const data = rows.map(describe);
-										const shape = data
-											.map((row, i) =>
-												`${row.summary.id}${row.unread ? "*" : ""}${
-													row.summary.draft ? "d" : ""
-												}${row.replyDraft ? "r" : ""}${row.count}${row.names}${
-													row.date?.getTime() ?? ""
-												}${i === at ? "<" : ""}`,
-											)
-											.join(" ");
+										const shape =
+											data
+												.map((row, i) =>
+													`${row.summary.id}${row.unread ? "*" : ""}${
+														row.summary.draft ? "d" : ""
+													}${row.replyDraft ? "r" : ""}${row.count}${row.names}${
+														row.date?.getTime() ?? ""
+													}${i === at ? "<" : ""}`,
+												)
+												.join(" ") + filter;
 										const key = rows[0].id;
 										const same = drawn.get(key) === shape;
 										drawn.set(key, shape);
@@ -2316,6 +2413,17 @@ interface RowData {
 	unread: boolean;
 	date: Date | null;
 	replyDraft: boolean;
+	terms?: {from: string[]; subject: string[]};
+	where?: string;
+}
+
+function marked(text: string, terms: string[] | undefined): Children {
+	if (!terms?.length) {
+		return text;
+	}
+
+	return highlight(text, terms).map((part) =>
+		part.match ? <span class="match">{part.text}</span> : part.text);
 }
 
 function Rows({rows, selected}: {rows: RowData[]; selected: number}): Element {
@@ -2344,13 +2452,14 @@ function Row({row, selected}: {row: RowData; selected: boolean}): Element {
 			<span class="flag">{row.unread ? "●" : ""}</span>
 			<span class="date">{formatDate(row.date)}</span>
 			<span class="from">
-				<span class="name">{row.names}</span>
+				<span class="name">{marked(row.names, row.terms?.from)}</span>
 				{row.count > 1 && <span class="count">{`(${row.count})`}</span>}
 				{row.replyDraft && <span class="draft">Draft</span>}
 			</span>
 			<span class="subject">
+				{row.where && <span class="where">{row.where}</span>}
 				{summary.draft && <span class="draft">Draft </span>}
-				{summary.subject}
+				{marked(summary.subject, row.terms?.subject)}
 			</span>
 		</div>
 	);
