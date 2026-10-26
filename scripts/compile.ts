@@ -1,4 +1,5 @@
 import {spawnSync} from "node:child_process";
+import {readFileSync} from "node:fs";
 import {mkdir, readdir, readFile, writeFile} from "node:fs/promises";
 import {join, relative} from "node:path";
 
@@ -24,7 +25,16 @@ async function walk(directory: string): Promise<string[]> {
 	return files.flat();
 }
 
-async function writeEntry(): Promise<string> {
+function localVersion(): string {
+	const {version} = JSON.parse(
+		readFileSync(join(root, "package.json"), "utf8"),
+	) as {version: string};
+	const commit = spawnSync("git", ["rev-parse", "--short", "HEAD"], {cwd: root})
+		.stdout?.toString().trim();
+	return commit ? `${version}+${commit}` : version;
+}
+
+async function writeEntry(version: string): Promise<string> {
 	const packed: Record<string, string> = {};
 	for (const path of await walk(fixtures)) {
 		if (!path.endsWith(".md")) {
@@ -36,7 +46,8 @@ async function writeEntry(): Promise<string> {
 	await mkdir(dist, {recursive: true});
 	await writeFile(
 		join(dist, "fixtures.js"),
-		`globalThis[Symbol.for("riposte.fixtures")] = ${JSON.stringify(packed)};\n`,
+		`globalThis[Symbol.for("riposte.fixtures")] = ${JSON.stringify(packed)};\n` +
+			`globalThis[Symbol.for("riposte.version")] = ${JSON.stringify(version)};\n`,
 	);
 	const entry = join(dist, "entry.js");
 	await writeFile(
@@ -50,8 +61,11 @@ export function binaryPath(platform: string | null): string {
 	return platform ? join(dist, platform, "riposte") : join(dist, "riposte");
 }
 
-export async function compile(platforms: Array<string | null>): Promise<void> {
-	const entry = await writeEntry();
+export async function compile(
+	platforms: Array<string | null>,
+	version = localVersion(),
+): Promise<void> {
+	const entry = await writeEntry(version);
 	for (const platform of platforms) {
 		const target = platform ? ["--target", `bun-${platform}`] : [];
 		const result = spawnSync(

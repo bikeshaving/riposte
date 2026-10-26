@@ -77,7 +77,7 @@ if (import.meta.main) {
 		process.exit(1);
 	}
 
-	await compile(PLATFORMS);
+	await compile(PLATFORMS, version);
 	await rm(out, {recursive: true, force: true});
 	await mkdir(out, {recursive: true});
 	const sums: Record<string, string> = {};

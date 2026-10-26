@@ -153,7 +153,7 @@ if (import.meta.main) {
 	}
 
 	if (!process.argv.includes("--no-compile")) {
-		await compile(PLATFORMS);
+		await compile(PLATFORMS, version);
 	}
 
 	for (const directory of await writePackages(version)) {

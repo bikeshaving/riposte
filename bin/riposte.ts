@@ -5,6 +5,7 @@ import {homedir, tmpdir} from "node:os";
 import {join} from "node:path";
 import {parseArgs} from "node:util";
 
+import pkg from "../package.json" with {type: "json"};
 import {cachePath} from "../src/cache.ts";
 import {loadConfig} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
@@ -25,17 +26,32 @@ const USAGE = `Usage:
 Options:
   --demo            Write a sample mailbox to a temporary folder and open it
   -h, --help        Show this help
+  -v, --version     Show the version
 `;
 
 async function main(argv: string[]): Promise<number> {
 	const {values, positionals} = parseArgs({
 		args: argv,
 		allowPositionals: true,
-		options: {demo: {type: "boolean"}, help: {type: "boolean", short: "h"}},
+		options: {
+			demo: {type: "boolean"},
+			help: {type: "boolean", short: "h"},
+			version: {type: "boolean", short: "v"},
+		},
 	});
 
 	if (values.help) {
 		process.stdout.write(USAGE);
+		return 0;
+	}
+
+	if (values.version) {
+		const stamped = (globalThis as {[key: symbol]: unknown})[
+			Symbol.for("riposte.version")
+		];
+		process.stdout.write(
+			`riposte ${typeof stamped === "string" ? stamped : pkg.version}\n`,
+		);
 		return 0;
 	}
 
