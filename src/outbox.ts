@@ -1,0 +1,161 @@
+import {randomUUID} from "node:crypto";
+
+import {readOutbox, saveOutbox} from "./config.ts";
+import type {Draft, Outgoing} from "./outgoing.ts";
+
+export interface Waiting {
+	id: string;
+	outgoing: Outgoing;
+	draft: Draft;
+	sendAt: number;
+}
+
+export interface OutboxOptions {
+	path?: string | null;
+	send(entry: Waiting): Promise<void>;
+}
+
+function encode(entry: Waiting): string {
+	return JSON.stringify({
+		...entry,
+		outgoing: {
+			...entry.outgoing,
+			raw: Buffer.from(entry.outgoing.raw).toString("base64"),
+		},
+	});
+}
+
+function decode(value: string): Waiting {
+	const entry = JSON.parse(value) as Waiting &
+		{outgoing: {raw: string}; draft: {savedAt?: string}};
+	return {
+		...entry,
+		draft: {
+			...entry.draft,
+			savedAt: entry.draft.savedAt ? new Date(entry.draft.savedAt) : undefined,
+		},
+		outgoing: {
+			...entry.outgoing,
+			raw: new Uint8Array(Buffer.from(entry.outgoing.raw, "base64")),
+		},
+	};
+}
+
+export interface Outbox {
+	readonly waiting: Waiting[];
+	readonly pending: number;
+	add(outgoing: Outgoing, draft: Draft, delay: number): Waiting;
+	cancel(id: string): Waiting | null;
+	restore(): Promise<Waiting[]>;
+	flush(): Promise<void>;
+	dispose(): void;
+}
+
+export function createOutbox({path, send}: OutboxOptions): Outbox {
+	const waiting: Waiting[] = [];
+	const timers = new Map<string, ReturnType<typeof setTimeout>>();
+	const sending = new Map<string, {entry: Waiting; done: Promise<void>}>();
+	const kept: Waiting[] = [];
+	let writing = Promise.resolve();
+
+	const save = () => {
+		if (!path) {
+			return;
+		}
+
+		const entries = [
+			...waiting,
+			...[...sending.values()].map(({entry}) => entry),
+			...kept,
+		].map((entry) => ({id: entry.id, value: encode(entry)}));
+		writing = writing
+			.then(() => saveOutbox(path, entries))
+			.catch(() => undefined);
+	};
+
+	const take = (id: string) => {
+		const index = waiting.findIndex((entry) => entry.id === id);
+		if (index < 0) {
+			return null;
+		}
+
+		clearTimeout(timers.get(id));
+		timers.delete(id);
+		return waiting.splice(index, 1)[0];
+	};
+
+	const fire = (id: string) => {
+		const entry = take(id);
+		if (!entry) {
+			return;
+		}
+
+		const done = send(entry)
+			.catch(() => {
+				kept.push(entry);
+			})
+			.finally(() => {
+				sending.delete(id);
+				save();
+			});
+		sending.set(id, {entry, done});
+	};
+
+	return {
+		waiting,
+		get pending() {
+			return waiting.length + sending.size;
+		},
+		add(outgoing, draft, delay) {
+			const wait = Math.max(0, delay) * 1000;
+			const entry = {
+				id: randomUUID(),
+				outgoing,
+				draft,
+				sendAt: Date.now() + wait,
+			};
+			waiting.push(entry);
+			save();
+			timers.set(entry.id, setTimeout(() => fire(entry.id), wait));
+			return entry;
+		},
+		cancel(id) {
+			const entry = take(id);
+			if (entry) {
+				save();
+			}
+
+			return entry;
+		},
+		async restore() {
+			if (!path) {
+				return [];
+			}
+
+			const known = new Set([...waiting.map(({id}) => id), ...sending.keys()]);
+			const found = (await readOutbox(path)).map(decode)
+				.filter((entry) => !known.has(entry.id));
+			for (const entry of found) {
+				waiting.push(entry);
+				fire(entry.id);
+			}
+
+			return found;
+		},
+		async flush() {
+			for (const {id} of [...waiting]) {
+				fire(id);
+			}
+
+			await Promise.all([...sending.values()].map(({done}) => done));
+			await writing;
+		},
+		dispose() {
+			for (const timer of timers.values()) {
+				clearTimeout(timer);
+			}
+
+			timers.clear();
+		},
+	};
+}

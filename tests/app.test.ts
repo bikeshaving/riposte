@@ -38,6 +38,7 @@ const config: Config = {
 	smtp: null,
 	imap: null,
 	statePath: join(root, "state", "riposte.db"),
+	sendDelay: 0,
 };
 const terminal = new FakeTerminal({cols: 100, rows: 30});
 const copied: string[] = [];
@@ -776,8 +777,51 @@ test("Enter shows the email's outline at once, and q leaves while it loads", asy
 	}
 });
 
-test("q quits", async () => {
+async function write(to: string, subject: string, body: string): Promise<void> {
+	await press("c");
+	await until(() => document.querySelector(".compose"));
+	await press(`${to}\t`);
+	await press("\t");
+	await press(`${subject}\t`);
+	await press(body);
+	await press("\x13");
+	await until(() => !document.querySelector(".compose"));
+}
+
+test("Ctrl+S waits before sending, and z takes the email back", async () => {
+	config.smtp = {host: "127.0.0.1", port, secure: false};
+	config.sendDelay = 1;
+	delivered.length = 0;
+	try {
+		await write("ada@example.com", "Second thoughts", "Never mind.");
+		expect(notice()).toBe("Sending to ada@example.com in 1 second. z undoes.");
+		await press("z");
+		await until(() => document.querySelector(".compose"));
+		expect(notice()).toBe("Not sent.");
+		expect(document.querySelector(".compose").textContent)
+			.toContain("Never mind.");
+		await new Promise((resolve) => setTimeout(resolve, 1200));
+		expect(delivered.length).toBe(0);
+		await press("\x13");
+		await until(() => !document.querySelector(".compose"));
+		expect(notice()).toBe("Sending to ada@example.com in 1 second. z undoes.");
+		await until(() => delivered.length === 1);
+		await until(() => notice() === "Sent to ada@example.com.");
+		expect(delivered[0]).toContain("Subject: Second thoughts");
+	} finally {
+		config.sendDelay = 0;
+	}
+});
+
+test("q sends what is waiting before it quits", async () => {
+	config.sendDelay = 60;
+	delivered.length = 0;
+	await write("ada@example.com", "On the way out", "Bye.");
+	expect(notice()).toBe("Sending to ada@example.com in 60 seconds. z undoes.");
+	expect(delivered.length).toBe(0);
 	terminal.send("q");
 	await session.closed;
+	expect(delivered.length).toBe(1);
+	expect(delivered[0]).toContain("Subject: On the way out");
 	await new Promise<void>((resolve) => server.close(() => resolve()));
 });

@@ -98,7 +98,10 @@ next or previous match and `Esc` ends the search.
 Writing: the editor takes the full width. The recipients and subject sit on
 one line until you move into them (`Shift+Tab`, or click the line); `Tab`
 moves through From, To, Cc and Subject and back to the body. `Ctrl+S` sends
-(`Ctrl+Enter` too, in terminals that report it; Terminal.app doesn't), `Esc`
+(`Ctrl+Enter` too, in terminals that report it; Terminal.app doesn't) after
+10 seconds, and `z` in that time brings the email back to the editor. Quitting
+sends anything still waiting, and an email left waiting by a crash is sent the
+next time riposte starts. `Esc`
 closes and keeps the draft, `Ctrl+P` switches between the editor and a
 preview, and `Ctrl+Z`/`Ctrl+Y` undo and redo. In a list, `Enter` starts the
 next item (a new unchecked box after a task, the next number after a

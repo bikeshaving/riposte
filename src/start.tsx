@@ -75,7 +75,15 @@ export async function openApp(
 
 	let resolveClosed!: () => void;
 	const closed = new Promise<void>((resolve) => resolveClosed = resolve);
+	let beforeQuit = () => Promise.resolve();
+	let quitting = false;
 	const onquit = async () => {
+		if (quitting) {
+			return;
+		}
+
+		quitting = true;
+		await beforeQuit().catch(() => undefined);
 		stopStats();
 		renderer.render(null, root);
 		await term.dispose();
@@ -113,6 +121,7 @@ export async function openApp(
 					onshown={(loads: MailLoads) => shown = loads}
 					clipboard={options.clipboard}
 					onquit={onquit}
+					beforequit={(flush: () => Promise<void>) => beforeQuit = flush}
 				/>
 			),
 			root,

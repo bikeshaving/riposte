@@ -16,6 +16,7 @@ export interface Config {
 	plain?: boolean;
 	identities?: string[];
 	statePath?: string | null;
+	sendDelay?: number;
 }
 
 export interface AccountConfig {
@@ -30,12 +31,15 @@ export interface State {
 	identities?: string[];
 }
 
-const VERSION = 1;
+const VERSION = 2;
 
 const Settings = table("settings", {
 	key: z.string().db.primary(),
 	value: z.string(),
 });
+
+const Outbox =
+	table("outbox", {id: z.string().db.primary(), value: z.string()});
 
 export function statePath(env: Record<string, string | undefined>): string {
 	const base = env.XDG_STATE_HOME || join(homedir(), ".local", "state");
@@ -75,6 +79,7 @@ async function withState<T>(
 		(ev as Event & {waitUntil(promise: Promise<unknown>): void}).waitUntil(
 			(async () => {
 				await db.ensureTable(Settings);
+				await db.ensureTable(Outbox);
 			})(),
 		);
 	});
@@ -122,6 +127,23 @@ export function saveState(path: string, state: State): Promise<void> {
 				INSERT INTO ${Settings} ${Settings.values(settings)}
 				ON CONFLICT(key) DO UPDATE SET value = excluded.value
 			`;
+		}
+	});
+}
+
+export function readOutbox(path: string): Promise<string[]> {
+	return withState(path, async (db) =>
+		(await db.all(Outbox)``).map((row) => row.value));
+}
+
+export function saveOutbox(
+	path: string,
+	entries: Array<{id: string; value: string}>,
+): Promise<void> {
+	return withState(path, async (db) => {
+		await db.exec`DELETE FROM ${Outbox}`;
+		if (entries.length) {
+			await db.exec`INSERT INTO ${Outbox} ${Outbox.values(entries)}`;
 		}
 	});
 }

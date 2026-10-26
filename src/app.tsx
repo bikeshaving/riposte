@@ -17,6 +17,7 @@ import {
 } from "./keys.ts";
 import {type MailtoFields, openExternal} from "./links.ts";
 import {type Message, readMessage, textToHTML} from "./message.ts";
+import {createOutbox, type Waiting} from "./outbox.ts";
 import {
 	addressOf,
 	buildMessage,
@@ -51,6 +52,7 @@ import {
 
 type Undo =
 	{kind: "group"; entries: Undo[]} |
+	{kind: "send"; id: string} |
 	{kind: "seen"; summary: Summary; seen: boolean} |
 	{
 		kind: "move";
@@ -166,7 +168,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Each row is a conversation, and these act on all of its emails here:",
 		"  e  archive   d #  delete (asks first)   !  spam   v  move to",
 		"  U  mark unread   I  mark read",
-		"z  undo   R Ctrl+R  check for new mail",
+		"z  undo, including a send in its first 10 seconds",
+		"R Ctrl+R  check for new mail",
 		"X  unsubscribe from a mailing list (asks first)",
 		"/  filter, then Enter to search the server   Esc  back to the folder",
 		":  command   q Ctrl+Q  quit   Ctrl+C  copy the selected text   ?  close this",
@@ -191,6 +194,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	],
 	compose: [
 		"Ctrl+S  send (Ctrl+Enter too, where the terminal reports it)",
+		"  It goes after 10 seconds; z in the list takes it back",
 		"Esc  close and keep the draft   Ctrl+P  switch to the preview and back",
 		"Ctrl+O  show or fold the quoted reply   Shift+Tab  to the recipients",
 		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
@@ -230,6 +234,7 @@ export interface AppProps {
 	document: Document;
 	onshown?(loads: MailLoads): unknown;
 	onquit(): unknown;
+	beforequit?(flush: () => Promise<void>): unknown;
 }
 
 const CHUNK = 64;
@@ -1231,8 +1236,140 @@ export function *App(
 		void loadFolder(folders.indexOf(target)).catch(fail);
 	};
 
+	const refreshFolders = async (name: string) => {
+		folders = await store.folders();
+		if (folders[folder]?.name === name) {
+			await loadFolder(folder);
+		} else if (name === "Drafts") {
+			await loadDrafts();
+		} else if (name === "Sent" && folders[folder]) {
+			await loadRelated(folders[folder]);
+		}
+	};
+
+	let saving = Promise.resolve();
+	let sending = false;
+	let quitting = false;
+	const forgetSend = (id: string) => {
+		const index = undos.findIndex((entry) =>
+			entry.kind === "send" && entry.id === id);
+		if (index >= 0) {
+			undos.splice(index, 1);
+		}
+	};
+	const deliverWaiting = async ({id, outgoing, draft: sent}: Waiting) => {
+		forgetSend(id);
+		const to = outgoing.recipients.join(", ");
+		begin("send", "Sending");
+		try {
+			if (!config.smtp) {
+				throw new Error("No SMTP server set up.");
+			}
+
+			await deliver(config.smtp, outgoing);
+		} catch (error) {
+			end("send");
+			const reason = error instanceof Error ? error.message : String(error);
+			if (quitting) {
+				throw error;
+			}
+
+			if (view !== "compose") {
+				compose(sent);
+				pristine = "";
+				say(`Not sent: ${reason}`);
+				return;
+			}
+
+			const saved = await store.save("drafts", outgoing.raw, outgoing.messageId)
+				.then(() => true, () => false);
+			if (!saved) {
+				say(`Not sent: ${reason}. riposte will try again when it next starts.`);
+				throw error;
+			}
+
+			if (sent.saved) {
+				await store.discard(sent.saved).catch(() => undefined);
+			}
+
+			await refreshFolders("Drafts").catch(() => undefined);
+			say(`Not sent to ${to}: ${reason}. It's in Drafts.`);
+			return;
+		}
+
+		try {
+			await saving;
+			await store.save("sent", outgoing.raw, outgoing.messageId);
+			if (sent.saved) {
+				await store.discard(sent.saved).catch(() => undefined);
+				summaries = summaries.filter((summary) => summary.id !== sent.saved);
+			}
+
+			await refreshFolders("Sent");
+			say(`Sent to ${to}.`);
+		} catch (error) {
+			say(
+				`Sent to ${to}, but filing it failed: ${
+					error instanceof Error ? error.message : error
+				}`,
+			);
+		} finally {
+			end("send");
+		}
+	};
+	const outbox = createOutbox({path: config.statePath, send: deliverWaiting});
+	const send = async () => {
+		if (!draft || sending) {
+			return;
+		}
+
+		if (!draft.to.trim()) {
+			say("E: add a recipient in To: before sending");
+			return;
+		}
+
+		if (!config.smtp) {
+			say("No SMTP server set up. Use :w to save a draft.");
+			return;
+		}
+
+		sending = true;
+		const sent = draft;
+		let outgoing: Awaited<ReturnType<typeof buildMessage>>;
+		try {
+			outgoing = await buildMessage(sent, config.from);
+		} catch (error) {
+			say(`Not sent: ${error instanceof Error ? error.message : error}`);
+			return;
+		} finally {
+			sending = false;
+		}
+
+		back();
+		const sendDelay = config.sendDelay ?? 10;
+		const entry = outbox.add(outgoing, sent, sendDelay);
+		if (sendDelay > 0) {
+			undos.push({kind: "send", id: entry.id});
+			const seconds = sendDelay === 1 ? "1 second" : `${sendDelay} seconds`;
+			say(
+				`Sending to ${outgoing.recipients.join(", ")} in ${seconds}. z undoes.`,
+			);
+		}
+	};
+	const unsend = (id: string) => {
+		const entry = outbox.cancel(id);
+		if (!entry) {
+			say("Already sent.");
+			return;
+		}
+
+		compose(entry.draft);
+		pristine = "";
+		say("Not sent.");
+	};
+
 	const undoOne = async (
-		entry: Exclude<Undo, {kind: "group"}>,
+		entry: Exclude<Undo, {kind: "group"} | {kind: "send"}>,
 	): Promise<{text: string; restored?: Summary | null}> => {
 		if (entry.kind === "seen") {
 			entry.summary.seen = entry.seen;
@@ -1271,12 +1408,17 @@ export function *App(
 			return;
 		}
 
+		if (last.kind === "send") {
+			unsend(last.id);
+			return;
+		}
+
 		const entries = last.kind === "group" ? last.entries : [last];
 		let text = "";
 		const restored: Summary[] = [];
 		let stale = false;
 		for (const entry of entries) {
-			if (entry.kind === "group") {
+			if (entry.kind === "group" || entry.kind === "send") {
 				continue;
 			}
 
@@ -1303,72 +1445,6 @@ export function *App(
 						threadOf(row).here.includes(restored[0])),
 				);
 			});
-		}
-	};
-
-	const refreshFolders = async (name: string) => {
-		folders = await store.folders();
-		if (folders[folder]?.name === name) {
-			await loadFolder(folder);
-		} else if (name === "Drafts") {
-			await loadDrafts();
-		} else if (name === "Sent" && folders[folder]) {
-			await loadRelated(folders[folder]);
-		}
-	};
-
-	let saving = Promise.resolve();
-	let sending = false;
-	const send = async () => {
-		if (!draft || sending) {
-			return;
-		}
-
-		if (!draft.to.trim()) {
-			say("E: add a recipient in To: before sending");
-			return;
-		}
-
-		if (!config.smtp) {
-			say("No SMTP server set up. Use :w to save a draft.");
-			return;
-		}
-
-		sending = true;
-		const sent = draft;
-		let outgoing: Awaited<ReturnType<typeof buildMessage>>;
-		try {
-			outgoing = await buildMessage(sent, config.from);
-			begin("send", "Sending");
-			await deliver(config.smtp, outgoing);
-		} catch (error) {
-			sending = false;
-			end("send");
-			say(`Not sent: ${error instanceof Error ? error.message : error}`);
-			return;
-		}
-
-		back();
-		const to = outgoing.recipients.join(", ");
-		try {
-			await saving;
-			await store.save("sent", outgoing.raw, outgoing.messageId);
-			if (sent.saved) {
-				await store.discard(sent.saved).catch(() => undefined);
-				summaries = summaries.filter((summary) => summary.id !== sent.saved);
-			}
-
-			await refreshFolders("Sent");
-			say(`Sent to ${to}.`);
-		} catch (error) {
-			say(
-				`Sent to ${to}, but filing it failed: ${
-					error instanceof Error ? error.message : error
-				}`,
-			);
-		} finally {
-			sending = false;
-			end("send");
 		}
 	};
 
@@ -1874,7 +1950,25 @@ export function *App(
 		},
 		props.clipboard,
 	);
+	const sendBeforeClosing = (ev: Event) => {
+		if (!ev.defaultPrevented && outbox.pending) {
+			ev.preventDefault();
+			void props.onquit();
+		}
+	};
+	window.addEventListener("beforeunload", sendBeforeClosing);
+	props.beforequit?.(async () => {
+		quitting = true;
+		if (outbox.pending) {
+			say("Sending before quitting…");
+		}
+
+		await outbox.flush();
+	});
+	void outbox.restore().catch(fail);
 	this.cleanup(() => {
+		outbox.dispose();
+		window.removeEventListener("beforeunload", sendBeforeClosing);
 		stopCopying();
 		clearTimeout(blockedTimer);
 		clearTimeout(prefetchTimer);

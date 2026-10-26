@@ -39,7 +39,8 @@ the raw headers, how it was authenticated, and where its links really go.
   answers, and then sync new, read and deleted mail; older mail loads 200 at
   a time as you scroll. Still to come: message bodies with a size limit,
   Gmail labels and threads, and server search.
-- Undo for archive, delete and read state.
+- Undo for archive, delete and read state, and undo send: an email waits
+  10 seconds in an outbox saved to disk before it goes.
 
 ## v1
 
