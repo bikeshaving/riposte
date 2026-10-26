@@ -22,7 +22,7 @@ them all.
 
 In the mailbox: `j`/`k` to move, `Ctrl+D`/`Ctrl+U` for half a page,
 `Ctrl+E`/`Ctrl+Y` to scroll a line, `l`, `Enter` or `o` to open, `c` to write,
-`r`/`a`/`f` to reply, reply all and forward (a message you've started replying to shows a red Draft by the sender, and replying opens that draft), `e` to archive, `d` (or `#`) to delete, pressed twice (or `d` then `y`),
+`r`/`a`/`f` to reply, reply all and forward (a message you've started replying to shows a red Draft by the sender, and replying opens that draft), `e` to archive, `d` (or `#`) to delete after a y/n check,
 `!` for spam, `v` to move to a folder, `U`/`I` to mark unread or read, `z` to
 undo, `R` or `Ctrl+R` to check for new mail now (in a message too), `/` to filter and `q` to quit. `/` filters the loaded messages as you
 type; Enter then searches the server. On Gmail that is a Gmail search of All
