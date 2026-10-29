@@ -5,8 +5,8 @@ export const ACTIVITY_STYLE = `
 	.titlebar .activity + .mode, .titlebar .activity + .count { margin-left: 0; }
 `;
 
-const FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
-const TICK = 100;
+export const FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+export const TICK = 100;
 
 export interface ActivityProps {
 	label: string;

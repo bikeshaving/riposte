@@ -1,5 +1,6 @@
 import type {Context, Element} from "@b9g/crank";
 
+import {FRAMES, TICK} from "./activity.tsx";
 import {
 	actOnAttachment,
 	type Attachment,
@@ -71,6 +72,7 @@ export const PAGER_STYLE = `
 	.bone { display: inline-block; height: 1em; background-color: #303030; }
 	.bones { padding: 1em 1ch; }
 	.bones .bone { display: block; margin-bottom: 1em; }
+	.bones .paragraph { margin-bottom: 2em; }
 	.raw { margin: 0; padding: 0 1ch; white-space: pre-wrap; overflow-wrap: anywhere; color: #d0d0d0; }
 	.headers .hint { color: #6c6c6c; margin-left: 1ch; }
 	.headers .attachment { display: flex; padding-left: 2ch; white-space: nowrap; }
@@ -188,58 +190,101 @@ export interface SkeletonProps {
 	>>;
 }
 
-const BONES = ["70%", "85%", "60%", "80%", "40%"];
+const BONES = [[92, 97, 88, 58], [95, 84, 36]];
+const BONE = [48, 48, 48];
+const SHINE = [108, 108, 108];
+const BAND = 0.25;
+const STAGGER = 0.08;
+const SWEEP = 1400;
+const SHIMMER_TICK = 50;
 
-export function Skeleton(props: SkeletonProps): Element {
-	const bones = (
-		<div class="bones">
-			{BONES.map((width) => <span class="bone" style={`width: ${width}`} />)}
-		</div>
-	);
-	return (
-		<div class="pager skeleton">
-			<div class="headers">
-				<div class="top">
-					<span class="subject">{props.subject}</span>
-				</div>
-				<div class="people">
-					<span class="from">{props.from}</span>
-					{props.date && (
-						<span class="date">{formatDate(props.date)}</span>
-					)}
-				</div>
-				<div class="extras">
-					<span class="to">
-						<span class="label">to </span>
-						<span class="bone" style="width: 24ch" />
-					</span>
-				</div>
+function mix(at: number): string {
+	const glow = Math.max(0, 1 - Math.abs(at) / BAND);
+	const eased = glow * glow * (3 - 2 * glow);
+	const channels = BONE.map((low, i) =>
+		Math.round(low + (SHINE[i] - low) * eased));
+	return `rgb(${channels.join(", ")})`;
+}
+
+function shimmer(width: number, phase: number, row: number): string {
+	const center = phase * (1 + 2 * BAND + STAGGER * 8) - BAND - row * STAGGER;
+	const stops = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((x) =>
+		`${mix(x * width / 100 - center)} ${x * 100}%`);
+	return `width: ${width}%; background-image: linear-gradient(90deg, ${stops.join(", ")})`;
+}
+
+export function *Skeleton(
+	this: Context<SkeletonProps>,
+	props: SkeletonProps,
+): Generator<Element> {
+	const started = Date.now();
+	const timer = setInterval(() => this.refresh(), SHIMMER_TICK);
+	this.cleanup(() => clearInterval(timer));
+	for (props of this) {
+		const elapsed = Date.now() - started;
+		const phase = (elapsed % SWEEP) / SWEEP;
+		const spinner = FRAMES[Math.floor(elapsed / TICK) % FRAMES.length];
+		const bones = (row: number) => (
+			<div class="bones">
+				{BONES.map((lines, p) => (
+					<div class="paragraph">
+						{lines.map((width, i) => (
+							<span
+								class="bone"
+								style={shimmer(width, phase, row + p * 4 + i)}
+							/>
+						))}
+					</div>
+				))}
 			</div>
-			<div class="scroller">
-				<div class="thread">
-					{props.emails.length > 1
-						? props.emails.map((email, i) => (
-							<div key={email.key} class={i === 0 ? "email active" : "email"}>
-								<div class="email-line">
-									<span class="mark">{email.open ? "▾" : "▸"}</span>
-									<span class="who">{email.from}</span>
-									<span class="when">
-										{email.date ? WHEN.format(email.date) : ""}
-									</span>
-									<span class="snippet">{email.open ? "" : email.snippet}</span>
+		);
+		yield (
+			<div class="pager skeleton">
+				<div class="headers">
+					<div class="top">
+						<span class="subject">{props.subject}</span>
+					</div>
+					<div class="people">
+						<span class="from">{props.from}</span>
+						{props.date && (
+							<span class="date">{formatDate(props.date)}</span>
+						)}
+					</div>
+					<div class="extras">
+						<span class="to">
+							<span class="label">to </span>
+							<span class="bone" style={shimmer(30, phase, 0)} />
+						</span>
+					</div>
+				</div>
+				<div class="scroller">
+					<div class="thread">
+						{props.emails.length > 1
+							? props.emails.map((email, i) => (
+								<div key={email.key} class={i === 0 ? "email active" : "email"}>
+									<div class="email-line">
+										<span class="mark">{email.open ? "▾" : "▸"}</span>
+										<span class="who">{email.from}</span>
+										<span class="when">
+											{email.date ? WHEN.format(email.date) : ""}
+										</span>
+										<span class="snippet">{email.open ? "" : email.snippet}</span>
+									</div>
+									{email.open && bones(i + 1)}
 								</div>
-								{email.open && bones}
-							</div>
-						))
-						: <div class="email active">{bones}</div>}
+							))
+							: <div class="email active">{bones(1)}</div>}
+					</div>
+				</div>
+				<div class="status">
+					<span class="notice">
+						<span class="spinner">{spinner}</span> Opening…
+					</span>
+					<span class="spacer" />
 				</div>
 			</div>
-			<div class="status">
-				<span class="notice">Opening…</span>
-				<span class="spacer" />
-			</div>
-		</div>
-	);
+		);
+	}
 }
 
 export interface PagerProps {

@@ -766,7 +766,11 @@ test("Enter shows the email's outline at once, and q leaves while it loads", asy
 		expect(document.querySelector(".skeleton .from").textContent)
 			.toBe("Mary Somerville");
 		expect(document.querySelector(".skeleton .status").textContent)
-			.toBe("Opening…");
+			.toMatch(/^\S Opening…$/);
+		const shine = () => [...document.querySelectorAll(".skeleton .bone")]
+			.map((bone) => bone.getAttribute("style")).join();
+		const before = shine();
+		await until(() => shine() !== before);
 		expect(document.querySelectorAll(".skeleton .bone").length)
 			.toBeGreaterThan(1);
 		await press("q");
