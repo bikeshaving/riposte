@@ -388,6 +388,9 @@ test("a draft reopens in the composer and saving it keeps one copy", async () =>
 	expect(document.querySelector(".row .draft").textContent).toBe("Draft ");
 	await press("\r");
 	await until(() => document.querySelector(".compose"));
+	const caret = session.term.window.getComputedStyle(document.activeElement);
+	expect(caret.getPropertyValue("caret-shape")).toBe("bar");
+	expect(caret.getPropertyValue("caret-color")).toBe("rgb(255, 215, 95)");
 	expect(document.querySelector(".field input").value).toBe(
 		"Re: Notes on the Analytical Engine",
 	);

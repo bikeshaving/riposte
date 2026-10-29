@@ -74,7 +74,7 @@ const MOVES = new Set([
 ]);
 
 export const APP_STYLE = `
-	html, body { height: 100%; }
+	html, body { height: 100%; caret-shape: bar; caret-color: #ffd75f; }
 	.app { display: flex; flex-direction: column; height: 100%; }
 	.titlebar { display: flex; background-color: #005f87; color: #ffffff; padding: 0 1ch; }
 	.titlebar .name { font-weight: bold; margin-right: 2ch; }
