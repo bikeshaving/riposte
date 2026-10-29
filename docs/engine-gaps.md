@@ -1,15 +1,13 @@
 # Engine gaps found while building Riposte
 
-Found against `@b9g/termdom` 0.1.9 (`f65892b5`). The five gaps the brief
-already lists (media features, presentational hints, floats, images and
-links, pixels) are left out.
-
-Every gap marked fixed below, on whichever branch, shipped in 0.1.10, which
-riposte now uses.
+A record of the TermDOM bugs riposte ran into, with small reproductions,
+the spec each one breaks and what it did to riposte. It started against
+`@b9g/termdom` 0.1.9. Every gap marked fixed below, on whichever branch, has
+since shipped in a TermDOM release.
 
 | Gap | Status |
 | --- | --- |
-| 1. Scrolling flex or grid item keeps its content height | Fixed on TermDOM's `maintenance-3` branch, not released |
+| 1. Scrolling flex or grid item keeps its content height | Fixed on TermDOM's `maintenance-3` branch |
 | 2. `renderANSI` stops at the body's height | Fixed on `maintenance-3` |
 | 3. Horizontal padding on inline boxes is ignored | Fixed on `maintenance-3` |
 | 4. A document printed to a pipe comes out twice | Fixed on `maintenance-3` |
