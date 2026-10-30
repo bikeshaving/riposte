@@ -24,11 +24,6 @@ import {type ParserWindow, prepare} from "./render.ts";
 export const COMPOSE_STYLE = `
 	.compose { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 	.fields { border-bottom: 1px solid #444444; }
-	.fields .summary { display: flex; padding: 0 1ch; color: #bcbcbc; cursor: pointer; white-space: pre; }
-	.fields .summary .label { color: #808080; margin-right: 1ch; }
-	.fields .summary .subject { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #ffffff; }
-	.fields.collapsed .list { height: 0; overflow: hidden; }
-	.fields:not(.collapsed) .summary { display: none; }
 	.field { display: flex; padding: 0 1ch; }
 	.field label { width: 9ch; color: #808080; }
 	.field .value { flex: 1; color: #bcbcbc; }
@@ -45,7 +40,6 @@ export const COMPOSE_STYLE = `
 	.chip .address { color: #9e9e9e; }
 	.chip.picked { background-color: #ffd75f; color: #000000; }
 	.chip.picked .address { color: #4e4e4e; }
-	.summary .address { color: #808080; }
 	.suggest .pick { display: flex; padding: 0 1ch 0 10ch; white-space: nowrap; }
 	.suggest .pick .name { width: 24ch; flex: none; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
 	.suggest .pick .address { color: #808080; overflow: hidden; text-overflow: ellipsis; }
@@ -208,37 +202,8 @@ export function *Compose(
 		draft.subject = (ev.target as HTMLInputElement).value;
 	};
 
-	let fieldsOpen = !draft.to;
-	const onfocusin = (ev: Event) => {
-		const inFields = !!(ev.target as HTMLElement).closest(".fields");
-		if (inFields !== fieldsOpen) {
-			this.refresh(() => fieldsOpen = inFields);
-		}
-	};
-
-	const openFields = () => {
-		this.after(() => {
-			const input = root && root.querySelector<HTMLElement>(".recipients");
-			input?.focus();
-		});
-		this.refresh(() => fieldsOpen = true);
-	};
-
 	const attachRoot = (el: HTMLElement) => {
 		root = el;
-		el.addEventListener("focusin", (ev) => onfocusin(ev));
-	};
-
-	const people = (list: string) => {
-		const entries = splitAddresses(list).filter((entry) => entry.trim());
-		return entries.length
-			? entries.map((entry, i) => (
-				<>
-					{i ? ", " : ""}
-					<Person entry={entry} />
-				</>
-			))
-			: null;
 	};
 
 	const {keys} = props;
@@ -267,23 +232,7 @@ export function *Compose(
 
 		yield (
 			<div class="compose" ref={attachRoot}>
-				<div class={fieldsOpen ? "fields" : "fields collapsed"}>
-					<div class="summary" onclick={openFields}>
-						{draft.from && (
-							<>
-								<span class="label">From</span>
-								<span>
-									<Person entry={draft.from} />
-								</span>
-								<span class="label">{"  · "}</span>
-							</>
-						)}
-						<span class="label">To</span>
-						<span>{people(draft.to) || "(no recipient)"}</span>
-						{draft.cc && <span>{" · Cc "}{people(draft.cc)}</span>}
-						<span class="label">{"  · "}</span>
-						<span class="subject">{draft.subject || "(no subject)"}</span>
-					</div>
+				<div class="fields">
 					<div class="list">
 						<div
 							class="field from"

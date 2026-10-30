@@ -173,9 +173,8 @@ Markdown as the plain text part and its rendering as the HTML part.
 - In a list, `Enter` starts the next item, `Enter` on an empty item ends the
   list, and `Tab`/`Shift+Tab` nest and unnest items
 
-The recipients and subject sit on one line until you move into them
-(`Shift+Tab`, or a click); `Tab` moves through From, To, Cc and Subject and
-back to the body. In To and Cc, riposte suggests people as you type: those
+From, To, Cc and Subject sit above the body. `Shift+Tab` moves up into
+them, and `Tab` moves through them and back to the body. In To and Cc, riposte suggests people as you type: those
 you've written to first, then those who've written to you, then your
 address book (over CardDAV, for Gmail and iCloud). `Ctrl+N`/`Ctrl+P` choose,
 `Tab` or `Enter` takes one, and `Esc` hides them. Each address becomes a

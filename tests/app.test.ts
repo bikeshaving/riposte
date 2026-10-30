@@ -260,14 +260,9 @@ test("a reply folds the quote, keeps it in the text, and shows the draft in the 
 	expect(document.querySelector(".titlebar .count").textContent).toBe(
 		"not saved yet",
 	);
-	expect(document.querySelector(".fields").className).toBe("fields collapsed");
-	expect(document.querySelector(".fields .summary").textContent).toContain(
-		"Ada Lovelace",
-	);
-	await press("\x1b[Z");
-	expect(document.querySelector(".fields").className).toBe("fields");
-	await press("\t");
-	expect(document.querySelector(".fields").className).toBe("fields collapsed");
+	expect(document.querySelector(".fields .summary")).toBe(null);
+	expect(document.querySelector('.recipients[data-name="to"]').textContent)
+		.toContain("Ada Lovelace");
 });
 
 test("Enter inside the opened quote keeps the quote folded together", async () => {
