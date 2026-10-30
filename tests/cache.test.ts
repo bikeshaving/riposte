@@ -232,3 +232,53 @@ test("a saved draft is in the cached list at once, as one copy", async () => {
 		await server.close();
 	}
 });
+
+test("old copies of a draft go even when the server's search misses them", async () => {
+	const server = await serve(1);
+	try {
+		await withCache(async (path) => {
+			const store = storeFor(server.port, path);
+			try {
+				const drafts = (await store.folders())
+					.find((folder) => folder.role === "drafts")!;
+				await store.list(drafts);
+				const client = await store.connect();
+				client.search = async () => [];
+				const draft = (body: string) =>
+					new TextEncoder().encode(
+						[
+							"From: you@example.com",
+							"To: ada@example.com",
+							"Subject: Plans",
+							"Message-ID: <lagging@example.com>",
+							"",
+							body,
+							"",
+						].join("\r\n"),
+					);
+				await store.save("drafts", draft("One"), "<lagging@example.com>");
+				await store.save("drafts", draft("Two"), "<lagging@example.com>");
+				const kept = await store.save(
+					"drafts",
+					draft("Three"),
+					"<lagging@example.com>",
+				);
+				expect((await store.list(drafts)).map((summary) => summary.id))
+					.toEqual([kept]);
+				const fresh = storeFor(server.port, `${path}.fresh`);
+				const [freshDrafts] = (await fresh.folders())
+					.filter((folder) => folder.role === "drafts");
+				expect((await fresh.list(freshDrafts)).length).toBe(1);
+				await store.discardDraft("<lagging@example.com>");
+				expect((await fresh.list(freshDrafts, {limit: 200})).length).toBe(1);
+				await fresh.sync(freshDrafts, 200);
+				expect((await fresh.list(freshDrafts)).length).toBe(0);
+				await fresh.close();
+			} finally {
+				await store.close();
+			}
+		});
+	} finally {
+		await server.close();
+	}
+});

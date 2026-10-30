@@ -325,10 +325,7 @@ test("Ctrl+Z undoes and Ctrl+Y redoes in the editor", async () => {
 
 test("Ctrl+S without SMTP refuses, and Esc keeps the draft", async () => {
 	await press("\x13");
-	await until(() => document.querySelector(".prompt.notice"));
-	expect(document.querySelector(".prompt.notice").textContent).toContain(
-		"No SMTP server",
-	);
+	await until(() => notice().includes("No SMTP server"));
 	expect(document.querySelector(".compose")).not.toBe(null);
 	await press("\x1b");
 	await until(() => rows().length === 10 && notice() === "Saved to Drafts.");
@@ -343,9 +340,12 @@ test("Ctrl+S without SMTP refuses, and Esc keeps the draft", async () => {
 test("Esc on an empty draft just closes it", async () => {
 	await press("c");
 	await until(() => document.querySelector(".compose"));
+	expect(rows().length).toBe(10);
+	expect(notice()).toBe("");
 	await press("\x1b");
-	await until(() => rows().length === 10);
-	expect(notice()).not.toBe("Saved to Drafts.");
+	await until(() => !document.querySelector(".compose"));
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	expect(notice()).toBe("");
 });
 
 test("Esc on an untouched reply just closes it", async () => {
@@ -936,7 +936,7 @@ test("a reply draft stays in its conversation, opens again, and d deletes it", a
 	);
 	await press("\x1b");
 	await until(entry);
-	entry().querySelector(".email-line").focus();
+	entry().focus();
 	await press("d");
 	await until(() => document.querySelector(".prompt.confirm"));
 	await press("y");
@@ -944,7 +944,7 @@ test("a reply draft stays in its conversation, opens again, and d deletes it", a
 	expect(notice()).toBe("Draft deleted. z undoes.");
 	await press("z");
 	await until(entry);
-	entry().querySelector(".email-line").focus();
+	entry().focus();
 	await press("d");
 	await until(() => document.querySelector(".prompt.confirm"));
 	await press("y");
@@ -984,7 +984,7 @@ test("q sends what is waiting before it quits", async () => {
 	await write("ada@example.com", "On the way out", "Bye.");
 	expect(notice()).toBe("Sending to ada@example.com in 60 seconds. z undoes.");
 	expect(delivered.length).toBe(0);
-	terminal.send("q");
+	terminal.send("\x11");
 	await session.closed;
 	expect(delivered.length).toBe(1);
 	expect(delivered[0]).toContain("Subject: On the way out");

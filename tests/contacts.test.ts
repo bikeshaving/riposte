@@ -232,6 +232,6 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 	]);
 	terminal.send("\x1b");
 	await until(() => !document.querySelector(".compose"));
-	terminal.send("q");
+	terminal.send("\x11");
 	await session.closed;
 });

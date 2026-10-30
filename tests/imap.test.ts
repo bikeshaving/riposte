@@ -298,7 +298,7 @@ test("the app reads the IMAP inbox and archives with e", async () => {
 		expect(rows()).toEqual(["Older"]);
 		expect(await count(server.port, "Archive")).toBe(1);
 	} finally {
-		terminal.send("q");
+		terminal.send("\x11");
 		await session.closed;
 		await server.close();
 	}
@@ -571,7 +571,7 @@ test("the app opens the cached folders and inbox without the server", async () =
 
 		expect(rows()).toEqual(["Newer", "Older"]);
 	} finally {
-		terminal.send("q");
+		terminal.send("\x11");
 		await session.closed;
 		await rm(dir, {recursive: true, force: true});
 	}
@@ -753,7 +753,7 @@ test(
 			await until(() => !document.querySelector(".compose"));
 			expect(await count(server.port, "Drafts")).toBe(2);
 		} finally {
-			terminal.send("q");
+			terminal.send("\x11");
 			await session.closed;
 			await rm(dir, {recursive: true, force: true});
 			await server.close();
@@ -822,7 +822,7 @@ test(
 			await type(terminal, session.term, "R");
 			await until(marker);
 		} finally {
-			terminal.send("q");
+			terminal.send("\x11");
 			await session.closed;
 			await rm(dir, {recursive: true, force: true});
 			await server.close();

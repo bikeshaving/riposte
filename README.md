@@ -85,7 +85,7 @@ replying to shows a red Draft by the sender.
 - `X` unsubscribes from a mailing list, after asking
 - `z` undoes
 - `R` or `Ctrl+R` checks for new mail now
-- `:` opens a command line, and `q` or `Ctrl+Q` quits
+- `:` opens a command line, and `Ctrl+Q` quits
 
 The folders, with unread counts, stay hidden until you press `h` or `g`.
 There, `j`/`k` pick a folder, `l`, `Enter`, `g` or `Esc` go back to the list,

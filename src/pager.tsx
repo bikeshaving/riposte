@@ -50,15 +50,20 @@ export const PAGER_STYLE = `
 	.email-line { display: flex; white-space: nowrap; padding: 0 1ch; color: #8a8a8a; }
 	.email.active .email-line { color: #e4e4e4; }
 	.email-line:focus, .email.active .email-line:focus { background-color: #d0d0d0; color: #000000; }
+	.email-line:focus-visible, .drawer-bar:focus-visible, .headers .check:focus-visible { outline: none; }
 	.email-line .mark { width: 2ch; flex: none; }
 	.email-line .who { width: 20ch; flex: none; margin-right: 2ch; overflow: hidden; text-overflow: ellipsis; }
 	.email-line .when { width: 18ch; flex: none; margin-right: 1ch; }
 	.email-line .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.thread.hidden { display: none; }
-	.draft-entry .who .draft { color: #ff5f5f; }
-	.draft-entry .email-line:focus .draft { color: #af0000; }
-	.draft-text { padding: 1em 1ch; white-space: pre-wrap; overflow-wrap: anywhere; color: #d0d0d0; cursor: pointer; }
-	.draft-text.empty { color: #6c6c6c; }
+	.drawer-bar { display: flex; flex: none; padding: 0 1ch; border-top: 1px solid #005f87; white-space: nowrap; color: #d0d0d0; cursor: pointer; outline: none; }
+	.drawer-bar .mark { width: 2ch; flex: none; color: #808080; }
+	.drawer-bar .draft { flex: none; margin-right: 2ch; color: #ff5f5f; }
+	.drawer-bar .draft-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.drawer-bar .when { flex: none; margin-left: 2ch; color: #8a8a8a; }
+	.drawer-bar:focus { background-color: #d0d0d0; color: #000000; }
+	.drawer-bar:focus .draft { color: #af0000; }
+	.drawer-bar:focus .mark, .drawer-bar:focus .when { color: #444444; }
 	.headers .label { color: #808080; }
 	.headers .top, .headers .people, .headers .extras { display: flex; height: 1em; white-space: nowrap; }
 	.headers .subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
@@ -87,7 +92,7 @@ export const PAGER_STYLE = `
 	.headers .attachment.selected { background-color: #d0d0d0; color: #000000; }
 	.headers .attachment.selected .type, .headers .attachment.selected .size { color: #444444; }
 	.scroller { flex: 1; overflow: auto; outline: none; }
-	.dock { height: 50%; flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid #005f87; }
+	.dock { flex: 1 1 0; min-height: 9lh; display: flex; flex-direction: column; border-top: 1px solid #005f87; }
 	.version { contain: layout paint; }
 	.version.hidden { display: none; }
 	.status {
@@ -324,6 +329,7 @@ export interface PagerProps {
 	clipboard?: Partial<ClipboardOptions>;
 	draft?: {text: string; when: Date | null} | null;
 	composer?: Element | null;
+	notice?: string;
 	onopendraft?(): unknown;
 	onquit(): unknown;
 	oncommand?(name: string): unknown;
@@ -1052,37 +1058,6 @@ export function *Pager(
 						</pre>
 					)}
 					<div class={raw ? "thread hidden" : "thread"}>
-						{!props.composer && props.draft && (
-							<div class="email draft-entry">
-								<div
-									class="email-line"
-									tabindex="0"
-									onclick={() => props.onopendraft?.()}
-									onkeydown={(ev: Event) => {
-										const key = keyName(ev as KeyboardEvent);
-										if (key === "<CR>" || key === "o") {
-											ev.preventDefault();
-											props.onopendraft?.();
-										}
-									}}
-								>
-									<span class="mark">▾</span>
-									<span class="who">
-										me <span class="draft">Draft</span>
-									</span>
-									<span class="when">
-										{props.draft.when ? WHEN.format(props.draft.when) : ""}
-									</span>
-									<span class="snippet" />
-								</div>
-								<div
-									class={props.draft.text ? "draft-text" : "draft-text empty"}
-									onclick={() => props.onopendraft?.()}
-								>
-									{props.draft.text || "Nothing written yet."}
-								</div>
-							</div>
-						)}
 						{threaded()
 							? props.emails!.map((email, i) => (
 								<div
@@ -1155,8 +1130,8 @@ export function *Pager(
 							{`Open ${pendingReport ? pendingReport.shown : pending.href} ? y/n`}
 						</span>
 					)}
-					{!finding && !pending && notice && (
-						<span class="notice">{notice}</span>
+					{!finding && !pending && (notice || props.notice) && (
+						<span class="notice">{notice || props.notice}</span>
 					)}
 					{attaching && !notice && (
 						<span>j k choose · o open · s save to Downloads · Esc back</span>
@@ -1215,6 +1190,29 @@ export function *Pager(
 					<span class="position">{position}</span>
 				</div>
 				{props.composer && <div class="dock">{props.composer}</div>}
+				{!props.composer && props.draft && (
+					<div
+						class="drawer-bar draft-entry"
+						tabindex="0"
+						onclick={() => props.onopendraft?.()}
+						onkeydown={(ev: Event) => {
+							const key = keyName(ev as KeyboardEvent);
+							if (key === "<CR>" || key === "o") {
+								ev.preventDefault();
+								props.onopendraft?.();
+							}
+						}}
+					>
+						<span class="mark">▴</span>
+						<span class="draft">Draft</span>
+						<span class="draft-text">
+							{props.draft.text.split("\n")[0] || "Nothing written yet."}
+						</span>
+						<span class="when">
+							{props.draft.when ? WHEN.format(props.draft.when) : ""}
+						</span>
+					</div>
+				)}
 			</div>
 		);
 	}

@@ -86,7 +86,7 @@ test("the list scrolls to keep the selection in view", async () => {
 		await press("\x15");
 		expect(selected()).toBe("Message 4");
 	} finally {
-		terminal.send("q");
+		terminal.send("\x11");
 		await session.closed;
 	}
 });
@@ -140,7 +140,7 @@ test("clicking a row selects it and a double click opens it", async () => {
 		);
 		await until(() => document.querySelector(".list"));
 	} finally {
-		terminal.send("q");
+		terminal.send("\x11");
 		await session.closed;
 	}
 });

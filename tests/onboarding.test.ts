@@ -94,7 +94,7 @@ test("setting up a Gmail account signs in, stores the secret and opens the inbox
 		expect(saved[0].imap.passwordCommand).toContain("ada@gmail.com");
 		expect(JSON.stringify(saved)).not.toContain("abcdefghijklmnop");
 	} finally {
-		terminal.send(document.querySelector(".onboarding") ? "\x1b" : "q");
+		terminal.send(document.querySelector(".onboarding") ? "\x1b" : "\x11");
 		await session.closed;
 	}
 });

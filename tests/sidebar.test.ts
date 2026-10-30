@@ -92,7 +92,7 @@ test("h moves to the folders, j picks one, and l goes back to the list", async (
 		await until(() => current() === "Travel");
 		expect(highlighted()).toBe(null);
 	} finally {
-		terminal.send("q");
+		terminal.send("\x11");
 		await session.closed;
 	}
 });
@@ -158,7 +158,7 @@ test("a slow folder that finishes late does not replace the folder you moved to"
 			"0 unread",
 		);
 	} finally {
-		terminal.send("q");
+		terminal.send("\x11");
 		await session.closed;
 	}
 });
@@ -197,7 +197,7 @@ test("g ! goes to Spam, and the folders show ! beside it", async () => {
 		await until(() => current() === "Spam");
 		expect(document.querySelector(".side")).toBe(null);
 	} finally {
-		terminal.send("q");
+		terminal.send("\x11");
 		await session.closed;
 	}
 });

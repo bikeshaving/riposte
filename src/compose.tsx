@@ -30,6 +30,7 @@ export const COMPOSE_STYLE = `
 	.field .value { flex: 1; color: #bcbcbc; }
 	.field.from { outline: none; }
 	.field.from:focus { background-color: #1c1c1c; }
+	.field.from:focus-visible { outline: none; }
 	.field .hint { color: #6c6c6c; }
 	.field input { flex: 1; border: none; background-color: transparent; color: inherit; }
 	.field input:focus { background-color: #1c1c1c; }
@@ -53,7 +54,8 @@ export const COMPOSE_STYLE = `
 	.quote-fold > summary { color: #8a8a8a; cursor: pointer; }
 	${MARKDOWN_LINES_STYLE}
 	.preview { min-height: 6lh; padding: 0 1ch; }
-	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
+	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; white-space: nowrap; overflow: hidden; }
+	.compose .status > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.compose .spacer { flex: 1; }
 `;
 
@@ -333,7 +335,7 @@ export function *Compose(
 				<div class="status">
 					<span>
 						Ctrl+S send · Esc {props.inline
-							? "done · Ctrl+W conversation"
+							? "done · Ctrl+W switch"
 							: "close and keep"}
 					</span>
 					<span class="spacer" />
@@ -713,16 +715,22 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 		if (
 			!area ||
 			area.localName !== "content-area" ||
-			(key !== "<CR>" && key !== "<Tab>")
+			(key !== "<CR>" && key !== "<C-j>" && key !== "<Tab>")
 		) {
 			return;
 		}
 
 		const {start, end} = area.getSelectionRange();
 		const value = props.state.value;
-		const change = key === "<CR>"
-			? continueBlock(value, start, end)
-			: indentItem(value, start, end, (ev as KeyboardEvent).shiftKey);
+		const change = key === "<Tab>"
+			? indentItem(value, start, end, (ev as KeyboardEvent).shiftKey)
+			: continueBlock(value, start, end) ??
+				(key === "<C-j>"
+					? {
+						value: value.slice(0, start) + "\n" + value.slice(end),
+						cursor: start + 1,
+					}
+					: null);
 		if (!change) {
 			return;
 		}

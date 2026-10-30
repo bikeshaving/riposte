@@ -682,6 +682,12 @@ export class IMAPStore implements Store {
 		messageId: string,
 		keep: number | null,
 	): Promise<void> {
+		const cache = await this.cache();
+		const cached = cache
+			? (await cache.copies(folder.path, messageId)).map(
+				(id) => decodeId(id)[1],
+			)
+			: [];
 		const client = await this.connect();
 		const lock = await client.getMailboxLock(folder.path);
 		let copies: number[];
@@ -689,9 +695,10 @@ export class IMAPStore implements Store {
 			const found =
 				await client.search({header: {"message-id": messageId}}, {uid: true}) ||
 				[];
+			const all = [...new Set([...found, ...cached])].sort((a, b) => a - b);
 			copies = keep === null
-				? found.slice(0, -1)
-				: found.filter((uid) => uid !== keep);
+				? all.slice(0, -1)
+				: all.filter((uid) => uid !== keep);
 			if (copies.length) {
 				await client.messageDelete(copies.join(","), {uid: true});
 			}
@@ -699,14 +706,13 @@ export class IMAPStore implements Store {
 			lock.release();
 		}
 
-		const cache = await this.cache();
-		if (cache) {
-			const kept = keep === null ? null : encodeId(folder.path, keep);
-			const cached = await cache.copies(folder.path, messageId);
-			await cache.remove([
-				...copies.map((uid) => encodeId(folder.path, uid)),
-				...cached.filter((id) => id !== kept),
-			]);
+		await cache?.remove(copies.map((uid) => encodeId(folder.path, uid)));
+	}
+
+	async discardDraft(messageId: string): Promise<void> {
+		const drafts = await this.folderFor("drafts");
+		if (drafts) {
+			await this.removeCopies(drafts, messageId, -1);
 		}
 	}
 

@@ -74,6 +74,12 @@ test(
 			await press("\x17");
 			expect(document.activeElement.className).toBe("text");
 			await press(" Iron rusts.");
+			await press("\n");
+			await press("Soon.");
+			const area =
+				document.querySelector(".pager .compose .editor content-area");
+			expect(area.value.startsWith("Brass, I think. Iron rusts.\nSoon.\n"))
+				.toBe(true);
 			expect(shown(lines()[1])).toBe("");
 			await click(
 				terminal,
@@ -84,8 +90,11 @@ test(
 			expect(document.querySelector(".pager .compose .text").textContent)
 				.toContain("Brass, I think.");
 			await press("\x1b");
-			await until(() => document.querySelector(".draft-entry"));
+			await until(() => document.querySelector(".drawer-bar"));
 			expect(document.querySelector(".pager .compose")).toBe(null);
+			expect(document.querySelector(".pager .scroller .draft-entry")).toBe(
+				null,
+			);
 			expect(document.querySelector(".draft-entry .draft-text").textContent)
 				.toBe("Brass, I think. Iron rusts.");
 			await until(() =>
@@ -106,7 +115,7 @@ test(
 			await until(() => !document.querySelector(".pager"));
 			expect(document.querySelector(".row")).not.toBe(null);
 		} finally {
-			terminal.send("q");
+			terminal.send("\x11");
 			await session.closed;
 		}
 	},

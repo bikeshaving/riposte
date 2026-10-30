@@ -56,7 +56,7 @@ test(
 		} finally {
 			await type(terminal, session.term, "\x1b");
 			await until(() => !document.querySelector(".compose"));
-			terminal.send("q");
+			terminal.send("\x11");
 			await session.closed;
 		}
 	},

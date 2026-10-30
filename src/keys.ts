@@ -182,7 +182,6 @@ export const FOLDER_BINDINGS: Bindings = {
 	c: "compose",
 	":": "command",
 	"?": "help",
-	q: "quit",
 };
 
 export const MAILBOX_BINDINGS: Bindings = {
@@ -226,5 +225,4 @@ export const MAILBOX_BINDINGS: Bindings = {
 	":": "command",
 	"?": "help",
 	"<Esc>": "clear",
-	q: "quit",
 };

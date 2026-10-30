@@ -103,7 +103,7 @@ test("Esc closes the composer at once and pressing it again saves only once", as
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(saves).toEqual(["drafts"]);
 	} finally {
-		terminal.send("q");
+		terminal.send("\x11");
 		await session.closed;
 	}
 });
@@ -119,10 +119,8 @@ test("a draft that fails to save comes back in the composer", async () => {
 		expect(document.querySelector(".recipients").parentElement.value).toBe(
 			"ada@example.com, \n",
 		);
-		await until(() => document.querySelector(".prompt.notice"));
-		expect(document.querySelector(".prompt.notice").textContent).toBe(
-			"The server said no.",
-		);
+		await until(() =>
+			document.querySelector(".notice").textContent === "The server said no.");
 	} finally {
 		await session.term.dispose();
 	}
@@ -192,7 +190,7 @@ test("a reply drafted to your own email marks its conversation, and Drafts marks
 	await until(() =>
 		document.querySelector(".titlebar .where").textContent === "Drafts");
 	await until(() => label() === "Draft ");
-	terminal.send("q");
+	terminal.send("\x11");
 	await session.closed;
 });
 

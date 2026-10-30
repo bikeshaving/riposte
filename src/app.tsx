@@ -94,7 +94,7 @@ export const APP_STYLE = `
 	.side .item.cursor { background-color: #303030; color: #ffffff; }
 	.side .heading { padding: 0 1ch; color: #6c6c6c; }
 	.view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-	.list { flex: 1; min-height: 0; overflow: auto; }
+	.list { flex: 1; min-height: 0; overflow: auto; outline: none; }
 	.row { display: flex; padding: 0 1ch; white-space: nowrap; }
 	.row.unread { font-weight: bold; }
 	.row.selected { background-color: #d0d0d0; color: #000000; }
@@ -147,7 +147,7 @@ export const APP_STYLE = `
 	${ACTIVITY_STYLE}
 `;
 
-type View = "list" | "opening" | "message" | "compose";
+type View = "list" | "opening" | "message";
 
 interface Prompt {
 	kind: ":" | "/" | "move" | "go";
@@ -177,7 +177,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"R Ctrl+R  check for new mail",
 		"X  unsubscribe from a mailing list (asks first)",
 		"/  search: filters as you type, then adds matches from the server   Esc  clear",
-		":  command   q Ctrl+Q  quit   Ctrl+C  copy the selected text   ?  close this",
+		":  command   Ctrl+Q  quit   Ctrl+C  copy the selected text   ?  close this",
 	],
 	message: [
 		"j k  scroll   J K  next, previous email in the conversation",
@@ -202,7 +202,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Ctrl+S  send (Ctrl+Enter too, where the terminal reports it)",
 		"  It goes after 10 seconds; z takes it back",
 		"Esc  done, keeping the draft   Ctrl+P  switch to the preview and back",
-		"Ctrl+W  move between a reply and its conversation",
+		"Ctrl+W  move between the draft and the list or conversation above it",
 		"Ctrl+O  show or fold the quoted reply   Shift+Tab  to the recipients",
 		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
 		"In To and Cc: Ctrl+N Ctrl+P  choose a suggestion   Tab Enter  take it   Esc  hide",
@@ -977,17 +977,15 @@ export function *App(
 		}
 	};
 
-	const compose = (next: Draft, inline = false) => {
+	const compose = (next: Draft) => {
 		gatherContacts();
 		refresh(() => {
 			draft = next;
 			pristine = fingerprint(next);
 			notice = "";
-			if (inline && opened) {
-				view = "message";
-			} else {
+			if (!(view === "message" && opened)) {
 				returnTo = "list";
-				view = "compose";
+				view = "list";
 			}
 		});
 	};
@@ -1155,7 +1153,7 @@ export function *App(
 			: [lastSaved, ...localDrafts].find((each) =>
 				each && messageKey(each.inReplyTo) === answering);
 		if (local) {
-			compose(local, true);
+			compose(local);
 			return;
 		}
 
@@ -1164,7 +1162,7 @@ export function *App(
 			: await draftReplyingTo(original.message.messageId);
 		if (existing) {
 			const message = await readMessage(await source(existing.id));
-			compose(draftFrom(message, existing.id), true);
+			compose(draftFrom(message, existing.id));
 			return;
 		}
 
@@ -1185,7 +1183,7 @@ export function *App(
 			next.from = from;
 		}
 
-		compose(next, true);
+		compose(next);
 	};
 
 	const back = () => {
@@ -1207,10 +1205,11 @@ export function *App(
 		if (view === "message" && opened && returnTo === "message") {
 			refresh(() => draft = null);
 			window.requestAnimationFrame(() =>
-				document.querySelector<HTMLElement>(".draft-entry .email-line")
-					?.focus());
-		} else {
+				document.querySelector<HTMLElement>(".drawer-bar")?.focus());
+		} else if (view === "message") {
 			back();
+		} else {
+			refresh(() => draft = null);
 		}
 	};
 
@@ -1256,7 +1255,7 @@ export function *App(
 		const found = threadDraft();
 		if (found && found.draft && opened) {
 			returnTo = "message";
-			compose(found.draft, true);
+			compose(found.draft);
 		}
 	};
 
@@ -1290,13 +1289,14 @@ export function *App(
 				messageId: found.draft?.messageId,
 				inReplyTo: found.draft?.inReplyTo,
 			};
-		undos.push({
-			kind: "move",
-			action: "delete",
-			moved: store.move(id, "trash"),
-			from: where,
-			summary,
-		});
+		const moved = store.move(id, "trash");
+		undos.push({kind: "move", action: "delete", moved, from: where, summary});
+		const messageId = found.draft?.messageId || summary.messageId;
+		if (messageId) {
+			void moved
+				.then(() => store.discardDraft?.(messageId))
+				.catch(() => undefined);
+		}
 		loadedDrafts.delete(id);
 		refresh(() => drafts = drafts.filter((each) => each.id !== id));
 		say("Draft deleted. z undoes.");
@@ -1643,7 +1643,7 @@ export function *App(
 			}
 
 			if (!draft) {
-				compose(sent, view === "message" && !!sent.inReplyTo);
+				compose(sent);
 				pristine = "";
 				say(`Not sent: ${reason}`);
 				return;
@@ -1687,6 +1687,8 @@ export function *App(
 				await store.discard(sent.saved).catch(() => undefined);
 				summaries = summaries.filter((summary) => summary.id !== sent.saved);
 			}
+
+			await store.discardDraft?.(outgoing.messageId).catch(() => undefined);
 
 			await refreshFolders("sent");
 			await loadDrafts();
@@ -1751,7 +1753,7 @@ export function *App(
 			return;
 		}
 
-		compose(entry.draft, view === "message" && !!entry.draft.inReplyTo);
+		compose(entry.draft);
 		pristine = "";
 		say("Not sent.");
 	};
@@ -1883,7 +1885,7 @@ export function *App(
 		});
 		return run.catch((error: unknown) => {
 			if (close && !draft) {
-				compose(saved, view === "message" && !!saved.inReplyTo);
+				compose(saved);
 			}
 
 			fail(error);
@@ -2179,7 +2181,7 @@ export function *App(
 	let lastInDock = null as HTMLElement | null;
 	const switchPane = () => {
 		const focused = document.activeElement as HTMLElement | null;
-		const dock = document.querySelector<HTMLElement>(".pager .dock");
+		const dock = document.querySelector<HTMLElement>(".dock");
 		if (!dock) {
 			return;
 		}
@@ -2190,7 +2192,8 @@ export function *App(
 				document.querySelector<
 					HTMLElement
 				>(".pager .email.active .email-line") ??
-				document.querySelector<HTMLElement>(".pager .scroller");
+				document.querySelector<HTMLElement>(".pager .scroller") ??
+				document.querySelector<HTMLElement>(".view > .list");
 			target?.focus();
 		} else {
 			const target = lastInDock && dock.contains(lastInDock)
@@ -2206,9 +2209,14 @@ export function *App(
 		}
 
 		const key = keyName(ev as KeyboardEvent);
-		if (key === "<C-w>" && draft && view === "message") {
+		if (key === "<C-w>" && (draft || view === "message")) {
 			ev.preventDefault();
-			switchPane();
+			if (draft) {
+				switchPane();
+			} else {
+				openDraft();
+			}
+
 			return;
 		}
 
@@ -2254,7 +2262,8 @@ export function *App(
 			return;
 		}
 
-		if (isTyping(ev)) {
+		const target = ev.target as HTMLElement | null;
+		if (isTyping(ev) || (target && target.closest(".dock"))) {
 			return;
 		}
 
@@ -2521,9 +2530,7 @@ export function *App(
 					<span class="name">riposte</span>
 					<span class="account">{addressOf(config.from)}</span>
 					<span class="where" onclick={ontitleclick}>
-						{view === "compose" && draft
-							? `Draft · ${draft.subject || "(no subject)"}`
-							: folders[folder] ? folders[folder].name : ""}
+						{folders[folder] ? folders[folder].name : ""}
 					</span>
 					{filter.trim() && view === "list" && (
 						<span class="search">{`“${filter.trim()}”`}</span>
@@ -2588,6 +2595,7 @@ export function *App(
 							<>
 								<div
 									class="list"
+									tabindex="-1"
 									onmousedown={onlistmousedown}
 									onclick={onlistclick}
 									ondblclick={onlistdblclick}
@@ -2636,6 +2644,22 @@ export function *App(
 										{list.length ? `${selected + 1}/${list.length}` : ""}
 									</span>
 								</div>
+								{draft && (
+									<div class="dock">
+										<Compose
+											key={draft}
+											draft={draft}
+											from={config.from}
+											identities={identities}
+											window={window}
+											keys={document}
+											contacts={contacts}
+											inline
+											onsend={() => send().catch(fail)}
+											onclose={closeEditor}
+										/>
+									</div>
+								)}
 							</>
 						)}
 						{view === "opening" && opening && (() => {
@@ -2674,6 +2698,7 @@ export function *App(
 								}))}
 								reveal={opened.reveal}
 								draft={draft ? null : draftView()}
+								notice={notice}
 								composer={draft && (
 									<Compose
 										key={draft}
@@ -2706,21 +2731,9 @@ export function *App(
 									compose({...emptyDraft(), ...fields})}
 							/>
 						)}
-						{view === "compose" && draft && (
-							<Compose
-								draft={draft}
-								from={config.from}
-								identities={identities}
-								window={window}
-								keys={document}
-								contacts={contacts}
-								onsend={() => send().catch(fail)}
-								onclose={closeEditor}
-							/>
-						)}
 					</div>
 				</div>
-				{view !== "list" &&
+				{view === "opening" &&
 					notice &&
 					(<div class="prompt notice">{notice}</div>)}
 				{confirming && (

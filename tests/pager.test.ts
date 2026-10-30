@@ -257,7 +257,7 @@ test("t on plain text mail says there is no other version", async () => {
 
 test("q closes the pager", async () => {
 	await withPager("<p>hi</p>", async ({session, terminal}) => {
-		terminal.send("q");
+		terminal.send("\x11");
 		await session.closed;
 		expect(session.term.document.querySelector(".pager")).toBe(null);
 	});

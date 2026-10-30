@@ -82,7 +82,7 @@ test(
 			await until(() => atTop(0));
 		} finally {
 			terminal.send("q");
-			terminal.send("q");
+			terminal.send("\x11");
 			await session.closed;
 		}
 	},
