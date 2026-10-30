@@ -4,6 +4,7 @@ import {mountMessage} from "./render.ts";
 
 export const MESSAGE_VIEW_STYLE = `
 	mail-view { display: block; }
+	:focus-visible { outline: none; }
 `;
 
 export interface MessageViewProps {
