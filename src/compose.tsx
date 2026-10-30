@@ -77,6 +77,7 @@ export interface ComposeProps {
 	inline?: boolean;
 	onsend(): unknown;
 	onclose(): unknown;
+	ondiscard?(): unknown;
 }
 
 export function *Compose(
@@ -184,6 +185,10 @@ export function *Compose(
 			case "<C-o>":
 				ev.preventDefault();
 				toggleQuote();
+				break;
+			case "<C-d>":
+				ev.preventDefault();
+				props.ondiscard?.();
 				break;
 			case "<Tab>":
 				ev.preventDefault();
@@ -335,7 +340,7 @@ export function *Compose(
 				<div class="status">
 					<span>
 						Ctrl+S send · Esc {props.inline
-							? "done · Ctrl+W switch"
+							? "done · Ctrl+D discard · Ctrl+W switch"
 							: "close and keep"}
 					</span>
 					<span class="spacer" />

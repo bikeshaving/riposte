@@ -56,6 +56,7 @@ import {
 type Undo =
 	{kind: "group"; entries: Undo[]} |
 	{kind: "send"; id: string} |
+	{kind: "discard"; draft: Draft} |
 	{kind: "seen"; summary: Summary; seen: boolean} |
 	{
 		kind: "move";
@@ -205,6 +206,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"  It goes after 10 seconds; z takes it back",
 		"Esc  done, keeping the draft   Ctrl+P  switch to the preview and back",
 		"Ctrl+W  move between the draft and the list or conversation above it",
+		"Ctrl+D  discard the draft (asks first; z brings it back)",
 		"Ctrl+O  show or fold the quoted reply   Shift+Tab  to the recipients",
 		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
 		"In To and Cc: Ctrl+N Ctrl+P  choose a suggestion   Tab Enter  take it   Esc  hide",
@@ -1232,40 +1234,77 @@ export function *App(
 		}
 	};
 
-	const deleteDraft = async () => {
-		const entry = conversationDraft();
+	const removeDraft = async (
+		key: string,
+		removed: Draft | null,
+		summary: Summary | null,
+		verb: "deleted" | "discarded",
+	) => {
 		const where = folders.find((each) => each.role === "drafts");
-		if (!entry || !where) {
-			return;
-		}
-
-		book.forget(entry.key);
+		book.forget(key);
 		refresh(touchDrafts);
 		await saving;
-		const id = entry.draft && entry.draft.saved
-			? entry.draft.saved
-			: entry.summary ? entry.summary.id : "";
-		if (!id) {
-			say("Draft deleted.");
+		const id = removed && removed.saved
+			? removed.saved
+			: summary ? summary.id : "";
+		if (!id || !where) {
+			if (removed) {
+				undos.push({kind: "discard", draft: removed});
+			}
+
+			say(`Draft ${verb}.${removed ? " z undoes." : ""}`);
 			return;
 		}
 
-		const summary =
-			entry.summary ??
-			{
-				id,
-				from: "me",
-				subject: entry.draft ? entry.draft.subject : "",
-				date: null,
-				seen: true,
-				messageId: entry.key,
-			};
 		const moved = store.move(id, "trash");
-		undos.push({kind: "move", action: "delete", moved, from: where, summary});
+		undos.push({
+			kind: "move",
+			action: "delete",
+			moved,
+			from: where,
+			summary:
+				summary ??
+				{
+					id,
+					from: "me",
+					subject: removed ? removed.subject : "",
+					date: null,
+					seen: true,
+					messageId: key,
+				},
+		});
 		void moved
-			.then(() => store.discardDraft?.(`<${entry.key}>`))
+			.then(() => store.discardDraft?.(`<${key}>`))
 			.catch(() => undefined);
-		say("Draft deleted. z undoes.");
+		say(`Draft ${verb}. z undoes.`);
+	};
+
+	const deleteDraft = async () => {
+		const entry = conversationDraft();
+		if (entry) {
+			await removeDraft(entry.key, entry.draft, entry.summary, "deleted");
+		}
+	};
+
+	const discardDraft = async () => {
+		const closing = draft;
+		if (!closing) {
+			return;
+		}
+
+		const key = messageKey(closing.messageId);
+		const entry = book.find(closing.messageId);
+		closeCompose(false);
+		await removeDraft(key, closing, entry ? entry.summary : null, "discarded");
+	};
+
+	const askDiscard = () => {
+		refresh(
+			() => confirming = {
+				text: "Discard this draft? y/n",
+				yes: () => discardDraft().catch(fail),
+			},
+		);
 	};
 
 	const draftView = () => {
@@ -1735,7 +1774,7 @@ export function *App(
 	};
 
 	const undoOne = async (
-		entry: Exclude<Undo, {kind: "group"} | {kind: "send"}>,
+		entry: Exclude<Undo, {kind: "group"} | {kind: "send"} | {kind: "discard"}>,
 	): Promise<{text: string; restored?: Summary | null}> => {
 		if (entry.kind === "seen") {
 			entry.summary.seen = entry.seen;
@@ -1779,12 +1818,23 @@ export function *App(
 			return;
 		}
 
+		if (last.kind === "discard") {
+			compose(last.draft);
+			pristine = "";
+			say("Draft back.");
+			return;
+		}
+
 		const entries = last.kind === "group" ? last.entries : [last];
 		let text = "";
 		const restored: Summary[] = [];
 		let stale = false;
 		for (const entry of entries) {
-			if (entry.kind === "group" || entry.kind === "send") {
+			if (
+				entry.kind === "group" ||
+				entry.kind === "send" ||
+				entry.kind === "discard"
+			) {
 				continue;
 			}
 
@@ -2629,6 +2679,7 @@ export function *App(
 											inline
 											onsend={() => send().catch(fail)}
 											onclose={closeEditor}
+											ondiscard={askDiscard}
 										/>
 									</div>
 								)}
@@ -2683,6 +2734,7 @@ export function *App(
 										inline
 										onsend={() => send().catch(fail)}
 										onclose={closeEditor}
+										ondiscard={askDiscard}
 									/>
 								)}
 								onopendraft={openDraft}

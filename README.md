@@ -175,6 +175,7 @@ your email in its place. A new email (`c`) gets the whole screen.
   Quitting sends anything still waiting, and an email left waiting by a
   crash is sent the next time riposte starts.
 - `Esc` closes and keeps the draft
+- `Ctrl+D` discards the draft, after a y/n check; `z` brings it back
 - `Ctrl+P` switches between the editor and a preview
 - `Ctrl+Z`/`Ctrl+Y` undo and redo
 - `Ctrl+O` shows or folds the quoted original in a reply. It's sent in full

@@ -121,3 +121,57 @@ test(
 	},
 	30_000,
 );
+
+test(
+	"Ctrl+D discards a draft after asking, and z brings it back",
+	async () => {
+		const root = await mkdtemp(join(tmpdir(), "riposte-discard-"));
+		const store = new LocalStore(root);
+		await store.saveTo(".", mail(1, "The first card."), {seen: true});
+		const config: Config = {
+			from: "you@example.com",
+			smtp: null,
+			imap: null,
+			statePath: join(root, "riposte.db"),
+		};
+		const terminal = new FakeTerminal({cols: 80, rows: 30});
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const document = session.term.document as any;
+		const press = (keys: string) => type(terminal, session.term, keys);
+		const until = async (check: () => unknown) => {
+			for (let i = 0; i < 200 && !check(); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(!!check()).toBe(true);
+		};
+		const body = () =>
+			document.querySelector(".compose .editor content-area").value;
+		try {
+			await until(() => document.querySelector(".row"));
+			await press("\r");
+			await until(() => document.querySelector(".pager"));
+			await press("r");
+			await until(() => document.querySelector(".compose"));
+			await press("Never mind");
+			await press("\x04");
+			await until(() => document.querySelector(".prompt.confirm"));
+			await press("y");
+			await until(() => !document.querySelector(".compose"));
+			expect(document.querySelector(".drawer-bar")).toBe(null);
+			expect(body).toThrow();
+			await press("z");
+			await until(() => document.querySelector(".compose"));
+			expect(body().startsWith("Never mind")).toBe(true);
+			await press("\x1b");
+			await until(() => document.querySelector(".drawer-bar"));
+		} finally {
+			terminal.send("\x11");
+			await session.closed;
+		}
+	},
+	30_000,
+);
