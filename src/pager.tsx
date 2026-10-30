@@ -45,8 +45,7 @@ export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; }
 	.headers { padding: 0 1ch; border-bottom: 1px solid #005f87; }
-	.email { border-top: 1px solid #444444; }
-	.email:first-child { border-top: none; }
+	.email.open + .email { margin-top: 1em; }
 	.email-line { display: flex; white-space: nowrap; padding: 0 1ch; color: #8a8a8a; }
 	.email.active .email-line { color: #e4e4e4; }
 	.email-line:focus, .email.active .email-line:focus { background-color: #d0d0d0; color: #000000; }
@@ -1062,7 +1061,8 @@ export function *Pager(
 							? props.emails!.map((email, i) => (
 								<div
 									key={email.key}
-									class={email.active ? "email active" : "email"}
+									class={["email", email.active && "active", email.open && "open"]
+										.filter(Boolean).join(" ")}
 								>
 									<div
 										class="email-line"
