@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {expect, test} from "@b9g/libuild/test";
 import MailComposer from "nodemailer/lib/mail-composer";
 
+import {newestCopies} from "../src/app.tsx";
 import type {Config} from "../src/config.ts";
 import {LocalStore} from "../src/mailbox.ts";
 import {openApp} from "../src/start.tsx";
@@ -193,4 +194,21 @@ test("a reply drafted to your own email marks its conversation, and Drafts marks
 	await until(() => label() === "Draft ");
 	terminal.send("q");
 	await session.closed;
+});
+
+test("Drafts shows only the newest copy of a draft while an old one waits to be removed", () => {
+	const copy = (id: string, messageId: string, hour: number) => ({
+		id,
+		from: "me",
+		subject: "Plans",
+		date: new Date(2026, 9, 1, hour),
+		seen: true,
+		messageId,
+		inReplyTo: "",
+	});
+	const older = copy("1", "<plans@example.com>", 9);
+	const newer = copy("2", "<plans@example.com>", 10);
+	const other = copy("3", "<other@example.com>", 8);
+	expect(newestCopies([older, newer, other])).toEqual([newer, other]);
+	expect(newestCopies([newer, older])).toEqual([newer]);
 });

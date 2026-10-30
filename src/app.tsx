@@ -264,6 +264,20 @@ function originalMarkdown(window: ParserWindow, message: Message): string {
 	return htmlToMarkdown(document.body) || message.text;
 }
 
+export function newestCopies(summaries: Summary[]): Summary[] {
+	const newest = new Map<string, Summary>();
+	for (const summary of summaries) {
+		const key = messageKey(summary.messageId) || summary.id;
+		const seen = newest.get(key);
+		if (!seen || (summary.date?.getTime() ?? 0) > (seen.date?.getTime() ?? 0)) {
+			newest.set(key, summary);
+		}
+	}
+
+	const kept = new Set(newest.values());
+	return summaries.filter((summary) => kept.has(summary));
+}
+
 export function markDrafts(summaries: Summary[], drafts: Summary[]): void {
 	const replied = new Set(drafts.map((draft) => messageKey(draft.inReplyTo)));
 	for (const summary of summaries) {
@@ -338,7 +352,8 @@ export function *App(
 
 			threads.clear();
 			const grouped = here()?.role === "drafts"
-				? summaries.map((summary) => threadsOf([summary], [])[0])
+				? newestCopies(summaries).map((summary) =>
+					threadsOf([summary], [])[0])
 				: threadsOf(summaries, related);
 			for (const thread of grouped) {
 				threads.set(thread.here[0], thread);
