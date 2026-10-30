@@ -111,16 +111,14 @@ test(
 
 			expect(!!check()).toBe(true);
 		};
-		const active = () =>
-			[...document.querySelectorAll(".pager .email")]
-				.findIndex((email: any) => email.classList.contains("active"));
+		const active = () => [...document.querySelectorAll(".pager .email")]
+			.findIndex((email: any) => email.classList.contains("active"));
 		const date = () => document.querySelector(".headers .date").textContent;
 		try {
 			await until(() => document.querySelector(".row"));
 			terminal.send("\r");
 			await until(() =>
-				document.querySelectorAll(".pager .email.open mail-view").length ===
-					3);
+				document.querySelectorAll(".pager .email.open mail-view").length === 3);
 			expect(date()).toContain("Jan 3");
 			terminal.send("J");
 			await until(() => active() === 1);
