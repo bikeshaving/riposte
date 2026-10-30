@@ -291,6 +291,20 @@ export function *Skeleton(
 	}
 }
 
+export function revealIn(scroller: HTMLElement, element: HTMLElement): void {
+	if (!element.isConnected) {
+		return;
+	}
+
+	const box = scroller.getBoundingClientRect();
+	const rect = element.getBoundingClientRect();
+	if (rect.top < box.top || rect.height >= box.height) {
+		scroller.scrollBy(0, rect.top - box.top);
+	} else if (rect.bottom > box.bottom) {
+		scroller.scrollBy(0, rect.bottom - box.bottom);
+	}
+}
+
 export interface PagerProps {
 	emails?: ThreadEmailView[];
 	reveal?: number;
@@ -790,6 +804,14 @@ export function *Pager(
 			props.onactivate?.(index);
 		}
 	});
+	let revealing = null as HTMLElement | null;
+	let revealedAt = 0;
+	const reveal = (email: HTMLElement) => {
+		if (scroller) {
+			revealIn(scroller, email);
+		}
+	};
+
 	const onfocuschange = () => {
 		if (this.isUnmounted) {
 			return;
@@ -797,9 +819,19 @@ export function *Pager(
 
 		const focused = scroller && scroller.ownerDocument.activeElement;
 		const email = focused && focused.closest(".email");
-		if (email && threaded() && !email.classList.contains("active")) {
-			const index = [...scroller!.querySelectorAll(".email")].indexOf(email);
+		const drafted = !!email && email.classList.contains("draft-entry");
+		if (
+			email && !drafted && threaded() && !email.classList.contains("active")
+		) {
+			const index = [...scroller!.querySelectorAll(".email:not(.draft-entry)")]
+				.indexOf(email);
 			props.onactivate?.(index);
+		}
+
+		if (email && focused.classList.contains("email-line")) {
+			revealing = email as HTMLElement;
+			revealedAt = Date.now();
+			reveal(revealing);
 		}
 
 		const host = focused && focused.localName === "mail-view" ? focused : null;
@@ -859,6 +891,11 @@ export function *Pager(
 			this.refresh(() => makePlain());
 		}
 
+		if (revealing && Date.now() - revealedAt < 1000) {
+			const email = revealing;
+			void Promise.resolve().then(() => reveal(email));
+		}
+
 		void Promise.resolve().then(() => this.refresh(updatePosition));
 	};
 
@@ -903,11 +940,9 @@ export function *Pager(
 	const revealActive = () => {
 		const email = activeEmail();
 		if (scroller && email && threaded()) {
-			scroller.scrollBy(
-				0,
-				email.getBoundingClientRect().top -
-					scroller.getBoundingClientRect().top,
-			);
+			revealing = email;
+			revealedAt = Date.now();
+			reveal(email);
 		} else {
 			scroller?.scrollTo(0, 0);
 		}

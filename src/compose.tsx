@@ -19,7 +19,7 @@ import {
 	messageHTML,
 	splitAddresses,
 } from "./outgoing.ts";
-import {type ThreadEmailView, WHEN} from "./pager.tsx";
+import {revealIn, type ThreadEmailView, WHEN} from "./pager.tsx";
 import {type ParserWindow, prepare} from "./render.ts";
 
 export const COMPOSE_STYLE = `
@@ -227,6 +227,24 @@ export function *Compose(
 	const onfromfocus = () => this.refresh(() => picking = true);
 	const onfromblur = () => this.refresh(() => picking = false);
 
+	let revealing = -1;
+	let revealedAt = 0;
+	const revealEmail = () => {
+		const panes = root && root.querySelector<HTMLElement>(".panes");
+		const email =
+			panes && panes.querySelectorAll<HTMLElement>(".thread .email")[revealing];
+		if (panes && email && Date.now() - revealedAt < 1000) {
+			revealIn(panes, email);
+		}
+	};
+
+	const toggleEmail = (index: number) => {
+		revealing = index;
+		revealedAt = Date.now();
+		this.after(revealEmail);
+		props.ontoggleemail?.(index);
+	};
+
 	const staySafe = (ev: Event) => {
 		const target = ev.target as HTMLElement | null;
 		if (target && target.closest(".thread a")) {
@@ -336,10 +354,7 @@ export function *Compose(
 									key={email.key}
 									class={email.active ? "email active" : "email"}
 								>
-									<div
-										class="email-line"
-										onclick={() => props.ontoggleemail?.(i)}
-									>
+									<div class="email-line" onclick={() => toggleEmail(i)}>
 										<span class="mark">{email.open ? "▾" : "▸"}</span>
 										<span class="who">{email.from}</span>
 										<span class="when">
@@ -354,6 +369,7 @@ export function *Compose(
 											mail={email.plain && email.plainMail
 												? email.plainMail
 												: email.mail}
+											onmount={() => i === revealing && revealEmail()}
 										/>
 									)}
 								</div>
