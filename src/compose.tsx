@@ -237,7 +237,8 @@ export function *Compose(
 					focusBody();
 					const area = root.querySelector(".editor content-area") as
 						HTMLElement & {setSelectionRange(start: number, end: number): void};
-					area.setSelectionRange(0, 0);
+					const at = writtenEnd(state.value);
+					area.setSelectionRange(at, at);
 				} else {
 					root.querySelector<HTMLElement>(".recipients")?.focus();
 				}
@@ -849,6 +850,11 @@ function foldQuote(
 		</details>,
 		...elements.slice(stop + 1),
 	];
+}
+
+function writtenEnd(value: string): number {
+	const quote = /^On .+ wrote:$/m.exec(value);
+	return (quote ? value.slice(0, quote.index) : value).trimEnd().length;
 }
 
 function withNewline(value: string): string {

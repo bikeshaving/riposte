@@ -676,3 +676,88 @@ test("References are read from headers, even folded across lines", () => {
 	expect(referencesOf(Buffer.from("\r\n"))).toEqual([]);
 	expect(referencesOf(undefined)).toEqual([]);
 });
+
+test(
+	"drafts save, list once, reopen and save again over IMAP with a cache",
+	async () => {
+		const server = await serve();
+		const dir = await mkdtemp(join(tmpdir(), "riposte-drafts-"));
+		const store = new IMAPStore(
+			{
+				host: "127.0.0.1",
+				port: server.port,
+				secure: false,
+				user: "testuser",
+				passwordCommand: "printf testpass",
+			},
+			{cache: join(dir, "cache.db")},
+		);
+		const terminal = new FakeTerminal({cols: 80, rows: 20});
+		const config: Config = {from: "you@example.com", smtp: null, imap: null};
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const document = session.term.document as any;
+		const press = (keys: string) => type(terminal, session.term, keys);
+		const rows = () =>
+			[...document.querySelectorAll(".row .subject")].map(
+				(el: any) => el.textContent,
+			);
+		const notice = () => document.querySelector(".notice")?.textContent ?? "";
+		const until = async (check: () => unknown) => {
+			for (let i = 0; i < 200 && !check(); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(!!check()).toBe(true);
+		};
+		try {
+			await until(() => rows().length === 2);
+			await press("c");
+			await until(() => document.querySelector(".compose"));
+			await press("ada@example.com\t\tPlans\tFirst thoughts");
+			await press("\x1b");
+			await until(() => notice() === "Saved to Drafts.");
+			expect(await count(server.port, "Drafts")).toBe(1);
+			await press("gd");
+			await until(() => rows().length === 1);
+			expect(rows()).toEqual(["Draft Plans"]);
+			await press("\r");
+			await until(() => document.querySelector(".compose"));
+			expect(document.querySelector(".text").textContent)
+				.toContain("First thoughts");
+			await press(" and more");
+			await press("\x1b");
+			await until(() => notice() === "Saved to Drafts.");
+			expect(await count(server.port, "Drafts")).toBe(1);
+			await until(() => rows().length === 1);
+			await press("\r");
+			await until(() => document.querySelector(".compose"));
+			expect(document.querySelector(".text").textContent)
+				.toContain("First thoughts and more");
+			await press("\x1b");
+			await until(() => !document.querySelector(".compose"));
+			expect(rows()).toEqual(["Draft Plans"]);
+			await press("gi");
+			await until(() => rows().length === 2);
+			await press("r");
+			await until(() => document.querySelector(".compose"));
+			await press("Yes");
+			await press("\x1b");
+			await until(() => notice() === "Saved to Drafts.");
+			await press("r");
+			await until(() => document.querySelector(".compose"));
+			expect(document.querySelector(".text").textContent).toContain("Yes");
+			await press("\x1b");
+			await until(() => !document.querySelector(".compose"));
+			expect(await count(server.port, "Drafts")).toBe(2);
+		} finally {
+			terminal.send("q");
+			await session.closed;
+			await rm(dir, {recursive: true, force: true});
+			await server.close();
+		}
+	},
+	60_000,
+);
