@@ -1078,9 +1078,26 @@ export function *App(
 		});
 	};
 
+	let focusOpened = {index: -1, at: 0};
+	const activateOnFocus = (index: number) => {
+		const email = opened?.emails[index];
+		if (email && !email.open) {
+			focusOpened = {index, at: Date.now()};
+		}
+
+		activate(index, false).catch(fail);
+	};
+
 	const toggleEmail = (index: number) => {
 		const email = opened?.emails[index];
 		if (!email) {
+			return;
+		}
+
+		const justOpened =
+			focusOpened.index === index && Date.now() - focusOpened.at < 500;
+		focusOpened = {index: -1, at: 0};
+		if (email.open && justOpened) {
 			return;
 		}
 
@@ -2715,8 +2732,7 @@ export function *App(
 								)}
 								onopendraft={openDraft}
 								ontoggle={toggleEmail}
-								onactivate={(index: number) =>
-									activate(index, false).catch(fail)}
+								onactivate={activateOnFocus}
 								message={opened.message}
 								mail={opened.mail}
 								plainMail={opened.plainMail}

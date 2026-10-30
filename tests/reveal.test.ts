@@ -7,7 +7,7 @@ import {expect, test} from "@b9g/libuild/test";
 import type {Config} from "../src/config.ts";
 import {LocalStore} from "../src/mailbox.ts";
 import {openApp} from "../src/start.tsx";
-import {CELL, FakeTerminal, type} from "./terminal.ts";
+import {CELL, click, FakeTerminal, type} from "./terminal.ts";
 
 const LONG = Array.from({length: 30}, (_, i) => `Line ${i + 1}.`)
 	.join("\r\n\r\n");
@@ -82,6 +82,63 @@ test(
 			await until(() => atTop(0));
 		} finally {
 			terminal.send("q");
+			terminal.send("\x11");
+			await session.closed;
+		}
+	},
+	30_000,
+);
+
+test(
+	"clicking a folded email that was opened before opens it and keeps it open",
+	async () => {
+		const root = await mkdtemp(join(tmpdir(), "riposte-click-"));
+		const store = new LocalStore(root);
+		await store.saveTo(".", mail(1, "The first card."), {seen: true});
+		await store.saveTo(
+			".",
+			mail(2, "The second card.", "<loom-1@example.com>"),
+			{seen: true},
+		);
+		await store.saveTo(
+			".",
+			mail(3, "The third card.", "<loom-2@example.com>"),
+			{seen: true},
+		);
+		const config: Config = {from: "you@example.com", smtp: null, imap: null};
+		const terminal = new FakeTerminal({cols: 60, rows: 30});
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const document = session.term.document as any;
+		const until = async (check: () => unknown) => {
+			for (let i = 0; i < 200 && !check(); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(!!check()).toBe(true);
+		};
+		const emails = () => [...document.querySelectorAll(".pager .email")];
+		const line = (index: number) =>
+			emails()[index].querySelector(".email-line");
+		const open =
+			(index: number) => !!emails()[index].querySelector("mail-view");
+		try {
+			await until(() => document.querySelector(".row"));
+			await type(terminal, session.term, "\r");
+			await until(() => emails().length === 3);
+			await click(terminal, session.term, line(2));
+			await until(() => open(2));
+			await click(terminal, session.term, line(2));
+			await until(() => !open(2));
+			await click(terminal, session.term, line(1));
+			await until(() => open(1));
+			await click(terminal, session.term, line(2));
+			await until(() => open(2));
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(open(2)).toBe(true);
+		} finally {
 			terminal.send("\x11");
 			await session.closed;
 		}
