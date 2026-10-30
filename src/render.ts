@@ -30,8 +30,8 @@ export const MESSAGE_BASE_STYLE = `
 	:where(hr) { margin-block: 0.5em; }
 	:focus-visible {
 		outline: none !important;
-		background-color: #ffd75f !important;
-		color: #000000 !important;
+		background-color: #005f87 !important;
+		color: #ffffff !important;
 	}
 `;
 

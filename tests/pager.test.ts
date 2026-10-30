@@ -272,8 +272,8 @@ test("Tab focuses a link, marks it clearly and shows where it goes", async () =>
 			const link = view.shadowRoot.activeElement;
 			expect(link.textContent).toBe("this");
 			const style = session.term.window.getComputedStyle(link);
-			expect(style.backgroundColor).toBe("rgb(255, 215, 95)");
-			expect(style.color).toBe("rgb(0, 0, 0)");
+			expect(style.backgroundColor).toBe("rgb(0, 95, 135)");
+			expect(style.color).toBe("rgb(255, 255, 255)");
 			expect(document.querySelector(".status .link").textContent)
 				.toBe("https://example.com/real");
 		},

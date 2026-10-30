@@ -45,10 +45,11 @@ export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; }
 	.headers { padding: 0 1ch; border-bottom: 1px solid #005f87; }
-	.email-line { display: flex; white-space: nowrap; padding: 0 1ch; color: #8a8a8a; border-top: 1px solid #444444; }
-	.email:first-child .email-line { border-top: none; }
+	.email { border-top: 1px solid #444444; }
+	.email:first-child { border-top: none; }
+	.email-line { display: flex; white-space: nowrap; padding: 0 1ch; color: #8a8a8a; }
 	.email.active .email-line { color: #e4e4e4; }
-	.email-line:focus { background-color: #ffd75f; color: #000000; }
+	.email-line:focus, .email.active .email-line:focus { background-color: #d0d0d0; color: #000000; }
 	.email-line .mark { width: 2ch; flex: none; }
 	.email-line .who { width: 20ch; flex: none; margin-right: 2ch; overflow: hidden; text-overflow: ellipsis; }
 	.email-line .when { width: 18ch; flex: none; margin-right: 1ch; }
@@ -65,7 +66,7 @@ export const PAGER_STYLE = `
 	.headers .from { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.headers .check { flex: none; margin: 0 0 0 1ch; padding: 0; border: none; background: none; font: inherit; }
 	.headers .check::before, .headers .check::after { content: none; }
-	.headers .check:focus { background-color: #ffd75f; color: #000000; }
+	.headers .check:focus { background-color: #d0d0d0; color: #000000; }
 	.headers .check.good { color: #87d787; }
 	.headers .check.bad { color: #ff5f5f; font-weight: bold; }
 	.headers .check.unsure { color: #ffd75f; }
@@ -96,7 +97,7 @@ export const PAGER_STYLE = `
 	}
 	.status .notice { color: #ffaf00; }
 	.status .link { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-	.status .confirm { color: #000000; background-color: #ffd75f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.status .confirm { color: #ffffff; background-color: #005f87; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .warning { color: #ff5f5f; flex: none; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 2ch; }
 	.status .verdict { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .verdict.good { color: #87d787; }

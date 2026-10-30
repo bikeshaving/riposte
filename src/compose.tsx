@@ -40,7 +40,7 @@ export const COMPOSE_STYLE = `
 	.chip { background-color: #3a3a3a; color: #e4e4e4; }
 	.chip.bad { background-color: #5f0000; }
 	.chip .address { color: #9e9e9e; }
-	.chip.picked { background-color: #ffd75f; color: #000000; }
+	.chip.picked { background-color: #d0d0d0; color: #000000; }
 	.chip.picked .address { color: #4e4e4e; }
 	.suggest .pick { display: flex; padding: 0 1ch 0 10ch; white-space: nowrap; }
 	.suggest .pick .name { width: 24ch; flex: none; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }

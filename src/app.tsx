@@ -111,7 +111,7 @@ export const APP_STYLE = `
 	.row.selected .draft { color: #af0000; }
 	.row .subject { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 	.row .match { background-color: #5f5f00; color: #ffffd7; }
-	.row.selected .match { background-color: #ffd75f; color: #000000; }
+	.row.selected .match { background-color: #5f5f00; color: #ffffd7; }
 	.row .where { color: #8a8a8a; margin-right: 1ch; }
 	.row.selected .where { color: #444444; }
 	.empty { padding: 1lh 2ch; color: #808080; }
@@ -131,7 +131,7 @@ export const APP_STYLE = `
 		white-space: pre;
 	}
 	.help-title { color: #ffaf00; font-weight: bold; }
-	.prompt.confirm { background-color: #ffd75f; color: #000000; }
+	.prompt.confirm { background-color: #005f87; color: #ffffff; }
 	.prompt {
 		position: fixed;
 		left: 0;
