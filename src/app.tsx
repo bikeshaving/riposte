@@ -1320,12 +1320,37 @@ export function *App(
 		const row = currentRow();
 		return row ? threadOf(row).here : [];
 	};
+	let mine = {of: null as string[] | null, forms: new Set<string>()};
 	const isMine = (summary: Summary) => {
+		if (mine.of !== identities) {
+			mine = {
+				of: identities,
+				forms: new Set(
+					identities.flatMap((entry) => [
+						addressOf(entry),
+						entry.replace(/\s*<[^>]*>\s*$/, "").replace(/^"|"$/g, "").trim()
+							.toLowerCase(),
+					]),
+				),
+			};
+		}
+
 		const from = summary.from.trim().toLowerCase();
-		return !!from && identities.some((entry) =>
-			addressOf(entry) === from ||
-			entry.replace(/\s*<[^>]*>\s*$/, "").replace(/^"|"$/g, "").trim()
-				.toLowerCase() === from);
+		return !!from && mine.forms.has(from);
+	};
+	let searched = {
+		filter: "",
+		terms: undefined as ReturnType<typeof termsOf> | undefined,
+	};
+	const searchTerms = () => {
+		if (searched.filter !== filter) {
+			searched = {
+				filter,
+				terms: filter.trim() ? termsOf(parseQuery(filter)) : undefined,
+			};
+		}
+
+		return searched.terms;
 	};
 
 	const describe = (row: Summary): RowData => {
@@ -1349,7 +1374,7 @@ export function *App(
 			unread: thread.here.some((summary) => !summary.seen),
 			date: thread.latest.date,
 			replyDraft: thread.messages.some((summary) => summary.replyDraft),
-			terms: filter.trim() ? termsOf(parseQuery(filter)) : undefined,
+			terms: searchTerms(),
 			where:
 				filtered.extra.has(row) &&
 				found &&
