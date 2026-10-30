@@ -577,6 +577,60 @@ test("the app opens the cached folders and inbox without the server", async () =
 	}
 });
 
+test("opening riposte shows mail that came while it was closed", async () => {
+	const server = await serve();
+	const dir = await mkdtemp(join(tmpdir(), "riposte-startup-"));
+	const account = {
+		host: "127.0.0.1",
+		port: server.port,
+		secure: false,
+		user: "testuser",
+		passwordCommand: "printf testpass",
+	};
+	const first = new IMAPStore(account, {cache: join(dir, "cache.db")});
+	await first.list((await first.folders())[0]);
+	await first.close();
+
+	const other = new ImapFlow({
+		host: "127.0.0.1",
+		port: server.port,
+		secure: false,
+		auth: {user: "testuser", pass: "testpass"},
+		logger: false,
+	});
+	await other.connect();
+	await other.append(
+		"INBOX",
+		raw("While away", "Wed, 30 Sep 2026 12:00:00 +0000"),
+	);
+	await other.logout();
+
+	const store = new IMAPStore(account, {cache: join(dir, "cache.db")});
+	const terminal = new FakeTerminal({cols: 80, rows: 20});
+	const config: Config = {from: "you@example.com", smtp: null, imap: null};
+	const session = await openApp(store, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const rows = () =>
+		[...document.querySelectorAll(".row .subject")].map(
+			(el: any) => el.textContent,
+		);
+	try {
+		for (let i = 0; i < 200 && !rows().includes("While away"); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		expect(rows()).toContain("While away");
+	} finally {
+		terminal.send("\x11");
+		await session.closed;
+		await server.close();
+		await rm(dir, {recursive: true, force: true});
+	}
+});
+
 test("contacts come from Sent recipients and Inbox senders", async () => {
 	const server = await serve();
 	const store = storeFor(server.port);

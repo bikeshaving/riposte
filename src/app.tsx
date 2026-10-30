@@ -2464,6 +2464,7 @@ export function *App(
 				await loadFolder(0);
 			}
 
+			await checkMail().catch(fail);
 			for (const each of folders) {
 				await updateCount(each);
 			}

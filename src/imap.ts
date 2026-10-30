@@ -59,7 +59,7 @@ export class IMAPStore implements Store {
 	retry: ReturnType<typeof setTimeout> | undefined;
 	retries: number;
 	synced: Map<string, number>;
-	syncing: Set<string>;
+	syncing: Map<string, Promise<boolean>>;
 	stale: Set<string>;
 	counts: {connections: number; drops: number; syncs: number; reads: number};
 
@@ -77,7 +77,7 @@ export class IMAPStore implements Store {
 		this.opening = null;
 		this.listeners = new Set();
 		this.synced = new Map();
-		this.syncing = new Set();
+		this.syncing = new Map();
 		this.stale = new Set();
 		this.counts = {connections: 0, drops: 0, syncs: 0, reads: 0};
 		this.readTimeout = 15_000;
@@ -284,17 +284,25 @@ export class IMAPStore implements Store {
 		return hideNotes(folder, await cache.list(folder.path, limit));
 	}
 
-	async sync(folder: Folder, limit: number): Promise<boolean> {
-		this.counts.syncs++;
-		this.syncing.add(folder.path);
-		this.stale.delete(folder.path);
-		try {
-			return await this.syncNow(folder, limit);
-		} finally {
-			this.syncing.delete(folder.path);
-			this.synced.set(folder.path, Date.now());
-			await this.reselect(folder).catch(() => undefined);
+	sync(folder: Folder, limit: number): Promise<boolean> {
+		const running = this.syncing.get(folder.path);
+		if (running) {
+			return running;
 		}
+
+		this.counts.syncs++;
+		this.stale.delete(folder.path);
+		const sync = (async () => {
+			try {
+				return await this.syncNow(folder, limit);
+			} finally {
+				this.syncing.delete(folder.path);
+				this.synced.set(folder.path, Date.now());
+				await this.reselect(folder).catch(() => undefined);
+			}
+		})();
+		this.syncing.set(folder.path, sync);
+		return sync;
 	}
 
 	async syncNow(folder: Folder, limit: number): Promise<boolean> {
