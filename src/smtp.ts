@@ -82,6 +82,26 @@ function runOnce(command: string, timeout: number): Promise<string> {
 	});
 }
 
+export async function checkSMTP(
+	smtp: SMTPConfig,
+	secret: string,
+): Promise<void> {
+	const transport = createTransport({
+		host: smtp.host,
+		port: smtp.port ?? (smtp.secure ? 465 : 587),
+		secure: smtp.secure ?? false,
+		requireTLS: smtp.requireTLS ?? false,
+		connectionTimeout: 15_000,
+		greetingTimeout: 15_000,
+		auth: {user: smtp.user ?? "", pass: secret},
+	});
+	try {
+		await transport.verify();
+	} finally {
+		transport.close();
+	}
+}
+
 export async function deliver(
 	smtp: SMTPConfig,
 	message: Outgoing,

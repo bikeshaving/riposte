@@ -667,9 +667,10 @@ export class IMAPStore implements Store {
 		role: "sent" | "drafts",
 		raw: Uint8Array,
 		messageId?: string,
+		always = false,
 	): Promise<string | null> {
 		const client = await this.connect();
-		if (role === "sent" && savesSentItself(client.capabilities)) {
+		if (role === "sent" && !always && savesSentItself(client.capabilities)) {
 			return null;
 		}
 
