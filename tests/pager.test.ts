@@ -460,9 +460,9 @@ test("an email's fixed and absolute boxes can't cover the headers", async () => 
 			.split("\n")
 			.map((line) => line.trim());
 		expect(screen.slice(0, 4)).toEqual([
-			"Weekly digest",
 			"Ada <ada@example.com>",
 			"to bob@example.com",
+			"Weekly digest",
 			"─".repeat(40),
 		]);
 		expect(screen[4]).toBe("Fake fixed");

@@ -245,9 +245,6 @@ export function *Skeleton(
 		yield (
 			<div class="pager skeleton">
 				<div class="headers">
-					<div class="top">
-						<span class="subject">{props.subject}</span>
-					</div>
 					<div class="people">
 						<span class="from">{props.from}</span>
 						{props.date && (
@@ -259,6 +256,9 @@ export function *Skeleton(
 							<span class="label">to </span>
 							<span class="bone" style={shimmer(30, phase, 0)} />
 						</span>
+					</div>
+					<div class="top">
+						<span class="subject">{props.subject}</span>
 					</div>
 				</div>
 				<div class="scroller">
@@ -950,9 +950,6 @@ export function *Pager(
 		yield (
 			<div class="pager">
 				<div class="headers">
-					<div class="top">
-						<span class="subject">{message.subject}</span>
-					</div>
 					<div class="people">
 						<span class="from">{message.from}</span>
 						{verdictOf() && (
@@ -988,6 +985,9 @@ export function *Pager(
 								<span class="hint">X</span>
 							</span>
 						)}
+					</div>
+					<div class="top">
+						<span class="subject">{message.subject}</span>
 					</div>
 					{attaching && attachments().map((each, i) => (
 						<div class={attachmentClass(i)}>

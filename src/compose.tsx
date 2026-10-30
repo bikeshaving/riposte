@@ -27,8 +27,6 @@ export const COMPOSE_STYLE = `
 	.fields { border-bottom: 1px solid #444444; }
 	.field { display: flex; padding: 0 1ch; }
 	.field label { width: 9ch; flex: none; color: #808080; }
-	.fields .list { display: flex; flex-direction: column; }
-	.field.subject { order: -1; }
 	.field.subject input { font-weight: bold; }
 	.field .value { flex: 1; color: #bcbcbc; }
 	.field.from { outline: none; }
@@ -131,6 +129,26 @@ export function *Compose(
 		this.refresh(() => quoteOpen = !quoteOpen);
 	};
 
+	const step = (by: number) => {
+		if (!root) {
+			return;
+		}
+
+		const stops = [
+			root.querySelector<HTMLElement>(".field.from[tabindex]"),
+			root.querySelector<HTMLElement>('.recipients[data-name="to"]'),
+			root.querySelector<HTMLElement>('.recipients[data-name="cc"]'),
+			root.querySelector<HTMLElement>(".field.subject input"),
+			showPreview ? null : root.querySelector<HTMLElement>(".text"),
+		].filter((stop): stop is HTMLElement => !!stop);
+		const focused = root.ownerDocument.activeElement;
+		const at = stops.findIndex((stop) => stop === focused);
+		const next = at < 0
+			? (by > 0 ? 0 : stops.length - 1)
+			: (at + by + stops.length) % stops.length;
+		stops[next]?.focus();
+	};
+
 	const onkeydown = (ev: Event) => {
 		if (ev.defaultPrevented) {
 			return;
@@ -157,6 +175,10 @@ export function *Compose(
 			case "<C-o>":
 				ev.preventDefault();
 				toggleQuote();
+				break;
+			case "<Tab>":
+				ev.preventDefault();
+				step((ev as KeyboardEvent).shiftKey ? -1 : 1);
 				break;
 		}
 	};

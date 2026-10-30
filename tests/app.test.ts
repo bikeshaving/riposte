@@ -812,7 +812,28 @@ test("a reply shows its conversation below, and Esc goes back to the email", asy
 	await until(() => document.querySelector(".compose"));
 	const top = (selector: string) =>
 		document.querySelector(selector).getBoundingClientRect().top;
-	expect(top(".field.subject")).toBeLessThan(top(".field.from"));
+	expect(top(".field.from")).toBeLessThan(top(".field.subject"));
+	const focused = () => {
+		const el = document.activeElement;
+		return el.dataset.name ?? el.className ?? el.localName;
+	};
+	expect(focused()).toBe("text");
+	const expected = [
+		...document.querySelector(".field.from[tabindex]") ? ["field from"] : [],
+		"to",
+		"cc",
+		"",
+		"text",
+	];
+	const order: string[] = [];
+	for (let i = 0; i < expected.length; i++) {
+		await press("\t");
+		order.push(focused());
+	}
+
+	expect(order).toEqual(expected);
+	await press("\x1b[Z");
+	expect(document.activeElement.localName).toBe("input");
 	await until(() =>
 		document.querySelector(".compose .thread .email.active mail-view"));
 	await press("\x1b");
