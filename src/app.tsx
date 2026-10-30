@@ -6,6 +6,7 @@ import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
 import {Compose, COMPOSE_STYLE, writtenPart} from "./compose.tsx";
 import {type Config, saveState} from "./config.ts";
 import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
+import {createDraftBook} from "./drafts.ts";
 import {identitiesOf, pickIdentity} from "./identities.ts";
 import type {MailLoads} from "./inline.ts";
 import {
@@ -25,6 +26,7 @@ import {
 	draftFrom,
 	emptyDraft,
 	forwardDraft,
+	newMessageId,
 	replyAllDraft,
 	replyDraft,
 } from "./outgoing.ts";
@@ -280,11 +282,12 @@ export function newestCopies(summaries: Summary[]): Summary[] {
 	return summaries.filter((summary) => kept.has(summary));
 }
 
-export function markDrafts(summaries: Summary[], drafts: Summary[]): void {
-	const replied = new Set(drafts.map((draft) => messageKey(draft.inReplyTo)));
+export function markDrafts(
+	summaries: Summary[],
+	answers: (messageId: string) => boolean,
+): void {
 	for (const summary of summaries) {
-		const key = messageKey(summary.messageId);
-		summary.replyDraft = !!key && replied.has(key);
+		summary.replyDraft = answers(summary.messageId ?? "");
 	}
 }
 
@@ -311,7 +314,9 @@ export function *App(
 	let folder = 0;
 	let summaries: Summary[] = [];
 	let related: Summary[] = [];
-	let drafts: Summary[] = [];
+	const book = createDraftBook();
+	let drafts = book.entries;
+	const touchDrafts = () => drafts = book.entries;
 	let selected = 0;
 	let filter = "";
 	let prompt = null as Prompt | null;
@@ -325,9 +330,6 @@ export function *App(
 	let returnTo = "list" as "list" | "message";
 	let saving = Promise.resolve();
 	let justSent = [] as Summary[];
-	let localDrafts = [] as Draft[];
-	const loadedDrafts = new Map<string, Draft | null>();
-	let lastSaved = null as Draft | null;
 	let pristine = "";
 	let loading = true;
 	let focus = "list" as "folders" | "list";
@@ -348,7 +350,7 @@ export function *App(
 			marked.drafts !== drafts ||
 			marked.related !== related
 		) {
-			markDrafts([...summaries, ...related], drafts);
+			markDrafts([...summaries, ...related], book.answers);
 			if (here()?.role === "drafts") {
 				for (const summary of summaries) {
 					summary.draft = true;
@@ -430,7 +432,7 @@ export function *App(
 			!present.has(messageKey(summary.messageId) ?? "") &&
 			(exact || matches(query, summary)),
 		);
-		markDrafts(others, drafts);
+		markDrafts(others, book.answers);
 		foundThreads.clear();
 		const extra = new Set<Summary>();
 		for (const thread of threadsOf(others, [])) {
@@ -573,15 +575,18 @@ export function *App(
 
 	const loadDrafts = async () => {
 		const where = folders.find((each) => each.role === "drafts");
-		if (!where || folders[folder] === where) {
+		if (!where) {
 			return;
 		}
 
-		const next = await store.list(where, {limit: PAGE}).catch(() => null);
+		const next = folders[folder] === where
+			? summaries
+			: await store.list(where, {limit: PAGE}).catch(() => null);
 		if (next) {
 			refresh(() => {
 				const current = visible()[selected];
-				drafts = next.filter((each) => each.inReplyTo);
+				book.sync(next);
+				touchDrafts();
 				const index = current ? visible().indexOf(current) : -1;
 				move(index >= 0 ? index : selected);
 			});
@@ -979,6 +984,7 @@ export function *App(
 
 	const compose = (next: Draft) => {
 		gatherContacts();
+		next.messageId ||= newMessageId(next.from || config.from);
 		refresh(() => {
 			draft = next;
 			pristine = fingerprint(next);
@@ -1016,8 +1022,10 @@ export function *App(
 		if (here().role === "drafts") {
 			const summary = visible()[selected];
 			if (summary) {
-				const message = await readMessage(await source(summary.id));
-				compose(draftFrom(message, summary.id));
+				const read = async (each: Summary) =>
+					draftFrom(await readMessage(await source(each.id)), each.id);
+				const entry = book.find(summary.messageId ?? "");
+				compose(entry ? await book.load(entry, read) : await read(summary));
 			}
 
 			return;
@@ -1124,59 +1132,15 @@ export function *App(
 		say(images ? "Images on for this email." : "Images off.");
 	};
 
-	const draftReplyingTo = async (messageId: string) => {
-		const key = messageKey(messageId);
-		const where = folders.find((each) => each.role === "drafts");
-		if (!key || !where) {
-			return null;
-		}
+	const readDraft = async (summary: Summary): Promise<Draft> =>
+		draftFrom(await readMessage(await source(summary.id)), summary.id);
 
-		const answering = (list: Summary[]) =>
-			list
-				.filter((each) => messageKey(each.inReplyTo) === key)
-				.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))[0];
-		return answering(drafts) ??
-			answering(await store.list(where, {limit: PAGE}).catch(() => [])) ??
-			null;
-	};
-
-	const threadDraft =
-		(): {draft: Draft | null; summary: Summary | null} | null => {
-			if (!opened) {
-				return null;
-			}
-
-			const keys = new Set(
-				opened.emails.map((email) =>
-					messageKey(email.summary.messageId)).filter(Boolean),
-			);
-			const answers = (inReplyTo: string | undefined) =>
-				keys.has(messageKey(inReplyTo));
-			const local = localDrafts.find((each) => answers(each.inReplyTo));
-			if (local) {
-				return {draft: local, summary: null};
-			}
-
-			const summary = drafts
-				.filter((each) => answers(each.inReplyTo))
-				.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))[0];
-			if (!summary) {
-				return null;
-			}
-
-			const loaded = loadedDrafts.get(summary.id) ?? null;
-			if (!loadedDrafts.has(summary.id)) {
-				loadedDrafts.set(summary.id, null);
-				void source(summary.id)
-					.then(readMessage)
-					.then((message) => {
-						loadedDrafts.set(summary.id, draftFrom(message, summary.id));
-						refresh();
-					}, () => loadedDrafts.delete(summary.id));
-			}
-
-			return {draft: loaded, summary};
-		};
+	const conversationDraft = () =>
+		opened
+			? book.forConversation(
+				opened.emails.map((email) => email.summary.messageId ?? ""),
+			)
+			: null;
 
 	const reply = async (kind: "reply" | "reply-all" | "forward" = "reply") => {
 		if (view === "message") {
@@ -1202,34 +1166,9 @@ export function *App(
 			return;
 		}
 
-		const found = kind === "forward" ? null : threadDraft();
-		if (found && (found.draft || found.summary)) {
-			const existing =
-				found.draft ??
-				draftFrom(
-					await readMessage(await source(found.summary!.id)),
-					found.summary!.id,
-				);
-			compose(existing);
-			return;
-		}
-
-		const answering = messageKey(original.message.messageId);
-		const local = kind === "forward" || !answering
-			? null
-			: [lastSaved, ...localDrafts].find((each) =>
-				each && messageKey(each.inReplyTo) === answering);
-		if (local) {
-			compose(local);
-			return;
-		}
-
-		const existing = kind === "forward"
-			? null
-			: await draftReplyingTo(original.message.messageId);
-		if (existing) {
-			const message = await readMessage(await source(existing.id));
-			compose(draftFrom(message, existing.id));
+		const entry = kind === "forward" ? null : conversationDraft();
+		if (entry) {
+			compose(await book.load(entry, readDraft));
 			return;
 		}
 
@@ -1264,9 +1203,14 @@ export function *App(
 
 	const closeCompose = (keep = true) => {
 		const closing = draft;
-		localDrafts = localDrafts.filter((each) => each !== closing);
-		if (keep && closing && closing.inReplyTo && writtenPart(closing.body)) {
-			localDrafts = [closing, ...localDrafts];
+		if (closing && !keep) {
+			book.revert(closing);
+			touchDrafts();
+		} else if (
+			closing && writtenPart(closing.body) && fingerprint(closing) !== pristine
+		) {
+			book.keep(closing);
+			touchDrafts();
 		}
 
 		if (view === "message" && opened && returnTo === "message") {
@@ -1281,65 +1225,64 @@ export function *App(
 	};
 
 	const openDraft = () => {
-		const found = threadDraft();
-		if (found && found.draft && opened) {
+		const entry = conversationDraft();
+		if (entry && opened) {
 			returnTo = "message";
-			compose(found.draft);
+			book.load(entry, readDraft).then(compose, fail);
 		}
 	};
 
 	const deleteDraft = async () => {
-		const found = threadDraft();
+		const entry = conversationDraft();
 		const where = folders.find((each) => each.role === "drafts");
-		if (!found || !where) {
+		if (!entry || !where) {
 			return;
 		}
 
-		if (found.draft) {
-			localDrafts = localDrafts.filter((each) => each !== found.draft);
-			await saving;
-		}
-
-		const id = found.draft?.saved || found.summary?.id;
+		book.forget(entry.key);
+		refresh(touchDrafts);
+		await saving;
+		const id = entry.draft && entry.draft.saved
+			? entry.draft.saved
+			: entry.summary ? entry.summary.id : "";
 		if (!id) {
-			refresh();
 			say("Draft deleted.");
 			return;
 		}
 
 		const summary =
-			drafts.find((each) => each.id === id) ??
+			entry.summary ??
 			{
 				id,
 				from: "me",
-				subject: found.draft?.subject ?? "",
-				date: found.draft?.savedAt ?? null,
+				subject: entry.draft ? entry.draft.subject : "",
+				date: null,
 				seen: true,
-				messageId: found.draft?.messageId,
-				inReplyTo: found.draft?.inReplyTo,
+				messageId: entry.key,
 			};
 		const moved = store.move(id, "trash");
 		undos.push({kind: "move", action: "delete", moved, from: where, summary});
-		const messageId = found.draft?.messageId || summary.messageId;
-		if (messageId) {
-			void moved
-				.then(() => store.discardDraft?.(messageId))
-				.catch(() => undefined);
-		}
-		loadedDrafts.delete(id);
-		refresh(() => drafts = drafts.filter((each) => each.id !== id));
+		void moved
+			.then(() => store.discardDraft?.(`<${entry.key}>`))
+			.catch(() => undefined);
 		say("Draft deleted. z undoes.");
 	};
 
 	const draftView = () => {
-		const found = threadDraft();
-		if (!found) {
+		const entry = conversationDraft();
+		if (!entry) {
 			return null;
 		}
 
+		if (!entry.draft) {
+			book.load(entry, readDraft).then(() => refresh(), () => undefined);
+		}
+
 		return {
-			text: found.draft ? writtenPart(found.draft.body) : "…",
-			when: found.draft?.savedAt ?? found.summary?.date ?? null,
+			text: entry.draft ? writtenPart(entry.draft.body) : "…",
+			when: entry.draft && entry.draft.savedAt
+				? entry.draft.savedAt
+				: entry.summary ? entry.summary.date : null,
 		};
 	};
 
@@ -1422,8 +1365,13 @@ export function *App(
 			return;
 		}
 
-		const gone = new Set(chosen.map((summary) => summary.id));
-		localDrafts = localDrafts.filter((each) => !gone.has(each.saved ?? ""));
+		for (const summary of chosen) {
+			if (summary.draft && summary.messageId) {
+				book.forget(summary.messageId);
+			}
+		}
+
+		touchDrafts();
 		refresh(() => {
 			summaries = summaries.filter((candidate) => !chosen.includes(candidate));
 			if (found) {
@@ -1750,9 +1698,8 @@ export function *App(
 
 		sending = true;
 		const sent = draft;
-		if (lastSaved === sent) {
-			lastSaved = null;
-		}
+		book.forget(sent.messageId);
+		touchDrafts();
 
 		let outgoing: Awaited<ReturnType<typeof buildMessage>>;
 		try {
@@ -1886,13 +1833,15 @@ export function *App(
 		}
 
 		begin("save", "Saving draft");
-		lastSaved = saved;
+		book.keep(saved);
+		touchDrafts();
 		const run = saving.then(async () => {
 			const outgoing = await buildMessage(saved, config.from);
 			const previous = saved.saved;
 			saved.saved =
 				await store.save("drafts", outgoing.raw, outgoing.messageId) ?? "";
 			saved.savedAt = new Date();
+			book.settle(saved);
 			if (draft === saved) {
 				pristine = fingerprint(saved);
 			}
@@ -1905,13 +1854,7 @@ export function *App(
 			say("Saved to Drafts.");
 		});
 		saving = run.catch(() => undefined);
-		void saving.then(() => {
-			if (lastSaved === saved) {
-				lastSaved = null;
-			}
-
-			end("save");
-		});
+		void saving.then(() => end("save"));
 		return run.catch((error: unknown) => {
 			if (close && !draft) {
 				compose(saved);

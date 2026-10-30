@@ -282,7 +282,7 @@ export async function buildMessage(
 ): Promise<Outgoing> {
 	const from = draft.from || account;
 	const html = messageHTML(draft.body);
-	draft.messageId ||= `<${randomUUID()}@${domainOf(from)}>`;
+	draft.messageId ||= newMessageId(from);
 	const node = new MailComposer({
 		from,
 		to: draft.to,
@@ -301,6 +301,10 @@ export async function buildMessage(
 		recipients: envelope.to,
 		messageId: draft.messageId,
 	};
+}
+
+export function newMessageId(from: string): string {
+	return `<${randomUUID()}@${domainOf(from)}>`;
 }
 
 function domainOf(from: string): string {
