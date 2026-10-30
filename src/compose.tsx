@@ -19,13 +19,17 @@ import {
 	messageHTML,
 	splitAddresses,
 } from "./outgoing.ts";
+import {type ThreadEmailView, WHEN} from "./pager.tsx";
 import {type ParserWindow, prepare} from "./render.ts";
 
 export const COMPOSE_STYLE = `
 	.compose { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 	.fields { border-bottom: 1px solid #444444; }
 	.field { display: flex; padding: 0 1ch; }
-	.field label { width: 9ch; color: #808080; }
+	.field label { width: 9ch; flex: none; color: #808080; }
+	.fields .list { display: flex; flex-direction: column; }
+	.field.subject { order: -1; }
+	.field.subject input { font-weight: bold; }
 	.field .value { flex: 1; color: #bcbcbc; }
 	.field.from { outline: none; }
 	.field.from:focus { background-color: #1c1c1c; }
@@ -45,13 +49,14 @@ export const COMPOSE_STYLE = `
 	.suggest .pick .address { color: #808080; overflow: hidden; text-overflow: ellipsis; }
 	.suggest .pick.selected { background-color: #d0d0d0; color: #000000; }
 	.suggest .pick.selected .address { color: #444444; }
-	.panes { display: flex; flex: 1; min-height: 0; }
-	.editor { flex: 1; overflow: auto; padding: 0 1ch; }
+	.panes { flex: 1; min-height: 0; overflow: auto; }
+	.editor { min-height: 6lh; padding: 0 1ch; }
 	.editor.hidden { display: none; }
+	.compose .thread { border-top: 1px solid #444444; }
 	.editor .text { outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 	.quote-fold > summary { color: #8a8a8a; cursor: pointer; }
 	${MARKDOWN_LINES_STYLE}
-	.preview { flex: 1; overflow: auto; padding: 0 1ch; }
+	.preview { min-height: 6lh; padding: 0 1ch; }
 	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
 	.compose .spacer { flex: 1; }
 `;
@@ -71,6 +76,8 @@ export interface ComposeProps {
 	window: ParserWindow;
 	keys: EventTarget;
 	contacts?: Contact[] | null;
+	thread?: ThreadEmailView[] | null;
+	ontoggleemail?(index: number): unknown;
 	onsend(): unknown;
 	onclose(): unknown;
 }
@@ -198,6 +205,13 @@ export function *Compose(
 	const onfromfocus = () => this.refresh(() => picking = true);
 	const onfromblur = () => this.refresh(() => picking = false);
 
+	const staySafe = (ev: Event) => {
+		const target = ev.target as HTMLElement | null;
+		if (target && target.closest(".thread a")) {
+			ev.preventDefault();
+		}
+	};
+
 	const subject = (ev: Event) => {
 		draft.subject = (ev.target as HTMLInputElement).value;
 	};
@@ -270,13 +284,13 @@ export function *Compose(
 							contacts={props.contacts}
 							onchange={(value: string) => draft.cc = value}
 						/>
-						<div class="field">
+						<div class="field subject">
 							<label>Subject:</label>
 							<input value={draft.subject} oninput={subject} />
 						</div>
 					</div>
 				</div>
-				<div class="panes">
+				<div class="panes" onclick={staySafe}>
 					<div class={showPreview ? "editor hidden" : "editor"}>
 						<Body
 							state={state}
@@ -291,6 +305,37 @@ export function *Compose(
 							window={props.window}
 							subscribe={subscribe}
 						/>
+					)}
+					{props.thread && props.thread.length > 0 && (
+						<div class="thread">
+							{props.thread.map((email, i) => (
+								<div
+									key={email.key}
+									class={email.active ? "email active" : "email"}
+								>
+									<div
+										class="email-line"
+										onclick={() => props.ontoggleemail?.(i)}
+									>
+										<span class="mark">{email.open ? "▾" : "▸"}</span>
+										<span class="who">{email.from}</span>
+										<span class="when">
+											{email.date ? WHEN.format(email.date) : ""}
+										</span>
+										<span class="snippet">
+											{email.open ? "" : email.snippet}
+										</span>
+									</div>
+									{email.open && email.mail && (
+										<MessageView
+											mail={email.plain && email.plainMail
+												? email.plainMail
+												: email.mail}
+										/>
+									)}
+								</div>
+							))}
+						</div>
 					)}
 				</div>
 				<div class="status">

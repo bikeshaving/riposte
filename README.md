@@ -161,6 +161,11 @@ to copy, which needs a terminal that supports OSC 52.
 The body is Markdown. It goes out as `multipart/alternative`, with the
 Markdown as the plain text part and its rendering as the HTML part.
 
+A reply sits at the top of its conversation, like the newest email: the
+email you're answering shows open below the editor, and the older ones as a
+line each that a click opens. Closing or sending goes back to the email you
+were reading.
+
 - `Ctrl+S` sends (`Ctrl+Enter` too, in terminals that report it). The email
   waits 10 seconds first, and `z` in the list brings it back to the editor.
   Quitting sends anything still waiting, and an email left waiting by a

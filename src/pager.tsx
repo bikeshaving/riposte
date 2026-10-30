@@ -117,7 +117,7 @@ export interface ThreadEmailView {
 	active: boolean;
 }
 
-const WHEN = new Intl.DateTimeFormat("en-US", {
+export const WHEN = new Intl.DateTimeFormat("en-US", {
 	month: "short",
 	day: "numeric",
 	hour: "numeric",

@@ -28,7 +28,7 @@ import {
 	replyAllDraft,
 	replyDraft,
 } from "./outgoing.ts";
-import {Pager, PAGER_STYLE, Skeleton} from "./pager.tsx";
+import {Pager, PAGER_STYLE, Skeleton, type ThreadEmailView} from "./pager.tsx";
 import {highlight, isEmpty, matches, parseQuery, termsOf} from "./query.ts";
 import {
 	type ParserWindow,
@@ -306,6 +306,9 @@ export function *App(
 	let opened = null as Opened | null;
 	let opening = null as Summary | null;
 	let draft = null as Draft | null;
+	let returnTo = "list" as "list" | "message";
+	let replyingTo = null as Shown | null;
+	let replyOpen = true;
 	let pristine = "";
 	let loading = true;
 	let focus = "list" as "folders" | "list";
@@ -880,9 +883,12 @@ export function *App(
 		}
 	};
 
-	const compose = (next: Draft) => {
+	const compose = (next: Draft, original: Shown | null = null) => {
 		gatherContacts();
 		refresh(() => {
+			returnTo = view === "message" && opened ? "message" : "list";
+			replyingTo = original;
+			replyOpen = true;
 			draft = next;
 			pristine = fingerprint(next);
 			view = "compose";
@@ -1031,7 +1037,7 @@ export function *App(
 			: await draftReplyingTo(original.message.messageId);
 		if (existing) {
 			const message = await readMessage(await source(existing.id));
-			compose(draftFrom(message, existing.id));
+			compose(draftFrom(message, existing.id), original);
 			say("You already have a draft reply to this; here it is.");
 			return;
 		}
@@ -1053,7 +1059,7 @@ export function *App(
 			next.from = from;
 		}
 
-		compose(next);
+		compose(next, original);
 	};
 
 	const back = () => {
@@ -1062,7 +1068,20 @@ export function *App(
 			opened = null;
 			opening = null;
 			draft = null;
+			replyingTo = null;
 		});
+	};
+
+	const closeCompose = () => {
+		if (returnTo === "message" && opened) {
+			refresh(() => {
+				view = "message";
+				draft = null;
+				replyingTo = null;
+			});
+		} else {
+			back();
+		}
 	};
 
 	const current = () =>
@@ -1080,6 +1099,54 @@ export function *App(
 			entry.replace(/\s*<[^>]*>\s*$/, "").replace(/^"|"$/g, "").trim()
 				.toLowerCase() === from);
 	};
+	const threadBelow = (): ThreadEmailView[] | null => {
+		if (!replyingTo) {
+			return null;
+		}
+
+		if (returnTo === "message" && opened) {
+			const conversation = opened;
+			return conversation.emails.map((email, i) => {
+				const active = i === conversation.active;
+				const shown = active ? conversation : email.shown;
+				return {
+					key: messageKey(email.summary.messageId) || String(i),
+					from: isMine(email.summary) ? "me" : email.summary.from,
+					date: email.summary.date,
+					snippet: snippets.get(email.summary.id) ?? "",
+					open: email.open && !!shown,
+					mail: shown?.mail,
+					plainMail: shown?.plainMail,
+					plain: shown ? plainFor(shown) : false,
+					active,
+				};
+			});
+		}
+
+		const {summary} = replyingTo;
+		return [
+			{
+				key: messageKey(summary.messageId) || summary.id,
+				from: isMine(summary) ? "me" : summary.from,
+				date: summary.date,
+				snippet: snippets.get(summary.id) ?? "",
+				open: replyOpen,
+				mail: replyingTo.mail,
+				plainMail: replyingTo.plainMail,
+				plain: plainFor(replyingTo),
+				active: true,
+			},
+		];
+	};
+
+	const toggleBelow = (index: number) => {
+		if (returnTo === "message" && opened) {
+			toggleEmail(index);
+		} else {
+			refresh(() => replyOpen = !replyOpen);
+		}
+	};
+
 	const describe = (row: Summary): RowData => {
 		const thread = threadOf(row);
 		const names: string[] = [];
@@ -1453,7 +1520,7 @@ export function *App(
 			sending = false;
 		}
 
-		back();
+		closeCompose();
 		const sendDelay = config.sendDelay ?? 10;
 		const entry = outbox.add(outgoing, sent, sendDelay);
 		if (sendDelay > 0) {
@@ -1563,7 +1630,7 @@ export function *App(
 		}
 
 		if (close) {
-			back();
+			closeCompose();
 			say("");
 		}
 
@@ -1604,6 +1671,8 @@ export function *App(
 				props.onquit();
 			} else if (view === "compose" && !bang && !draftIsUnchanged()) {
 				say("E37: No write since last change (add ! to discard)");
+			} else if (view === "compose") {
+				closeCompose();
 			} else {
 				back();
 			}
@@ -2358,9 +2427,11 @@ export function *App(
 								window={window}
 								keys={document}
 								contacts={contacts}
+								thread={threadBelow()}
+								ontoggleemail={toggleBelow}
 								onsend={() => send().catch(fail)}
 								onclose={() =>
-									draftIsUnchanged() ? back() : save(true).catch(fail)}
+									draftIsUnchanged() ? closeCompose() : save(true).catch(fail)}
 							/>
 						)}
 					</div>

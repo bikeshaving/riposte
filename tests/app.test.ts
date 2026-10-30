@@ -706,7 +706,8 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 		.toContain("brunel@example.com");
 	await press("\x1b");
 	await until(() => !document.querySelector(".compose"));
-	await press("\r");
+	await until(() => lines()[1] === ">▾me");
+	await press("K");
 	await until(() => lines()[0] === ">▾Isambard Brunel");
 	await press("J");
 	await until(() => lines()[1] === ">▾me");
@@ -803,6 +804,25 @@ async function write(to: string, subject: string, body: string): Promise<void> {
 	await press("\x13");
 	await until(() => !document.querySelector(".compose"));
 }
+
+test("a reply shows its conversation below, and Esc goes back to the email", async () => {
+	await until(() => rows().length);
+	await press("\r");
+	await until(() => document.querySelector(".pager"));
+	await press("r");
+	await until(() => document.querySelector(".compose"));
+	const top = (selector: string) =>
+		document.querySelector(selector).getBoundingClientRect().top;
+	expect(top(".field.subject")).toBeLessThan(top(".field.from"));
+	await until(() =>
+		document.querySelector(".compose .thread .email.active mail-view"));
+	await press("\x1b");
+	await until(() => document.querySelector(".pager"));
+	expect(document.querySelector(".compose")).toBe(null);
+	await press("q");
+	await until(() => !document.querySelector(".pager"));
+	expect(rows().length).toBeGreaterThan(0);
+});
 
 test("Ctrl+S waits before sending, and z takes the email back", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};

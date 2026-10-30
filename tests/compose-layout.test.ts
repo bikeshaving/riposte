@@ -41,7 +41,7 @@ test(
 				Array.from({length: 25}, (_, i) => `line ${i + 1}\r`).join(""),
 			);
 
-			const editor = document.querySelector(".editor");
+			const editor = document.querySelector(".panes");
 			const lastLine = () => [...document.querySelectorAll(".text > div")]
 				.find((line: any) => line.textContent === "line 25");
 			await until(lastLine);
