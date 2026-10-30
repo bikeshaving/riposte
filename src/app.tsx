@@ -1140,6 +1140,44 @@ export function *App(
 			null;
 	};
 
+	const threadDraft =
+		(): {draft: Draft | null; summary: Summary | null} | null => {
+			if (!opened) {
+				return null;
+			}
+
+			const keys = new Set(
+				opened.emails.map((email) =>
+					messageKey(email.summary.messageId)).filter(Boolean),
+			);
+			const answers = (inReplyTo: string | undefined) =>
+				keys.has(messageKey(inReplyTo));
+			const local = localDrafts.find((each) => answers(each.inReplyTo));
+			if (local) {
+				return {draft: local, summary: null};
+			}
+
+			const summary = drafts
+				.filter((each) => answers(each.inReplyTo))
+				.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))[0];
+			if (!summary) {
+				return null;
+			}
+
+			const loaded = loadedDrafts.get(summary.id) ?? null;
+			if (!loadedDrafts.has(summary.id)) {
+				loadedDrafts.set(summary.id, null);
+				void source(summary.id)
+					.then(readMessage)
+					.then((message) => {
+						loadedDrafts.set(summary.id, draftFrom(message, summary.id));
+						refresh();
+					}, () => loadedDrafts.delete(summary.id));
+			}
+
+			return {draft: loaded, summary};
+		};
+
 	const reply = async (kind: "reply" | "reply-all" | "forward" = "reply") => {
 		if (view === "message") {
 			returnTo = draft ? returnTo : "message";
@@ -1161,6 +1199,18 @@ export function *App(
 
 		const original = opened;
 		if (!original) {
+			return;
+		}
+
+		const found = kind === "forward" ? null : threadDraft();
+		if (found && (found.draft || found.summary)) {
+			const existing =
+				found.draft ??
+				draftFrom(
+					await readMessage(await source(found.summary!.id)),
+					found.summary!.id,
+				);
+			compose(existing);
 			return;
 		}
 
@@ -1229,44 +1279,6 @@ export function *App(
 			refresh(() => draft = null);
 		}
 	};
-
-	const threadDraft =
-		(): {draft: Draft | null; summary: Summary | null} | null => {
-			if (!opened) {
-				return null;
-			}
-
-			const keys = new Set(
-				opened.emails.map((email) =>
-					messageKey(email.summary.messageId)).filter(Boolean),
-			);
-			const answers = (inReplyTo: string | undefined) =>
-				keys.has(messageKey(inReplyTo));
-			const local = localDrafts.find((each) => answers(each.inReplyTo));
-			if (local) {
-				return {draft: local, summary: null};
-			}
-
-			const summary = drafts
-				.filter((each) => answers(each.inReplyTo))
-				.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))[0];
-			if (!summary) {
-				return null;
-			}
-
-			const loaded = loadedDrafts.get(summary.id) ?? null;
-			if (!loadedDrafts.has(summary.id)) {
-				loadedDrafts.set(summary.id, null);
-				void source(summary.id)
-					.then(readMessage)
-					.then((message) => {
-						loadedDrafts.set(summary.id, draftFrom(message, summary.id));
-						refresh();
-					}, () => loadedDrafts.delete(summary.id));
-			}
-
-			return {draft: loaded, summary};
-		};
 
 	const openDraft = () => {
 		const found = threadDraft();
