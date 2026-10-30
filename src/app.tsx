@@ -28,7 +28,7 @@ import {
 	replyAllDraft,
 	replyDraft,
 } from "./outgoing.ts";
-import {Pager, PAGER_STYLE, Skeleton, type ThreadEmailView} from "./pager.tsx";
+import {Pager, PAGER_STYLE, Skeleton} from "./pager.tsx";
 import {highlight, isEmpty, matches, parseQuery, termsOf} from "./query.ts";
 import {
 	type ParserWindow,
@@ -200,8 +200,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	],
 	compose: [
 		"Ctrl+S  send (Ctrl+Enter too, where the terminal reports it)",
-		"  It goes after 10 seconds; z in the list takes it back",
-		"Esc  close and keep the draft   Ctrl+P  switch to the preview and back",
+		"  It goes after 10 seconds; z takes it back",
+		"Esc  done, keeping the draft   Ctrl+P  switch to the preview and back",
 		"Ctrl+O  show or fold the quoted reply   Shift+Tab  to the recipients",
 		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
 		"In To and Cc: Ctrl+N Ctrl+P  choose a suggestion   Tab Enter  take it   Esc  hide",
@@ -327,8 +327,6 @@ export function *App(
 	let localDrafts = [] as Draft[];
 	const loadedDrafts = new Map<string, Draft | null>();
 	let lastSaved = null as Draft | null;
-	let replyingTo = null as Shown | null;
-	let replyOpen = true;
 	let pristine = "";
 	let loading = true;
 	let focus = "list" as "folders" | "list";
@@ -929,16 +927,6 @@ export function *App(
 		}
 	};
 
-	const readRow = async (): Promise<Shown | null> => {
-		const row = visible()[selected];
-		if (!row) {
-			return null;
-		}
-
-		markRead(threadOf(row));
-		return readShown(row);
-	};
-
 	let identities = identitiesOf(config.from, config.identities ?? []);
 	let sightings = [] as Sighting[];
 	let contacts = null as Contact[] | null;
@@ -988,16 +976,18 @@ export function *App(
 		}
 	};
 
-	const compose = (next: Draft, original: Shown | null = null) => {
+	const compose = (next: Draft, inline = false) => {
 		gatherContacts();
 		refresh(() => {
-			returnTo = view === "message" && opened ? "message" : "list";
-			replyingTo = original;
-			replyOpen = true;
 			draft = next;
 			pristine = fingerprint(next);
-			view = "compose";
 			notice = "";
+			if (inline && opened) {
+				view = "message";
+			} else {
+				returnTo = "list";
+				view = "compose";
+			}
 		});
 	};
 
@@ -1135,7 +1125,25 @@ export function *App(
 	};
 
 	const reply = async (kind: "reply" | "reply-all" | "forward" = "reply") => {
-		const original = view === "message" ? opened : await readRow();
+		if (view === "message") {
+			returnTo = draft ? returnTo : "message";
+		} else {
+			const row = visible()[selected];
+			if (!row) {
+				return;
+			}
+
+			const conversation = await readConversation(row);
+			refresh(() => {
+				opened = conversation;
+				opening = null;
+				view = "message";
+			});
+			loadSnippets(conversation.thread);
+			returnTo = "list";
+		}
+
+		const original = opened;
 		if (!original) {
 			return;
 		}
@@ -1146,7 +1154,7 @@ export function *App(
 			: [lastSaved, ...localDrafts].find((each) =>
 				each && messageKey(each.inReplyTo) === answering);
 		if (local) {
-			compose(local, original);
+			compose(local, true);
 			return;
 		}
 
@@ -1155,7 +1163,7 @@ export function *App(
 			: await draftReplyingTo(original.message.messageId);
 		if (existing) {
 			const message = await readMessage(await source(existing.id));
-			compose(draftFrom(message, existing.id), original);
+			compose(draftFrom(message, existing.id), true);
 			return;
 		}
 
@@ -1176,7 +1184,7 @@ export function *App(
 			next.from = from;
 		}
 
-		compose(next, original);
+		compose(next, true);
 	};
 
 	const back = () => {
@@ -1185,7 +1193,6 @@ export function *App(
 			opened = null;
 			opening = null;
 			draft = null;
-			replyingTo = null;
 		});
 	};
 
@@ -1196,12 +1203,11 @@ export function *App(
 			localDrafts = [closing, ...localDrafts];
 		}
 
-		if (returnTo === "message" && opened) {
-			refresh(() => {
-				view = "message";
-				draft = null;
-				replyingTo = null;
-			});
+		if (view === "message" && opened && returnTo === "message") {
+			refresh(() => draft = null);
+			window.requestAnimationFrame(() =>
+				document.querySelector<HTMLElement>(".draft-entry .email-line")
+					?.focus());
 		} else {
 			back();
 		}
@@ -1248,7 +1254,8 @@ export function *App(
 	const openDraft = () => {
 		const found = threadDraft();
 		if (found && found.draft && opened) {
-			compose(found.draft, opened);
+			returnTo = "message";
+			compose(found.draft, true);
 		}
 	};
 
@@ -1329,53 +1336,6 @@ export function *App(
 			addressOf(entry) === from ||
 			entry.replace(/\s*<[^>]*>\s*$/, "").replace(/^"|"$/g, "").trim()
 				.toLowerCase() === from);
-	};
-	const threadBelow = (): ThreadEmailView[] | null => {
-		if (!replyingTo) {
-			return null;
-		}
-
-		if (returnTo === "message" && opened) {
-			const conversation = opened;
-			return conversation.emails.map((email, i) => {
-				const active = i === conversation.active;
-				const shown = active ? conversation : email.shown;
-				return {
-					key: messageKey(email.summary.messageId) || String(i),
-					from: isMine(email.summary) ? "me" : email.summary.from,
-					date: email.summary.date,
-					snippet: snippets.get(email.summary.id) ?? "",
-					open: email.open && !!shown,
-					mail: shown?.mail,
-					plainMail: shown?.plainMail,
-					plain: shown ? plainFor(shown) : false,
-					active,
-				};
-			});
-		}
-
-		const {summary} = replyingTo;
-		return [
-			{
-				key: messageKey(summary.messageId) || summary.id,
-				from: isMine(summary) ? "me" : summary.from,
-				date: summary.date,
-				snippet: snippets.get(summary.id) ?? "",
-				open: replyOpen,
-				mail: replyingTo.mail,
-				plainMail: replyingTo.plainMail,
-				plain: plainFor(replyingTo),
-				active: true,
-			},
-		];
-	};
-
-	const toggleBelow = (index: number) => {
-		if (returnTo === "message" && opened) {
-			toggleEmail(index);
-		} else {
-			refresh(() => replyOpen = !replyOpen);
-		}
 	};
 
 	const describe = (row: Summary): RowData => {
@@ -1681,8 +1641,8 @@ export function *App(
 				throw error;
 			}
 
-			if (view !== "compose") {
-				compose(sent);
+			if (!draft) {
+				compose(sent, view === "message" && !!sent.inReplyTo);
 				pristine = "";
 				say(`Not sent: ${reason}`);
 				return;
@@ -1790,7 +1750,7 @@ export function *App(
 			return;
 		}
 
-		compose(entry.draft);
+		compose(entry.draft, view === "message" && !!entry.draft.inReplyTo);
 		pristine = "";
 		say("Not sent.");
 	};
@@ -1880,6 +1840,8 @@ export function *App(
 		}
 	};
 
+	const draftIsUnchanged = () => !draft || fingerprint(draft) === pristine;
+
 	const save = (close: boolean): Promise<void> => {
 		const saved = draft;
 		if (!saved) {
@@ -1919,23 +1881,29 @@ export function *App(
 			end("save");
 		});
 		return run.catch((error: unknown) => {
-			if (close && view !== "compose") {
-				compose(saved);
+			if (close && !draft) {
+				compose(saved, view === "message" && !!saved.inReplyTo);
 			}
 
 			fail(error);
 		});
 	};
 
-	const draftIsUnchanged = () => !draft || fingerprint(draft) === pristine;
+	const closeEditor = () => {
+		if (draftIsUnchanged()) {
+			closeCompose();
+		} else {
+			save(true).catch(fail);
+		}
+	};
 
 	const commands: Record<string, (arg: string, bang: boolean) => unknown> = {
 		q: (_, bang) => {
 			if (view === "list") {
 				props.onquit();
-			} else if (view === "compose" && !bang && !draftIsUnchanged()) {
+			} else if (draft && !bang && !draftIsUnchanged()) {
 				say("E37: No write since last change (add ! to discard)");
-			} else if (view === "compose") {
+			} else if (draft) {
 				closeCompose(!bang);
 			} else {
 				back();
@@ -2538,7 +2506,7 @@ export function *App(
 						<span class="mode">plain text</span>
 					)}
 					<span class="count">
-						{view === "compose" && draft
+						{draft
 							? draft.savedAt
 								? `saved ${draft.savedAt.toTimeString().slice(0, 5)}`
 								: draft.saved ? "saved" : "not saved yet"
@@ -2674,7 +2642,21 @@ export function *App(
 									active: i === opened!.active,
 								}))}
 								reveal={opened.reveal}
-								draft={draftView()}
+								draft={draft ? null : draftView()}
+								composer={draft && (
+									<Compose
+										key={draft}
+										draft={draft}
+										from={config.from}
+										identities={identities}
+										window={window}
+										keys={document}
+										contacts={contacts}
+										inline
+										onsend={() => send().catch(fail)}
+										onclose={closeEditor}
+									/>
+								)}
 								onopendraft={openDraft}
 								ontoggle={toggleEmail}
 								onactivate={(index: number) =>
@@ -2687,7 +2669,7 @@ export function *App(
 								ontoggleplain={toggleShown}
 								blocked={blocked.size}
 								keys={document}
-								onquit={back}
+								onquit={() => draft ? closeEditor() : back()}
 								oncommand={onpagercommand}
 								onmailto={(fields: MailtoFields) =>
 									compose({...emptyDraft(), ...fields})}
@@ -2701,11 +2683,8 @@ export function *App(
 								window={window}
 								keys={document}
 								contacts={contacts}
-								thread={threadBelow()}
-								ontoggleemail={toggleBelow}
 								onsend={() => send().catch(fail)}
-								onclose={() =>
-									draftIsUnchanged() ? closeCompose() : save(true).catch(fail)}
+								onclose={closeEditor}
 							/>
 						)}
 					</div>
@@ -2719,8 +2698,10 @@ export function *App(
 				{help && (
 					<div class="help">
 						<div class="help-title">Keys</div>
-						{HELP[view === "opening" ? "message" : view].map((line) =>
-							<div>{line}</div>,
+						{HELP[draft
+							? "compose"
+							: view === "opening" ? "message" : view].map(
+							(line) => <div>{line}</div>,
 						)}
 					</div>
 				)}

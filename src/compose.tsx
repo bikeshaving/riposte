@@ -19,7 +19,6 @@ import {
 	messageHTML,
 	splitAddresses,
 } from "./outgoing.ts";
-import {revealIn, type ThreadEmailView, WHEN} from "./pager.tsx";
 import {type ParserWindow, prepare} from "./render.ts";
 
 export const COMPOSE_STYLE = `
@@ -50,7 +49,9 @@ export const COMPOSE_STYLE = `
 	.panes { flex: 1; min-height: 0; overflow: auto; }
 	.editor { min-height: 6lh; padding: 0 1ch; }
 	.editor.hidden { display: none; }
-	.compose .thread { border-top: 1px solid #444444; }
+	.compose.inline { display: block; flex: none; }
+	.compose.inline .panes { overflow: visible; }
+	.compose.inline .editor, .compose.inline .preview { min-height: 4lh; }
 	.editor .text { outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 	.quote-fold > summary { color: #8a8a8a; cursor: pointer; }
 	${MARKDOWN_LINES_STYLE}
@@ -74,8 +75,7 @@ export interface ComposeProps {
 	window: ParserWindow;
 	keys: EventTarget;
 	contacts?: Contact[] | null;
-	thread?: ThreadEmailView[] | null;
-	ontoggleemail?(index: number): unknown;
+	inline?: boolean;
 	onsend(): unknown;
 	onclose(): unknown;
 }
@@ -154,6 +154,16 @@ export function *Compose(
 			return;
 		}
 
+		const focused = root && root.ownerDocument.activeElement;
+		if (
+			props.inline &&
+			focused &&
+			focused !== focused.ownerDocument.body &&
+			!root!.contains(focused)
+		) {
+			return;
+		}
+
 		switch (keyName(ev as KeyboardEvent)) {
 			case "<Esc>":
 				ev.preventDefault();
@@ -227,31 +237,6 @@ export function *Compose(
 	const onfromfocus = () => this.refresh(() => picking = true);
 	const onfromblur = () => this.refresh(() => picking = false);
 
-	let revealing = -1;
-	let revealedAt = 0;
-	const revealEmail = () => {
-		const panes = root && root.querySelector<HTMLElement>(".panes");
-		const email =
-			panes && panes.querySelectorAll<HTMLElement>(".thread .email")[revealing];
-		if (panes && email && Date.now() - revealedAt < 1000) {
-			revealIn(panes, email);
-		}
-	};
-
-	const toggleEmail = (index: number) => {
-		revealing = index;
-		revealedAt = Date.now();
-		this.after(revealEmail);
-		props.ontoggleemail?.(index);
-	};
-
-	const staySafe = (ev: Event) => {
-		const target = ev.target as HTMLElement | null;
-		if (target && target.closest(".thread a")) {
-			ev.preventDefault();
-		}
-	};
-
 	const subject = (ev: Event) => {
 		draft.subject = (ev.target as HTMLInputElement).value;
 	};
@@ -286,7 +271,7 @@ export function *Compose(
 		}
 
 		yield (
-			<div class="compose" ref={attachRoot}>
+			<div class={props.inline ? "compose inline" : "compose"} ref={attachRoot}>
 				<div class="fields">
 					<div class="list">
 						<div
@@ -331,7 +316,7 @@ export function *Compose(
 						</div>
 					</div>
 				</div>
-				<div class="panes" onclick={staySafe}>
+				<div class="panes">
 					<div class={showPreview ? "editor hidden" : "editor"}>
 						<Body
 							state={state}
@@ -347,38 +332,11 @@ export function *Compose(
 							subscribe={subscribe}
 						/>
 					)}
-					{props.thread && props.thread.length > 0 && (
-						<div class="thread">
-							{props.thread.map((email, i) => (
-								<div
-									key={email.key}
-									class={email.active ? "email active" : "email"}
-								>
-									<div class="email-line" onclick={() => toggleEmail(i)}>
-										<span class="mark">{email.open ? "▾" : "▸"}</span>
-										<span class="who">{email.from}</span>
-										<span class="when">
-											{email.date ? WHEN.format(email.date) : ""}
-										</span>
-										<span class="snippet">
-											{email.open ? "" : email.snippet}
-										</span>
-									</div>
-									{email.open && email.mail && (
-										<MessageView
-											mail={email.plain && email.plainMail
-												? email.plainMail
-												: email.mail}
-											onmount={() => i === revealing && revealEmail()}
-										/>
-									)}
-								</div>
-							))}
-						</div>
-					)}
 				</div>
 				<div class="status">
-					<span>Ctrl+S send · Esc close and keep</span>
+					<span>
+						Ctrl+S send · Esc {props.inline ? "done" : "close and keep"}
+					</span>
 					<span class="spacer" />
 					<span>
 						{showPreview

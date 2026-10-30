@@ -1,0 +1,109 @@
+import {mkdtemp} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
+import {expect, test} from "@b9g/libuild/test";
+
+import type {Config} from "../src/config.ts";
+import {LocalStore} from "../src/mailbox.ts";
+import {openApp} from "../src/start.tsx";
+import {CELL, click, FakeTerminal, type} from "./terminal.ts";
+
+function mail(n: number, body: string, inReplyTo = ""): Uint8Array {
+	return new TextEncoder().encode(
+		[
+			"From: Ada <ada@example.com>",
+			"To: you@example.com",
+			"Subject: Looms",
+			`Date: Tue, ${n} Jan 2030 10:00:00 +0000`,
+			`Message-ID: <loom-${n}@example.com>`,
+			...inReplyTo ? [`In-Reply-To: ${inReplyTo}`] : [],
+			"",
+			body,
+			"",
+		].join("\r\n"),
+	);
+}
+
+test(
+	"a reply is written inside the conversation, which keeps working around it",
+	async () => {
+		const root = await mkdtemp(join(tmpdir(), "riposte-inline-"));
+		const store = new LocalStore(root);
+		await store.saveTo(".", mail(1, "The first card."), {seen: true});
+		await store.saveTo(
+			".",
+			mail(2, "The second card.", "<loom-1@example.com>"),
+			{seen: true},
+		);
+		const config: Config = {
+			from: "you@example.com",
+			smtp: null,
+			imap: null,
+			statePath: join(root, "riposte.db"),
+		};
+		const terminal = new FakeTerminal({cols: 80, rows: 30});
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const document = session.term.document as any;
+		const press = (keys: string) => type(terminal, session.term, keys);
+		const until = async (check: () => unknown) => {
+			for (let i = 0; i < 200 && !check(); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(!!check()).toBe(true);
+		};
+		const lines = () =>
+			[...document.querySelectorAll(".pager .email:not(.draft-entry)")];
+		const shown = (email: any) => {
+			const view = email.querySelector("mail-view");
+			return view ? view.shadowRoot.textContent : "";
+		};
+		try {
+			await until(() => document.querySelector(".row"));
+			await press("\r");
+			await until(() => lines().length === 2);
+			await press("r");
+			await until(() => document.querySelector(".pager .compose"));
+			await press("Brass, I think.");
+			expect(shown(lines()[1])).toBe("");
+			await click(
+				terminal,
+				session.term,
+				lines()[1].querySelector(".email-line"),
+			);
+			await until(() => shown(lines()[1]).includes("The first card."));
+			expect(document.querySelector(".pager .compose .text").textContent)
+				.toContain("Brass, I think.");
+			await press("\x1b");
+			await until(() => document.querySelector(".draft-entry"));
+			expect(document.querySelector(".pager .compose")).toBe(null);
+			expect(document.querySelector(".draft-entry .draft-text").textContent)
+				.toBe("Brass, I think.");
+			await until(() =>
+				document.activeElement.closest(".draft-entry"));
+			await press("\r");
+			await until(() => document.querySelector(".pager .compose"));
+			expect(document.querySelector(".pager .compose .text").textContent)
+				.toContain("Brass, I think.");
+			await press("\x1b");
+			await until(() => !document.querySelector(".pager .compose"));
+			await press("q");
+			await until(() => !document.querySelector(".pager"));
+			await press("r");
+			await until(() => document.querySelector(".pager .compose"));
+			expect(document.querySelector(".pager .compose .text").textContent)
+				.toContain("Brass, I think.");
+			await press("\x1b");
+			await until(() => !document.querySelector(".pager"));
+			expect(document.querySelector(".row")).not.toBe(null);
+		} finally {
+			terminal.send("q");
+			await session.closed;
+		}
+	},
+	30_000,
+);

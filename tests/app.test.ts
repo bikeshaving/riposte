@@ -254,8 +254,8 @@ test("a reply folds the quote, keeps it in the text, and shows the draft in the 
 	expect(document.querySelector(".quote-fold").open).toBe(true);
 	await press("\x0f");
 	expect(document.querySelector(".quote-fold").open).toBe(false);
-	expect(document.querySelector(".titlebar .where").textContent).toBe(
-		"Draft · Re: Notes on the Analytical Engine",
+	expect(document.querySelector(".pager .headers .subject").textContent).toBe(
+		"Notes on the Analytical Engine",
 	);
 	expect(document.querySelector(".titlebar .count").textContent).toBe(
 		"not saved yet",
@@ -804,15 +804,17 @@ async function write(to: string, subject: string, body: string): Promise<void> {
 	await until(() => !document.querySelector(".compose"));
 }
 
-test("a reply shows its conversation below, and Esc goes back to the email", async () => {
+test("a reply is written inside its conversation, and Esc leaves the conversation as it was", async () => {
 	await until(() => rows().length);
 	await press("\r");
 	await until(() => document.querySelector(".pager"));
 	await press("r");
-	await until(() => document.querySelector(".compose"));
+	await until(() => document.querySelector(".pager .compose"));
+	expect(document.querySelector(".pager .headers .subject")).not.toBe(null);
 	const top = (selector: string) =>
 		document.querySelector(selector).getBoundingClientRect().top;
 	expect(top(".field.from")).toBeLessThan(top(".field.subject"));
+	expect(top(".pager .compose")).toBeLessThan(top(".pager .email.active"));
 	const focused = () => {
 		const el = document.activeElement;
 		return el.dataset.name ?? el.className ?? el.localName;
@@ -835,10 +837,10 @@ test("a reply shows its conversation below, and Esc goes back to the email", asy
 	await press("\x1b[Z");
 	expect(document.activeElement.localName).toBe("input");
 	await until(() =>
-		document.querySelector(".compose .thread .email.active mail-view"));
+		document.querySelector(".pager .email.active mail-view"));
 	await press("\x1b");
-	await until(() => document.querySelector(".pager"));
-	expect(document.querySelector(".compose")).toBe(null);
+	await until(() => !document.querySelector(".compose"));
+	expect(document.querySelector(".pager")).not.toBe(null);
 	await press("q");
 	await until(() => !document.querySelector(".pager"));
 	expect(rows().length).toBeGreaterThan(0);
@@ -859,7 +861,7 @@ test("replying again while the draft saves opens that draft, not a new one", asy
 		await until(() => document.querySelector(".compose"));
 		await press("Thinking it over");
 		await press("\x1b");
-		await until(() => document.querySelector(".pager"));
+		await until(() => document.querySelector(".draft-entry"));
 		await press("r");
 		await until(() => document.querySelector(".compose"));
 		expect(document.querySelector(".text").textContent)

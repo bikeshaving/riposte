@@ -322,6 +322,7 @@ export interface PagerProps {
 	keys: EventTarget;
 	clipboard?: Partial<ClipboardOptions>;
 	draft?: {text: string; when: Date | null} | null;
+	composer?: Element | null;
 	onopendraft?(): unknown;
 	onquit(): unknown;
 	oncommand?(name: string): unknown;
@@ -737,7 +738,12 @@ export function *Pager(
 	};
 
 	const onkeydown = (ev: Event) => {
-		if (ev.defaultPrevented || isTyping(ev)) {
+		const target = ev.target as HTMLElement | null;
+		if (
+			ev.defaultPrevented ||
+			isTyping(ev) ||
+			(target && target.closest(".compose"))
+		) {
 			return;
 		}
 
@@ -1040,7 +1046,10 @@ export function *Pager(
 						</pre>
 					)}
 					<div class={raw ? "thread hidden" : "thread"}>
-						{props.draft && (
+						{props.composer && (
+							<div class="email draft-entry editing">{props.composer}</div>
+						)}
+						{!props.composer && props.draft && (
 							<div class="email draft-entry">
 								<div
 									class="email-line"

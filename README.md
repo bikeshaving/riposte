@@ -161,12 +161,13 @@ to copy, which needs a terminal that supports OSC 52.
 The body is Markdown. It goes out as `multipart/alternative`, with the
 Markdown as the plain text part and its rendering as the HTML part.
 
-A reply sits at the top of its conversation, like the newest email: the
-email you're answering shows open below the editor, and the older ones as a
-line each that a click opens. `Esc` saves the draft and goes back to the
-conversation, where it stays on top as a red Draft with your text: `Enter`,
-a click or `r` carries on writing, and `d` on it deletes it (after a y/n
-check; `z` brings it back). Sending puts your email in its place.
+A reply is written inside its conversation, as its newest entry: `r` opens
+an editor at the top of the conversation, and everything below it is the
+same conversation you were reading, so emails open and fold, links work and
+the header stays where it was. `Esc` saves the draft and leaves it on top as
+a red Draft with your text: `Enter`, a click or `r` carries on writing, and
+`d` on it deletes it (after a y/n check; `z` brings it back). Sending puts
+your email in its place. A new email (`c`) gets the whole screen.
 
 - `Ctrl+S` sends (`Ctrl+Enter` too, in terminals that report it). The email
   waits 10 seconds first, and `z` in the list brings it back to the editor.
