@@ -761,3 +761,72 @@ test(
 	},
 	60_000,
 );
+
+test(
+	"R picks up a reply draft made in another client",
+	async () => {
+		const server = await serve();
+		const dir = await mkdtemp(join(tmpdir(), "riposte-reload-"));
+		const store = new IMAPStore(
+			{
+				host: "127.0.0.1",
+				port: server.port,
+				secure: false,
+				user: "testuser",
+				passwordCommand: "printf testpass",
+			},
+			{cache: join(dir, "cache.db")},
+		);
+		const terminal = new FakeTerminal({cols: 80, rows: 20});
+		const config: Config = {from: "you@example.com", smtp: null, imap: null};
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const document = session.term.document as any;
+		const marker = () => document.querySelector(".row .from .draft");
+		const until = async (check: () => unknown) => {
+			for (let i = 0; i < 200 && !check(); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(!!check()).toBe(true);
+		};
+		try {
+			await until(() => document.querySelectorAll(".row").length === 2);
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			expect(marker()).toBe(null);
+			const other = new ImapFlow({
+				host: "127.0.0.1",
+				port: server.port,
+				secure: false,
+				auth: {user: "testuser", pass: "testpass"},
+				logger: false,
+			});
+			await other.connect();
+			await other.append(
+				"Drafts",
+				[
+					"From: you@example.com",
+					"To: ada@example.com",
+					"Subject: Re: Newer",
+					"In-Reply-To: <Newer@example.com>",
+					"Message-ID: <elsewhere@example.com>",
+					"",
+					"Started on my phone.",
+					"",
+				].join("\r\n"),
+				["\\Draft"],
+			);
+			await other.logout();
+			await type(terminal, session.term, "R");
+			await until(marker);
+		} finally {
+			terminal.send("q");
+			await session.closed;
+			await rm(dir, {recursive: true, force: true});
+			await server.close();
+		}
+	},
+	30_000,
+);

@@ -321,6 +321,7 @@ export function *App(
 	let opening = null as Summary | null;
 	let draft = null as Draft | null;
 	let returnTo = "list" as "list" | "message";
+	let justSent = [] as Summary[];
 	let lastSaved = null as Draft | null;
 	let replyingTo = null as Shown | null;
 	let replyOpen = true;
@@ -454,6 +455,7 @@ export function *App(
 	let more = false;
 	let fetching = false;
 	let loadMore = () => {};
+	let updateOpened = () => {};
 	const move = (to: number) => {
 		const count = visible().length;
 		selected = Math.max(0, Math.min(count - 1, to));
@@ -586,13 +588,20 @@ export function *App(
 	const loadRelated = async (target: Folder) => {
 		const role = target.role === "sent" ? "inbox" : "sent";
 		const where = folders.find((each) => each.role === role);
-		const next = where && target.role !== "drafts"
+		const listed = where && target.role !== "drafts"
 			? await store.list(where, {limit: PAGE}).catch(() => [])
 			: [];
+		const filed = new Set(
+			listed.map((summary) => messageKey(summary.messageId)),
+		);
+		justSent = justSent.filter((summary) =>
+			!filed.has(messageKey(summary.messageId)));
+		const next = role === "sent" ? [...justSent, ...listed] : listed;
 		if (folders[folder] === target) {
 			refresh(() => {
 				const current = visible()[selected];
 				related = next;
+				updateOpened();
 				const index = current
 					? visible().findIndex((row) =>
 						threadOf(row).here.includes(current))
@@ -614,6 +623,7 @@ export function *App(
 		refresh(() => {
 			const current = visible()[selected];
 			summaries = next;
+			updateOpened();
 			more = next.length >= limit;
 			const index = current
 				? visible().findIndex((row) =>
@@ -636,7 +646,13 @@ export function *App(
 		begin("check", "Checking mail");
 		try {
 			const before = new Set(summaries.map((summary) => summary.id));
-			await store.sync?.(where, limit);
+			const others = folders.filter((each) =>
+				each !== where && (each.role === "drafts" || each.role === "sent"));
+			await Promise.all([
+				store.sync?.(where, limit),
+				...others.map((each) =>
+					store.sync?.(each, PAGE).catch(() => false)),
+			]);
 			await refreshList();
 			const fresh = summaries.filter((summary) => !before.has(summary.id));
 			say(
@@ -677,11 +693,38 @@ export function *App(
 		refresh();
 		unwatch?.();
 		const target = folders[folder];
-		unwatch = store.watch
-			? store.watch(target, () => {
-				void refreshList().catch(fail);
-			})
-			: null;
+		const stops: Array<() => void> = [];
+		if (store.watch) {
+			stops.push(
+				store.watch(target, () => {
+					void refreshList().catch(fail);
+				}),
+			);
+		}
+
+		const draftsFolder = folders.find((each) => each.role === "drafts");
+		const sentFolder = folders.find((each) => each.role === "sent");
+		if (store.listen && draftsFolder && draftsFolder !== target) {
+			stops.push(
+				store.listen(draftsFolder, () => {
+					loadDrafts().catch(fail);
+				}),
+			);
+		}
+
+		if (store.listen && sentFolder && sentFolder !== target) {
+			stops.push(
+				store.listen(sentFolder, () => {
+					loadRelated(target).catch(fail);
+				}),
+			);
+		}
+
+		unwatch = () => {
+			for (const stop of stops) {
+				stop();
+			}
+		};
 		try {
 			const next = await store.list(target, {limit});
 			if (load !== loads) {
@@ -838,6 +881,48 @@ export function *App(
 		);
 		markRead(thread);
 		return {...emails[0].shown!, row, thread, emails, active: 0, reveal: 0};
+	};
+
+	updateOpened = () => {
+		if (!opened) {
+			return;
+		}
+
+		const conversation = opened;
+		const keyOf = (summary: Summary) =>
+			messageKey(summary.messageId) || summary.id;
+		const known = new Map(
+			conversation.emails.map((email) =>
+				[keyOf(email.summary), email]),
+		);
+		const thread = threadsOf(summaries, related).find((each) =>
+			each.messages.some((summary) => known.has(keyOf(summary))));
+		if (
+			!thread || thread.messages.every((summary) => known.has(keyOf(summary)))
+		) {
+			return;
+		}
+
+		const active = conversation.emails[conversation.active];
+		const emails = [...thread.messages].reverse().map((summary) =>
+			known.get(keyOf(summary)) ?? {summary, shown: null, open: false});
+		opened = {
+			...conversation,
+			thread,
+			emails,
+			active: Math.max(0, emails.indexOf(active)),
+		};
+		for (const email of emails) {
+			if (!known.has(keyOf(email.summary))) {
+				void readShown(email.summary).then((shown) => {
+					email.shown = shown;
+					email.open = true;
+					if (opened && opened.emails === emails) {
+						refresh(() => opened = {...opened!});
+					}
+				}, () => undefined);
+			}
+		}
 	};
 
 	const readRow = async (): Promise<Shown | null> => {
@@ -1036,10 +1121,13 @@ export function *App(
 			return null;
 		}
 
-		const found = (await store.list(where, {limit: PAGE}).catch(() => []))
-			.filter((each) => messageKey(each.inReplyTo) === key)
-			.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
-		return found[0] ?? null;
+		const answering = (list: Summary[]) =>
+			list
+				.filter((each) => messageKey(each.inReplyTo) === key)
+				.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))[0];
+		return answering(drafts) ??
+			answering(await store.list(where, {limit: PAGE}).catch(() => [])) ??
+			null;
 	};
 
 	const reply = async (kind: "reply" | "reply-all" | "forward" = "reply") => {
@@ -1056,7 +1144,6 @@ export function *App(
 			messageKey(lastSaved.inReplyTo) === answering
 		) {
 			compose(lastSaved, original);
-			say("You already have a draft reply to this; here it is.");
 			return;
 		}
 
@@ -1066,7 +1153,6 @@ export function *App(
 		if (existing) {
 			const message = await readMessage(await source(existing.id));
 			compose(draftFrom(message, existing.id), original);
-			say("You already have a draft reply to this; here it is.");
 			return;
 		}
 
@@ -1439,13 +1525,13 @@ export function *App(
 		void loadFolder(folders.indexOf(target)).catch(fail);
 	};
 
-	const refreshFolders = async (name: string) => {
+	const refreshFolders = async (role: "drafts" | "sent") => {
 		folders = await store.folders();
-		if (folders[folder]?.name === name) {
+		if (folders[folder]?.role === role) {
 			await loadFolder(folder);
-		} else if (name === "Drafts") {
+		} else if (role === "drafts") {
 			await loadDrafts();
-		} else if (name === "Sent" && folders[folder]) {
+		} else if (folders[folder]) {
 			await loadRelated(folders[folder]);
 		}
 	};
@@ -1495,11 +1581,26 @@ export function *App(
 				await store.discard(sent.saved).catch(() => undefined);
 			}
 
-			await refreshFolders("Drafts").catch(() => undefined);
+			await refreshFolders("drafts").catch(() => undefined);
 			say(`Not sent to ${to}: ${reason}. It's in Drafts.`);
 			return;
 		}
 
+		const replied = [...summaries, ...related].find((summary) =>
+			messageKey(summary.messageId) === messageKey(sent.inReplyTo));
+		const mine: Summary = {
+			id: `sent:${outgoing.messageId}`,
+			from: addressOf(sent.from || config.from),
+			subject: sent.subject,
+			date: new Date(),
+			seen: true,
+			messageId: outgoing.messageId,
+			inReplyTo: sent.inReplyTo ?? "",
+			references: (sent.references ?? "").split(/\s+/).filter(Boolean),
+			threadId: replied?.threadId ?? "",
+		};
+		sources.set(mine.id, Promise.resolve(outgoing.raw));
+		justSent = [mine, ...justSent];
 		try {
 			await saving;
 			await store.save("sent", outgoing.raw, outgoing.messageId);
@@ -1508,7 +1609,8 @@ export function *App(
 				summaries = summaries.filter((summary) => summary.id !== sent.saved);
 			}
 
-			await refreshFolders("Sent");
+			await refreshFolders("sent");
+			await loadDrafts();
 			say(`Sent to ${to}.`);
 		} catch (error) {
 			say(
@@ -1682,7 +1784,7 @@ export function *App(
 				await store.discard(previous).catch(() => undefined);
 			}
 
-			await refreshFolders("Drafts");
+			await refreshFolders("drafts");
 			say("Saved to Drafts.");
 		});
 		saving = run.catch(() => undefined);
@@ -2180,6 +2282,7 @@ export function *App(
 	});
 	void outbox.restore().catch(fail);
 	this.cleanup(() => {
+		unwatch?.();
 		clearTimeout(searchTimer);
 		outbox.dispose();
 		window.removeEventListener("beforeunload", sendBeforeClosing);

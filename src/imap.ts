@@ -747,6 +747,14 @@ export class IMAPStore implements Store {
 		await cache?.remove([id]);
 	}
 
+	listen(folder: Folder, onchange: () => unknown): () => void {
+		const listener = {path: folder.path, onchange};
+		this.listeners.add(listener);
+		return () => {
+			this.listeners.delete(listener);
+		};
+	}
+
 	watch(folder: Folder, onchange: () => unknown): () => void {
 		let stopped = false;
 		const listener = {path: folder.path, onchange};

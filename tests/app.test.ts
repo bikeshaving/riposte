@@ -368,7 +368,6 @@ test("replying to a message with a draft reply opens that draft", async () => {
 	expect(selected()).toBe("Notes on the Analytical Engine");
 	await press("r");
 	await until(() => document.querySelector(".compose"));
-	await until(() => notice().startsWith("You already have a draft reply"));
 	expect(document.querySelector(".text").textContent).toContain(
 		"**Bold** idea",
 	);
@@ -844,9 +843,6 @@ test("replying again while the draft saves opens that draft, not a new one", asy
 		await until(() => document.querySelector(".compose"));
 		expect(document.querySelector(".text").textContent)
 			.toContain("Thinking it over");
-		expect(notice()).toBe(
-			"You already have a draft reply to this; here it is.",
-		);
 	} finally {
 		store.save = save;
 		release();
@@ -855,6 +851,43 @@ test("replying again while the draft saves opens that draft, not a new one", asy
 	await until(() => notice() === "Saved to Drafts.");
 	await press("\x1b");
 	await until(() => document.querySelector(".pager"));
+	await press("q");
+	await until(() => !document.querySelector(".pager"));
+});
+
+test("a sent reply joins the open conversation at once, even when the server files it later", async () => {
+	config.smtp = {host: "127.0.0.1", port, secure: false};
+	delivered.length = 0;
+	const save = store.save.bind(store);
+	store.save = (role, raw, messageId) =>
+		role === "sent" ? Promise.resolve("") : save(role, raw, messageId);
+	const who = () => [...document.querySelectorAll(".pager .email-line .who")]
+		.map((el: any) => el.textContent);
+	try {
+		await press("\r");
+		await until(() => document.querySelector(".pager"));
+		const before = who().length;
+		await press("r");
+		await until(() => document.querySelector(".compose"));
+		await press("Agreed.");
+		await press("\x13");
+		await until(() => notice().startsWith("Sent to"));
+		await until(() => document.querySelector(".pager"));
+		await until(() => who().length === Math.max(before, 1) + 1);
+		const mine = who().indexOf("me");
+		expect(mine).toBeGreaterThanOrEqual(0);
+		await until(
+			() =>
+				document
+					.querySelectorAll(".pager .email")[mine]
+					.querySelector("mail-view")
+					?.shadowRoot.textContent.includes("Agreed."),
+		);
+	} finally {
+		store.save = save;
+		config.smtp = null;
+	}
+
 	await press("q");
 	await until(() => !document.querySelector(".pager"));
 });
