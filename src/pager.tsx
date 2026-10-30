@@ -86,7 +86,8 @@ export const PAGER_STYLE = `
 	.headers .attachment .size { color: #8a8a8a; }
 	.headers .attachment.selected { background-color: #d0d0d0; color: #000000; }
 	.headers .attachment.selected .type, .headers .attachment.selected .size { color: #444444; }
-	.scroller { flex: 1; overflow: auto; }
+	.scroller { flex: 1; overflow: auto; outline: none; }
+	.dock { height: 50%; flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid #005f87; }
 	.version { contain: layout paint; }
 	.version.hidden { display: none; }
 	.status {
@@ -1039,16 +1040,18 @@ export function *Pager(
 						</div>
 					))}
 				</div>
-				<div class="scroller" ref={attachScroller} onscroll={onscroll}>
+				<div
+					class="scroller"
+					tabindex="-1"
+					ref={attachScroller}
+					onscroll={onscroll}
+				>
 					{raw && (
 						<pre class="raw">
 							{rawText(raw, message.headers ?? [], message.source)}
 						</pre>
 					)}
 					<div class={raw ? "thread hidden" : "thread"}>
-						{props.composer && (
-							<div class="email draft-entry editing">{props.composer}</div>
-						)}
 						{!props.composer && props.draft && (
 							<div class="email draft-entry">
 								<div
@@ -1211,6 +1214,7 @@ export function *Pager(
 					{reader.buffer && (<span class="pending">{reader.buffer}</span>)}
 					<span class="position">{position}</span>
 				</div>
+				{props.composer && <div class="dock">{props.composer}</div>}
 			</div>
 		);
 	}

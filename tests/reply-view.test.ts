@@ -69,6 +69,11 @@ test(
 			await press("r");
 			await until(() => document.querySelector(".pager .compose"));
 			await press("Brass, I think.");
+			await press("\x17");
+			expect(document.activeElement.closest(".dock")).toBe(null);
+			await press("\x17");
+			expect(document.activeElement.className).toBe("text");
+			await press(" Iron rusts.");
 			expect(shown(lines()[1])).toBe("");
 			await click(
 				terminal,
@@ -82,7 +87,7 @@ test(
 			await until(() => document.querySelector(".draft-entry"));
 			expect(document.querySelector(".pager .compose")).toBe(null);
 			expect(document.querySelector(".draft-entry .draft-text").textContent)
-				.toBe("Brass, I think.");
+				.toBe("Brass, I think. Iron rusts.");
 			await until(() =>
 				document.activeElement.closest(".draft-entry"));
 			await press("\r");

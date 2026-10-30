@@ -202,6 +202,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Ctrl+S  send (Ctrl+Enter too, where the terminal reports it)",
 		"  It goes after 10 seconds; z takes it back",
 		"Esc  done, keeping the draft   Ctrl+P  switch to the preview and back",
+		"Ctrl+W  move between a reply and its conversation",
 		"Ctrl+O  show or fold the quoted reply   Shift+Tab  to the recipients",
 		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
 		"In To and Cc: Ctrl+N Ctrl+P  choose a suggestion   Tab Enter  take it   Esc  hide",
@@ -2175,12 +2176,42 @@ export function *App(
 		}
 	};
 
+	let lastInDock = null as HTMLElement | null;
+	const switchPane = () => {
+		const focused = document.activeElement as HTMLElement | null;
+		const dock = document.querySelector<HTMLElement>(".pager .dock");
+		if (!dock) {
+			return;
+		}
+
+		if (focused && dock.contains(focused)) {
+			lastInDock = focused;
+			const target =
+				document.querySelector<
+					HTMLElement
+				>(".pager .email.active .email-line") ??
+				document.querySelector<HTMLElement>(".pager .scroller");
+			target?.focus();
+		} else {
+			const target = lastInDock && dock.contains(lastInDock)
+				? lastInDock
+				: dock.querySelector<HTMLElement>(".text");
+			target?.focus();
+		}
+	};
+
 	const onkeydown = (ev: Event) => {
 		if (ev.defaultPrevented || prompt) {
 			return;
 		}
 
 		const key = keyName(ev as KeyboardEvent);
+		if (key === "<C-w>" && draft && view === "message") {
+			ev.preventDefault();
+			switchPane();
+			return;
+		}
+
 		if (confirming) {
 			ev.preventDefault();
 			const {yes} = confirming;

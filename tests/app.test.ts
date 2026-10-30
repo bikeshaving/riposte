@@ -814,7 +814,7 @@ test("a reply is written inside its conversation, and Esc leaves the conversatio
 	const top = (selector: string) =>
 		document.querySelector(selector).getBoundingClientRect().top;
 	expect(top(".field.from")).toBeLessThan(top(".field.subject"));
-	expect(top(".pager .compose")).toBeLessThan(top(".pager .email.active"));
+	expect(top(".pager .scroller")).toBeLessThan(top(".pager .dock"));
 	const focused = () => {
 		const el = document.activeElement;
 		return el.dataset.name ?? el.className ?? el.localName;

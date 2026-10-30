@@ -49,9 +49,6 @@ export const COMPOSE_STYLE = `
 	.panes { flex: 1; min-height: 0; overflow: auto; }
 	.editor { min-height: 6lh; padding: 0 1ch; }
 	.editor.hidden { display: none; }
-	.compose.inline { display: block; flex: none; }
-	.compose.inline .panes { overflow: visible; }
-	.compose.inline .editor, .compose.inline .preview { min-height: 4lh; }
 	.editor .text { outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 	.quote-fold > summary { color: #8a8a8a; cursor: pointer; }
 	${MARKDOWN_LINES_STYLE}
@@ -335,7 +332,9 @@ export function *Compose(
 				</div>
 				<div class="status">
 					<span>
-						Ctrl+S send · Esc {props.inline ? "done" : "close and keep"}
+						Ctrl+S send · Esc {props.inline
+							? "done · Ctrl+W conversation"
+							: "close and keep"}
 					</span>
 					<span class="spacer" />
 					<span>
