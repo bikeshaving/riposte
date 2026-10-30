@@ -7,7 +7,9 @@ import BunDriver from "@b9g/zen/bun";
 
 import type {Folder, Role, Summary} from "./store.ts";
 
-const VERSION = 7;
+const VERSION = 8;
+const SOURCES = 200;
+const LARGEST = 5_000_000;
 
 const Mailboxes = table("mailboxes", {
 	path: z.string().db.primary(),
@@ -42,6 +44,13 @@ const Messages = table(
 	},
 	{indexes: [["folder", "date"], ["folder", "uid"]]},
 );
+
+const Sources = table("sources", {
+	id: z.string().db.primary(),
+	folder: z.string(),
+	opened: z.number().db.index(),
+	source: z.string(),
+});
 
 export interface MailboxState {
 	path: string;
@@ -89,6 +98,7 @@ export class Cache {
 					}
 
 					await db.ensureTable(Folders);
+					await db.ensureTable(Sources);
 				})(),
 			);
 		});
@@ -131,6 +141,7 @@ export class Cache {
 
 	async clear(path: string): Promise<void> {
 		await this.db.exec`DELETE FROM ${Messages} WHERE folder = ${path}`;
+		await this.db.exec`DELETE FROM ${Sources} WHERE folder = ${path}`;
 		await this.db.exec`DELETE FROM ${Mailboxes} WHERE path = ${path}`;
 	}
 
@@ -218,7 +229,50 @@ export class Cache {
 			await this.db.exec`
 				DELETE FROM ${Messages} WHERE ${Messages.in("id", ids.slice(i, i + 200))}
 			`;
+			await this.db.exec`
+				DELETE FROM ${Sources} WHERE ${Sources.in("id", ids.slice(i, i + 200))}
+			`;
 		}
+	}
+
+	async source(id: string): Promise<Uint8Array | null> {
+		const row = await this.db.get(Sources, id);
+		if (!row) {
+			return null;
+		}
+
+		await this.db.exec`
+			UPDATE ${Sources} SET opened = ${Date.now()} WHERE id = ${id}
+		`;
+		return new Uint8Array(Buffer.from(row.source, "base64"));
+	}
+
+	async keepSource(
+		id: string,
+		folder: string,
+		source: Uint8Array,
+	): Promise<void> {
+		if (source.length > LARGEST) {
+			return;
+		}
+
+		const row = {
+			id,
+			folder,
+			opened: Date.now(),
+			source: Buffer.from(source).toString("base64"),
+		};
+		await this.db.exec`
+			INSERT INTO ${Sources} ${Sources.values([row])}
+			ON CONFLICT(id) DO UPDATE SET
+				opened = excluded.opened,
+				source = excluded.source
+		`;
+		await this.db.exec`
+			DELETE FROM ${Sources} WHERE id NOT IN (
+				SELECT id FROM ${Sources} ORDER BY opened DESC LIMIT ${SOURCES}
+			)
+		`;
 	}
 
 	async close(): Promise<void> {

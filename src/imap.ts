@@ -566,6 +566,12 @@ export class IMAPStore implements Store {
 	}
 
 	async read(id: string): Promise<Uint8Array> {
+		const cache = await this.cache();
+		const kept = cache ? await cache.source(id).catch(() => null) : null;
+		if (kept) {
+			return kept;
+		}
+
 		this.counts.reads++;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const stalled = new Promise<never>((_, reject) => {
@@ -579,7 +585,10 @@ export class IMAPStore implements Store {
 		const fetching = this.fetchSource(id);
 		fetching.catch(() => undefined);
 		try {
-			return await Promise.race([fetching, stalled]);
+			const source = await Promise.race([fetching, stalled]);
+			void cache?.keepSource(id, decodeId(id)[0], source)
+				.catch(() => undefined);
+			return source;
 		} finally {
 			clearTimeout(timer);
 		}

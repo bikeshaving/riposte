@@ -118,6 +118,29 @@ test("lists page through older mail and come back from the cache", async () => {
 	}
 });
 
+test("an email opened once opens again after a restart, without the server", async () => {
+	const server = await serve(3);
+	try {
+		await withCache(async (path) => {
+			const store = storeFor(server.port, path);
+			const [inbox] = await store.folders();
+			const [newest] = await store.list(inbox);
+			await store.read(newest.id);
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			await store.close();
+
+			await server.close();
+			const offline = storeFor(server.port, path);
+			const source = new TextDecoder().decode(await offline.read(newest.id));
+			expect(source).toContain("Body 3");
+			expect(offline.counts.reads).toBe(0);
+			await offline.close();
+		});
+	} finally {
+		await server.close().catch(() => undefined);
+	}
+});
+
 test("a sync picks up new, read and deleted mail", async () => {
 	const server = await serve(5);
 	try {
