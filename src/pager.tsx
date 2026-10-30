@@ -54,6 +54,10 @@ export const PAGER_STYLE = `
 	.email-line .when { width: 18ch; flex: none; margin-right: 1ch; }
 	.email-line .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.thread.hidden { display: none; }
+	.draft-entry .who .draft { color: #ff5f5f; }
+	.draft-entry .email-line:focus .draft { color: #af0000; }
+	.draft-text { padding: 1em 1ch; white-space: pre-wrap; overflow-wrap: anywhere; color: #d0d0d0; cursor: pointer; }
+	.draft-text.empty { color: #6c6c6c; }
 	.headers .label { color: #808080; }
 	.headers .top, .headers .people, .headers .extras { display: flex; height: 1em; white-space: nowrap; }
 	.headers .subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
@@ -302,6 +306,8 @@ export interface PagerProps {
 	bindings?: Bindings;
 	keys: EventTarget;
 	clipboard?: Partial<ClipboardOptions>;
+	draft?: {text: string; when: Date | null} | null;
+	onopendraft?(): unknown;
 	onquit(): unknown;
 	oncommand?(name: string): unknown;
 	onopen?(url: URL): unknown;
@@ -998,6 +1004,37 @@ export function *Pager(
 						</pre>
 					)}
 					<div class={raw ? "thread hidden" : "thread"}>
+						{props.draft && (
+							<div class="email draft-entry">
+								<div
+									class="email-line"
+									tabindex="0"
+									onclick={() => props.onopendraft?.()}
+									onkeydown={(ev: Event) => {
+										const key = keyName(ev as KeyboardEvent);
+										if (key === "<CR>" || key === "o") {
+											ev.preventDefault();
+											props.onopendraft?.();
+										}
+									}}
+								>
+									<span class="mark">▾</span>
+									<span class="who">
+										me <span class="draft">Draft</span>
+									</span>
+									<span class="when">
+										{props.draft.when ? WHEN.format(props.draft.when) : ""}
+									</span>
+									<span class="snippet" />
+								</div>
+								<div
+									class={props.draft.text ? "draft-text" : "draft-text empty"}
+									onclick={() => props.onopendraft?.()}
+								>
+									{props.draft.text || "Nothing written yet."}
+								</div>
+							</div>
+						)}
 						{threaded()
 							? props.emails!.map((email, i) => (
 								<div

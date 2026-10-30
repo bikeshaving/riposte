@@ -892,6 +892,44 @@ test("a sent reply joins the open conversation at once, even when the server fil
 	await until(() => !document.querySelector(".pager"));
 });
 
+test("a reply draft stays in its conversation, opens again, and d deletes it", async () => {
+	const entry = () => document.querySelector(".pager .draft-entry");
+	await press("\r");
+	await until(() => document.querySelector(".pager"));
+	expect(entry()).toBe(null);
+	await press("r");
+	await until(() => document.querySelector(".compose"));
+	await press("Let me think.");
+	await press("\x1b");
+	await until(entry);
+	expect(entry().querySelector(".draft-text").textContent).toBe(
+		"Let me think.",
+	);
+	await until(() => notice() === "Saved to Drafts.");
+	await press("r");
+	await until(() => document.querySelector(".compose"));
+	expect(document.querySelector(".text").textContent).toContain(
+		"Let me think.",
+	);
+	await press("\x1b");
+	await until(entry);
+	entry().querySelector(".email-line").focus();
+	await press("d");
+	await until(() => document.querySelector(".prompt.confirm"));
+	await press("y");
+	await until(() => !entry());
+	expect(notice()).toBe("Draft deleted. z undoes.");
+	await press("z");
+	await until(entry);
+	entry().querySelector(".email-line").focus();
+	await press("d");
+	await until(() => document.querySelector(".prompt.confirm"));
+	await press("y");
+	await until(() => !entry());
+	await press("q");
+	await until(() => !document.querySelector(".pager"));
+});
+
 test("Ctrl+S waits before sending, and z takes the email back", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};
 	config.sendDelay = 1;

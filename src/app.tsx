@@ -3,7 +3,7 @@ import type {Children, Context, Element} from "@b9g/crank";
 import {Activity, ACTIVITY_STYLE} from "./activity.tsx";
 import {readAddressBook} from "./addressbook.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
-import {Compose, COMPOSE_STYLE} from "./compose.tsx";
+import {Compose, COMPOSE_STYLE, writtenPart} from "./compose.tsx";
 import {type Config, saveState} from "./config.ts";
 import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
 import {identitiesOf, pickIdentity} from "./identities.ts";
@@ -192,6 +192,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"gc  sender checks (or click the mark after From)",
 		"r  reply   a  reply all   f  forward",
 		"e  archive   d #  delete (asks first)   !  spam   v  move to   U  mark unread",
+		"z  undo   Your reply draft sits on top: Enter or r continues it, d deletes it",
 		"X  unsubscribe from a mailing list (asks first)",
 		"R Ctrl+R  check for new mail",
 		"Ctrl+C  copy the selected text   Ctrl+Q  quit",
@@ -321,7 +322,10 @@ export function *App(
 	let opening = null as Summary | null;
 	let draft = null as Draft | null;
 	let returnTo = "list" as "list" | "message";
+	let saving = Promise.resolve();
 	let justSent = [] as Summary[];
+	let localDrafts = [] as Draft[];
+	const loadedDrafts = new Map<string, Draft | null>();
 	let lastSaved = null as Draft | null;
 	let replyingTo = null as Shown | null;
 	let replyOpen = true;
@@ -1137,13 +1141,12 @@ export function *App(
 		}
 
 		const answering = messageKey(original.message.messageId);
-		if (
-			kind !== "forward" &&
-			lastSaved &&
-			answering &&
-			messageKey(lastSaved.inReplyTo) === answering
-		) {
-			compose(lastSaved, original);
+		const local = kind === "forward" || !answering
+			? null
+			: [lastSaved, ...localDrafts].find((each) =>
+				each && messageKey(each.inReplyTo) === answering);
+		if (local) {
+			compose(local, original);
 			return;
 		}
 
@@ -1186,7 +1189,13 @@ export function *App(
 		});
 	};
 
-	const closeCompose = () => {
+	const closeCompose = (keep = true) => {
+		const closing = draft;
+		localDrafts = localDrafts.filter((each) => each !== closing);
+		if (keep && closing && closing.inReplyTo && writtenPart(closing.body)) {
+			localDrafts = [closing, ...localDrafts];
+		}
+
 		if (returnTo === "message" && opened) {
 			refresh(() => {
 				view = "message";
@@ -1196,6 +1205,114 @@ export function *App(
 		} else {
 			back();
 		}
+	};
+
+	const threadDraft =
+		(): {draft: Draft | null; summary: Summary | null} | null => {
+			if (!opened) {
+				return null;
+			}
+
+			const keys = new Set(
+				opened.emails.map((email) =>
+					messageKey(email.summary.messageId)).filter(Boolean),
+			);
+			const answers = (inReplyTo: string | undefined) =>
+				keys.has(messageKey(inReplyTo));
+			const local = localDrafts.find((each) => answers(each.inReplyTo));
+			if (local) {
+				return {draft: local, summary: null};
+			}
+
+			const summary = drafts
+				.filter((each) => answers(each.inReplyTo))
+				.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))[0];
+			if (!summary) {
+				return null;
+			}
+
+			const loaded = loadedDrafts.get(summary.id) ?? null;
+			if (!loadedDrafts.has(summary.id)) {
+				loadedDrafts.set(summary.id, null);
+				void source(summary.id)
+					.then(readMessage)
+					.then((message) => {
+						loadedDrafts.set(summary.id, draftFrom(message, summary.id));
+						refresh();
+					}, () => loadedDrafts.delete(summary.id));
+			}
+
+			return {draft: loaded, summary};
+		};
+
+	const openDraft = () => {
+		const found = threadDraft();
+		if (found && found.draft && opened) {
+			compose(found.draft, opened);
+		}
+	};
+
+	const deleteDraft = async () => {
+		const found = threadDraft();
+		const where = folders.find((each) => each.role === "drafts");
+		if (!found || !where) {
+			return;
+		}
+
+		if (found.draft) {
+			localDrafts = localDrafts.filter((each) => each !== found.draft);
+			await saving;
+		}
+
+		const id = found.draft?.saved || found.summary?.id;
+		if (!id) {
+			refresh();
+			say("Draft deleted.");
+			return;
+		}
+
+		const summary =
+			drafts.find((each) => each.id === id) ??
+			{
+				id,
+				from: "me",
+				subject: found.draft?.subject ?? "",
+				date: found.draft?.savedAt ?? null,
+				seen: true,
+				messageId: found.draft?.messageId,
+				inReplyTo: found.draft?.inReplyTo,
+			};
+		undos.push({
+			kind: "move",
+			action: "delete",
+			moved: store.move(id, "trash"),
+			from: where,
+			summary,
+		});
+		loadedDrafts.delete(id);
+		refresh(() => drafts = drafts.filter((each) => each.id !== id));
+		say("Draft deleted. z undoes.");
+	};
+
+	const draftView = () => {
+		const found = threadDraft();
+		if (!found) {
+			return null;
+		}
+
+		return {
+			text: found.draft ? writtenPart(found.draft.body) : "…",
+			when: found.draft?.savedAt ?? found.summary?.date ?? null,
+		};
+	};
+
+	const askDeleteDraft = () => {
+		refresh(
+			() => confirming = {
+				text: "Delete this draft? y/n",
+				yes: () => deleteDraft().catch(fail),
+			},
+		);
 	};
 
 	const current = () =>
@@ -1315,6 +1432,8 @@ export function *App(
 			return;
 		}
 
+		const gone = new Set(chosen.map((summary) => summary.id));
+		localDrafts = localDrafts.filter((each) => !gone.has(each.saved ?? ""));
 		refresh(() => {
 			summaries = summaries.filter((candidate) => !chosen.includes(candidate));
 			if (found) {
@@ -1536,7 +1655,6 @@ export function *App(
 		}
 	};
 
-	let saving = Promise.resolve();
 	let sending = false;
 	let quitting = false;
 	const forgetSend = (id: string) => {
@@ -1654,7 +1772,7 @@ export function *App(
 			sending = false;
 		}
 
-		closeCompose();
+		closeCompose(false);
 		const sendDelay = config.sendDelay ?? 10;
 		const entry = outbox.add(outgoing, sent, sendDelay);
 		if (sendDelay > 0) {
@@ -1741,6 +1859,11 @@ export function *App(
 		}
 
 		say(text);
+		if (entries.some((entry) =>
+			entry.kind === "move" && entry.from.role === "drafts")) {
+			void loadDrafts();
+		}
+
 		if (stale) {
 			await refreshList();
 			return;
@@ -1796,7 +1919,7 @@ export function *App(
 			end("save");
 		});
 		return run.catch((error: unknown) => {
-			if (close && view === "list") {
+			if (close && view !== "compose") {
 				compose(saved);
 			}
 
@@ -1813,7 +1936,7 @@ export function *App(
 			} else if (view === "compose" && !bang && !draftIsUnchanged()) {
 				say("E37: No write since last change (add ! to discard)");
 			} else if (view === "compose") {
-				closeCompose();
+				closeCompose(!bang);
 			} else {
 				back();
 			}
@@ -2206,7 +2329,14 @@ export function *App(
 		if (name === "reply" || name === "reply-all" || name === "forward") {
 			void reply(name).catch(fail);
 		} else if (name === "delete") {
-			askDelete();
+			const focused = document.activeElement as HTMLElement | null;
+			if (focused && focused.closest(".draft-entry")) {
+				askDeleteDraft();
+			} else {
+				askDelete();
+			}
+		} else if (name === "undo") {
+			void undo().catch(fail);
 		} else if (name === "unsubscribe") {
 			void askUnsubscribe().catch(fail);
 		} else if (name === "archive" || name === "unread" || name === "spam") {
@@ -2544,6 +2674,8 @@ export function *App(
 									active: i === opened!.active,
 								}))}
 								reveal={opened.reveal}
+								draft={draftView()}
+								onopendraft={openDraft}
 								ontoggle={toggleEmail}
 								onactivate={(index: number) =>
 									activate(index, false).catch(fail)}

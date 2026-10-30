@@ -163,8 +163,10 @@ Markdown as the plain text part and its rendering as the HTML part.
 
 A reply sits at the top of its conversation, like the newest email: the
 email you're answering shows open below the editor, and the older ones as a
-line each that a click opens. Closing or sending goes back to the email you
-were reading.
+line each that a click opens. `Esc` saves the draft and goes back to the
+conversation, where it stays on top as a red Draft with your text: `Enter`,
+a click or `r` carries on writing, and `d` on it deletes it (after a y/n
+check; `z` brings it back). Sending puts your email in its place.
 
 - `Ctrl+S` sends (`Ctrl+Enter` too, in terminals that report it). The email
   waits 10 seconds first, and `z` in the list brings it back to the editor.

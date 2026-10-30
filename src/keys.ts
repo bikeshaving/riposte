@@ -148,6 +148,7 @@ export const PAGER_BINDINGS: Bindings = {
 	gm: "raw-mime",
 	gs: "raw-source",
 	gc: "checks",
+	z: "undo",
 	R: "refresh",
 	"<C-r>": "refresh",
 	"?": "help",
