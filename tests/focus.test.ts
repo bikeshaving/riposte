@@ -81,3 +81,68 @@ test(
 	},
 	30_000,
 );
+
+test(
+	"J brings the next email to the top, and the header stays on it",
+	async () => {
+		const root = await mkdtemp(join(tmpdir(), "riposte-focus-"));
+		const store = new LocalStore(root);
+		const long = (n: number, lines = 20) =>
+			Array.from({length: lines}, (_, i) => `<p>Email ${n}, line ${i}.</p>`)
+				.join("");
+		await store.saveTo(".", mail(1, long(1)), {seen: false});
+		await store.saveTo(".", mail(2, long(2, 2), "<focus-1@example.com>"), {
+			seen: false,
+		});
+		await store.saveTo(".", mail(3, long(3), "<focus-2@example.com>"), {
+			seen: false,
+		});
+		const config: Config = {from: "you@example.com", smtp: null, imap: null};
+		const terminal = new FakeTerminal({cols: 60, rows: 24});
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const document = session.term.document as any;
+		const until = async (check: () => unknown) => {
+			for (let i = 0; i < 200 && !check(); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(!!check()).toBe(true);
+		};
+		const active = () =>
+			[...document.querySelectorAll(".pager .email")]
+				.findIndex((email: any) => email.classList.contains("active"));
+		const date = () => document.querySelector(".headers .date").textContent;
+		try {
+			await until(() => document.querySelector(".row"));
+			terminal.send("\r");
+			await until(() =>
+				document.querySelectorAll(".pager .email.open mail-view").length ===
+					3);
+			expect(date()).toContain("Jan 3");
+			terminal.send("J");
+			await until(() => active() === 1);
+			for (let i = 0; i < 5; i++) {
+				await frame(session.term);
+			}
+
+			const scroller = document.querySelector(".pager .email").parentElement
+				.parentElement;
+			const line = document.querySelectorAll(".pager .email-line")[1];
+			expect(active()).toBe(1);
+			expect(date()).toContain("Jan 2");
+			expect(
+				Math.round(
+					line.getBoundingClientRect().top -
+						scroller.getBoundingClientRect().top,
+				),
+			).toBe(0);
+		} finally {
+			terminal.send("\x11");
+			await session.closed;
+		}
+	},
+	30_000,
+);

@@ -47,7 +47,7 @@ export const PAGER_STYLE = `
 	.headers { padding: 0 1ch; border-bottom: 1px solid #005f87; }
 	.email.open + .email { margin-top: 1em; }
 	.email-line { display: flex; white-space: nowrap; padding: 0 1ch; color: #8a8a8a; }
-	.email.active .email-line { color: #e4e4e4; }
+	.email.active .email-line { background-color: #005f87; color: #ffffff; }
 	.email-line:focus, .email.active .email-line:focus { background-color: #d0d0d0; color: #000000; }
 	.email-line:focus-visible, .drawer-bar:focus-visible, .headers .check:focus-visible { outline: none; }
 	.email-line .mark { width: 2ch; flex: none; }
@@ -302,13 +302,10 @@ export function revealIn(scroller: HTMLElement, element: HTMLElement): void {
 		return;
 	}
 
-	const box = scroller.getBoundingClientRect();
-	const rect = element.getBoundingClientRect();
-	if (rect.top < box.top || rect.height >= box.height) {
-		scroller.scrollBy(0, rect.top - box.top);
-	} else if (rect.bottom > box.bottom) {
-		scroller.scrollBy(0, rect.bottom - box.bottom);
-	}
+	scroller.scrollBy(
+		0,
+		element.getBoundingClientRect().top - scroller.getBoundingClientRect().top,
+	);
 }
 
 export interface PagerProps {
@@ -805,7 +802,17 @@ export function *Pager(
 			return;
 		}
 
-		const top = scroller.getBoundingClientRect().top + 1;
+		const box = scroller.getBoundingClientRect();
+		const top = box.top + 1;
+		const active = scroller.querySelector(".email.active");
+		if (
+			active &&
+			scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1 &&
+			active.getBoundingClientRect().top >= box.top
+		) {
+			return;
+		}
+
 		const emails = [...scroller.querySelectorAll(".email")];
 		let index = 0;
 		emails.forEach((email, i) => {
