@@ -42,6 +42,10 @@ export const COMPOSE_STYLE = `
 	.recipients:focus { background-color: #1c1c1c; }
 	.chip { background-color: #3a3a3a; color: #e4e4e4; }
 	.chip.bad { background-color: #5f0000; }
+	.chip .address { color: #9e9e9e; }
+	.chip.picked { background-color: #ffd75f; color: #000000; }
+	.chip.picked .address { color: #4e4e4e; }
+	.summary .address { color: #808080; }
 	.suggest .pick { display: flex; padding: 0 1ch 0 10ch; white-space: nowrap; }
 	.suggest .pick .name { width: 24ch; flex: none; overflow: hidden; text-overflow: ellipsis; margin-right: 2ch; }
 	.suggest .pick .address { color: #808080; overflow: hidden; text-overflow: ellipsis; }
@@ -225,14 +229,17 @@ export function *Compose(
 		el.addEventListener("focusin", (ev) => onfocusin(ev));
 	};
 
-	const nameOf = (list: string) =>
-		list
-			.split(",")
-			.map((entry) =>
-				entry.trim().replace(/\s*<[^>]*>$/, "").replace(/^"|"$/g, ""),
-			)
-			.filter(Boolean)
-			.join(", ");
+	const people = (list: string) => {
+		const entries = splitAddresses(list).filter((entry) => entry.trim());
+		return entries.length
+			? entries.map((entry, i) => (
+				<>
+					{i ? ", " : ""}
+					<Person entry={entry} />
+				</>
+			))
+			: null;
+	};
 
 	const {keys} = props;
 	keys.addEventListener("keydown", onkeydown);
@@ -265,13 +272,15 @@ export function *Compose(
 						{draft.from && (
 							<>
 								<span class="label">From</span>
-								<span>{addressOf(draft.from)}</span>
+								<span>
+									<Person entry={draft.from} />
+								</span>
 								<span class="label">{"  · "}</span>
 							</>
 						)}
 						<span class="label">To</span>
-						<span>{nameOf(draft.to) || "(no recipient)"}</span>
-						{draft.cc && <span>{` · Cc ${nameOf(draft.cc)}`}</span>}
+						<span>{people(draft.to) || "(no recipient)"}</span>
+						{draft.cc && <span>{" · Cc "}{people(draft.cc)}</span>}
 						<span class="label">{"  · "}</span>
 						<span class="subject">{draft.subject || "(no subject)"}</span>
 					</div>
@@ -356,10 +365,19 @@ interface RecipientsProps {
 	onchange(value: string): unknown;
 }
 
-function chipLabel(entry: string): string {
+function person(entry: string): {name: string; address: string} {
 	const trimmed = entry.trim().replace(/,$/, "").trim();
-	const name = trimmed.replace(/\s*<[^>]*>$/, "").replace(/^"|"$/g, "");
-	return name || addressOf(trimmed);
+	const name = /<[^>]*>$/.test(trimmed)
+		? trimmed.replace(/\s*<[^>]*>$/, "").replace(/^"|"$/g, "")
+		: "";
+	return {name, address: addressOf(trimmed)};
+}
+
+function Person({entry}: {entry: string}): Element {
+	const {name, address} = person(entry);
+	return name
+		? <>{name} <span class="address">{address}</span></>
+		: <>{address}</>;
 }
 
 function *Recipients(
@@ -372,6 +390,7 @@ function *Recipients(
 		: props.value;
 	const state = new EditableState({value: `${initial}\n`});
 	let suggest = null as {items: Contact[]; index: number} | null;
+	let picked = null as number | null;
 	let text: HTMLElement | null = null;
 	const listOf = () => state.value.replace(/\n$/, "");
 	const area = () => text && text.parentElement as ContentArea | null;
@@ -395,8 +414,20 @@ function *Recipients(
 	const setList = (list: string, cursor = list.length) => {
 		state.setValue(`${list}\n`);
 		props.onchange(list);
-		this.refresh(() => suggest = null);
+		this.refresh(() => {
+			suggest = null;
+			picked = null;
+		});
 		area()?.setSelectionRange(cursor, cursor);
+	};
+
+	const edit = (index: number) => {
+		const {chips, rest} = chipsOf(listOf());
+		const entry = chips[index].trim().replace(/,$/, "").trim();
+		const others = chips.filter((_, i) => i !== index).join("");
+		const typed = rest.trim() ? `${rest.trim()}, ` : "";
+		setList(others + typed + entry);
+		text?.focus();
 	};
 
 	const accept = () => {
@@ -443,16 +474,38 @@ function *Recipients(
 			}
 		}
 
+		if (picked !== null) {
+			const index = picked;
+			if (key === "<BS>" || key === "Delete") {
+				ev.preventDefault();
+				const list = listOf();
+				const {chips} = chipsOf(list);
+				const at = chips.slice(0, index).join("").length;
+				setList(list.slice(0, at) + list.slice(at + chips[index].length), at);
+				return;
+			}
+
+			this.refresh(() => picked = null);
+			if (key === "<CR>" || key === "<Esc>") {
+				ev.preventDefault();
+				if (key === "<CR>") {
+					edit(index);
+				}
+
+				return;
+			}
+		}
+
 		const step = key === "<BS>" || key === "<Left>" || key === "<Right>";
 		if (step && range && range.start === range.end) {
 			const list = listOf();
 			let at = 0;
-			for (const raw of chipsOf(list).chips) {
+			for (const [index, raw] of chipsOf(list).chips.entries()) {
 				const next = at + raw.length;
 				if (key === "<Right>" ? range.start === at : range.start === next) {
 					ev.preventDefault();
 					if (key === "<BS>") {
-						setList(list.slice(0, at) + list.slice(next), at);
+						this.refresh(() => picked = index);
 					} else {
 						const to = key === "<Left>" ? at : next;
 						area()!.setSelectionRange(to, to);
@@ -479,8 +532,11 @@ function *Recipients(
 	};
 
 	const onblur = () => {
-		if (suggest) {
-			this.refresh(() => suggest = null);
+		if (suggest || picked !== null) {
+			this.refresh(() => {
+				suggest = null;
+				picked = null;
+			});
 		}
 	};
 
@@ -523,7 +579,7 @@ function *Recipients(
 
 		const {chips, rest} = chipsOf(listOf());
 		let offset = 0;
-		const shown = chips.map((raw) => {
+		const shown = chips.map((raw, index) => {
 			const at = offset;
 			offset += raw.length;
 			if (raw.trim() === ",") {
@@ -532,15 +588,19 @@ function *Recipients(
 
 			const bad = !addressOf(raw.trim().replace(/,$/, "")).includes("@");
 			const body = raw.replace(/ +$/, "");
+			const classes = ["chip", bad && "bad", index === picked && "picked"]
+				.filter(Boolean).join(" ");
 			return (
 				<>
 					<span
 						key={state.keyer.keyAt(at)}
-						class={bad ? "chip bad" : "chip"}
+						class={classes}
 						contenteditable="false"
 						data-content={body}
+						onclick={() => edit(index)}
 					>
-						{` ${chipLabel(raw)} `}
+						{" "}
+						<Person entry={raw} />{" "}
 					</span>
 					{raw.slice(body.length)}
 				</>

@@ -204,6 +204,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Ctrl+O  show or fold the quoted reply   Shift+Tab  to the recipients",
 		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
 		"In To and Cc: Ctrl+N Ctrl+P  choose a suggestion   Tab Enter  take it   Esc  hide",
+		"  Backspace  select the address before, again to remove   Enter or a click  edit it",
 	],
 };
 

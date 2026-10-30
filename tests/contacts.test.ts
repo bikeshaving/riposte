@@ -15,7 +15,7 @@ import {
 import {LocalStore} from "../src/mailbox.ts";
 import {openApp} from "../src/start.tsx";
 import type {Sighting} from "../src/store.ts";
-import {CELL, FakeTerminal, type} from "./terminal.ts";
+import {CELL, click, FakeTerminal, type} from "./terminal.ts";
 
 const now = new Date("2026-10-08T12:00:00Z");
 const daysAgo = (days: number) => new Date(now.getTime() - days * 86400_000);
@@ -173,7 +173,7 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 	expect(to().parentElement.value).toBe(
 		"Charles Babbage <babbage@example.com>, \n",
 	);
-	expect(chips()).toEqual(["Charles Babbage"]);
+	expect(chips()).toEqual(["Charles Babbage babbage@example.com"]);
 	expect(picks()).toEqual([]);
 	await press("ma");
 	await until(() => picks().length === 1);
@@ -184,31 +184,50 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 	expect(to().parentElement.value).toBe(
 		"Charles Babbage <babbage@example.com>, ma, \n",
 	);
-	expect(chips()).toEqual(["Charles Babbage", "ma"]);
+	expect(chips()).toEqual(["Charles Babbage babbage@example.com", "ma"]);
 	expect(to().querySelector(".chip.bad").textContent).toBe(" ma ");
 	expect(document.activeElement.dataset.name).toBe("cc");
 	await press("Ada <ada@example.com>");
 	await press("\r");
 	const cc = () => document.querySelector('.recipients[data-name="cc"]');
 	expect(cc().parentElement.value).toBe("Ada <ada@example.com>, \n");
-	expect(cc().querySelector(".chip").textContent).toBe(" Ada ");
+	expect(cc().querySelector(".chip").textContent).toBe(" Ada ada@example.com ");
 	await press("\x7f");
+	expect(cc().querySelector(".chip.picked")).not.toBe(null);
+	expect(cc().parentElement.value).toBe("Ada <ada@example.com>, \n");
+	await press("\r");
+	expect(cc().parentElement.value).toBe("Ada <ada@example.com>\n");
+	expect(cc().querySelector(".chip")).toBe(null);
+	await press("\x7f".repeat(12) + "lovelace.org>,");
+	expect(cc().parentElement.value).toBe("Ada <ada@lovelace.org>, \n");
+	await press("\x7f\x7f");
 	expect(cc().parentElement.value).toBe("\n");
 	await press("\x1b[Z");
-	await press("\x7f");
-	expect(chips()).toEqual(["Charles Babbage"]);
+	await press("\x7f\x7f");
+	expect(chips()).toEqual(["Charles Babbage babbage@example.com"]);
 	await press("ada@example.com,");
 	await press("mary@example.com");
-	expect(chips()).toEqual(["Charles Babbage", "ada@example.com"]);
+	expect(chips()).toEqual([
+		"Charles Babbage babbage@example.com",
+		"ada@example.com",
+	]);
+	await click(terminal, session.term, to().querySelector(".chip"));
 	expect(to().parentElement.value).toBe(
-		"Charles Babbage <babbage@example.com>, ada@example.com, mary@example.com\n",
+		"ada@example.com, mary@example.com, Charles Babbage <babbage@example.com>\n",
 	);
+	await press("\t");
+	expect(chips()).toEqual([
+		"ada@example.com",
+		"mary@example.com",
+		"Charles Babbage babbage@example.com",
+	]);
+	await press("\x1b[Z");
 	terminal.send("\x1b[200~\nwheatstone@example.com\n\x1b[201~");
 	await until(() => chips().length === 4);
 	expect(chips()).toEqual([
-		"Charles Babbage",
 		"ada@example.com",
 		"mary@example.com",
+		"Charles Babbage babbage@example.com",
 		"wheatstone@example.com",
 	]);
 	terminal.send("\x1b");

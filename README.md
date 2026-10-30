@@ -179,7 +179,9 @@ back to the body. In To and Cc, riposte suggests people as you type: those
 you've written to first, then those who've written to you, then your
 address book (over CardDAV, for Gmail and iCloud). `Ctrl+N`/`Ctrl+P` choose,
 `Tab` or `Enter` takes one, and `Esc` hides them. Each address becomes a
-chip; `Backspace` removes the one before the cursor, and a pasted list
+chip showing the name and the address. `Backspace` selects the chip before
+the cursor and a second `Backspace` removes it; `Enter` on a selected chip,
+or a click on any chip, turns it back into text to edit. A pasted list
 becomes chips.
 
 You can send from more than one address, such as an alias set up as "Send

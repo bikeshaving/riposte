@@ -216,7 +216,9 @@ test("r replies in Markdown with a live preview", async () => {
 	await press("r");
 	await until(() => document.querySelector(".compose"));
 	const to = document.querySelector('.recipients[data-name="to"]');
-	expect(to.querySelector(".chip").textContent).toBe(" Ada Lovelace ");
+	expect(to.querySelector(".chip").textContent).toBe(
+		" Ada Lovelace ada@example.com ",
+	);
 	expect(to.parentElement.value).toBe("Ada Lovelace <ada@example.com>, \n");
 	expect(document.querySelector(".field input").value).toBe(
 		"Re: Notes on the Analytical Engine",
