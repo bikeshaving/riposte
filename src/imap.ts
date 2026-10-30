@@ -668,6 +668,12 @@ export class IMAPStore implements Store {
 			await this.removeCopies(target, messageId, uid);
 		}
 
+		if (uid) {
+			await this.remember(target, uid);
+		} else {
+			this.stale.add(target.path);
+		}
+
 		return uid ? encodeId(target.path, uid) : null;
 	}
 
@@ -694,7 +700,31 @@ export class IMAPStore implements Store {
 		}
 
 		const cache = await this.cache();
-		await cache?.remove(copies.map((uid) => encodeId(folder.path, uid)));
+		if (cache) {
+			const kept = keep === null ? null : encodeId(folder.path, keep);
+			const cached = await cache.copies(folder.path, messageId);
+			await cache.remove([
+				...copies.map((uid) => encodeId(folder.path, uid)),
+				...cached.filter((id) => id !== kept),
+			]);
+		}
+	}
+
+	async remember(folder: Folder, uid: number): Promise<void> {
+		const cache = await this.cache();
+		if (!cache) {
+			return;
+		}
+
+		const client = await this.connect();
+		const lock = await client.getMailboxLock(folder.path);
+		try {
+			await cache.put(
+				await this.fetchSummaries(client, folder, String(uid), true),
+			);
+		} finally {
+			lock.release();
+		}
 	}
 
 	async unread(folder: Folder): Promise<number> {

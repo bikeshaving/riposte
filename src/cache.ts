@@ -205,6 +205,14 @@ export class Cache {
 		await this.db.exec`UPDATE ${Messages} SET seen = ${seen} WHERE id = ${id}`;
 	}
 
+	async copies(path: string, messageId: string): Promise<string[]> {
+		const rows = await this.db.query<{id: string}>`
+			SELECT id FROM ${Messages}
+			WHERE folder = ${path} AND messageId = ${messageId}
+		`;
+		return rows.map((row) => row.id);
+	}
+
 	async remove(ids: string[]): Promise<void> {
 		for (let i = 0; i < ids.length; i += 200) {
 			await this.db.exec`

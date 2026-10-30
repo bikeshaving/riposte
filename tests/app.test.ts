@@ -824,6 +824,41 @@ test("a reply shows its conversation below, and Esc goes back to the email", asy
 	expect(rows().length).toBeGreaterThan(0);
 });
 
+test("replying again while the draft saves opens that draft, not a new one", async () => {
+	await press("\r");
+	await until(() => document.querySelector(".pager"));
+	const save = store.save.bind(store);
+	let release = () => {};
+	const held = new Promise<void>((resolve) => release = resolve);
+	store.save = async (...args: Parameters<typeof save>) => {
+		await held;
+		return save(...args);
+	};
+	try {
+		await press("r");
+		await until(() => document.querySelector(".compose"));
+		await press("Thinking it over");
+		await press("\x1b");
+		await until(() => document.querySelector(".pager"));
+		await press("r");
+		await until(() => document.querySelector(".compose"));
+		expect(document.querySelector(".text").textContent)
+			.toContain("Thinking it over");
+		expect(notice()).toBe(
+			"You already have a draft reply to this; here it is.",
+		);
+	} finally {
+		store.save = save;
+		release();
+	}
+
+	await until(() => notice() === "Saved to Drafts.");
+	await press("\x1b");
+	await until(() => document.querySelector(".pager"));
+	await press("q");
+	await until(() => !document.querySelector(".pager"));
+});
+
 test("Ctrl+S waits before sending, and z takes the email back", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};
 	config.sendDelay = 1;

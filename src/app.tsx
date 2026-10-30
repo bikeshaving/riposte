@@ -321,6 +321,7 @@ export function *App(
 	let opening = null as Summary | null;
 	let draft = null as Draft | null;
 	let returnTo = "list" as "list" | "message";
+	let lastSaved = null as Draft | null;
 	let replyingTo = null as Shown | null;
 	let replyOpen = true;
 	let pristine = "";
@@ -1047,6 +1048,18 @@ export function *App(
 			return;
 		}
 
+		const answering = messageKey(original.message.messageId);
+		if (
+			kind !== "forward" &&
+			lastSaved &&
+			answering &&
+			messageKey(lastSaved.inReplyTo) === answering
+		) {
+			compose(lastSaved, original);
+			say("You already have a draft reply to this; here it is.");
+			return;
+		}
+
 		const existing = kind === "forward"
 			? null
 			: await draftReplyingTo(original.message.messageId);
@@ -1525,6 +1538,10 @@ export function *App(
 
 		sending = true;
 		const sent = draft;
+		if (lastSaved === sent) {
+			lastSaved = null;
+		}
+
 		let outgoing: Awaited<ReturnType<typeof buildMessage>>;
 		try {
 			outgoing = await buildMessage(sent, config.from);
@@ -1650,6 +1667,7 @@ export function *App(
 		}
 
 		begin("save", "Saving draft");
+		lastSaved = saved;
 		const run = saving.then(async () => {
 			const outgoing = await buildMessage(saved, config.from);
 			const previous = saved.saved;
@@ -1668,7 +1686,13 @@ export function *App(
 			say("Saved to Drafts.");
 		});
 		saving = run.catch(() => undefined);
-		void saving.then(() => end("save"));
+		void saving.then(() => {
+			if (lastSaved === saved) {
+				lastSaved = null;
+			}
+
+			end("save");
+		});
 		return run.catch((error: unknown) => {
 			if (close && view === "list") {
 				compose(saved);

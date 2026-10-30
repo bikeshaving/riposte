@@ -37,7 +37,12 @@ async function serve(count: number): Promise<Server> {
 					(_, i) => ({raw: raw(i + 1), flags: i % 2 ? ["\\Seen"] : []}),
 				),
 			},
-			"": {folders: {Archive: {"special-use": "\\Archive"}}},
+			"": {
+				folders: {
+					Archive: {"special-use": "\\Archive"},
+					Drafts: {"special-use": "\\Drafts"},
+				},
+			},
 		},
 	});
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -170,6 +175,55 @@ test("search finds mail by sender, subject or text, newest first", async () => {
 				]);
 				expect((await store.search("nothing like this", inbox)).results)
 					.toEqual([]);
+			} finally {
+				await store.close();
+			}
+		});
+	} finally {
+		await server.close();
+	}
+});
+
+test("a saved draft is in the cached list at once, as one copy", async () => {
+	const server = await serve(1);
+	try {
+		await withCache(async (path) => {
+			const store = storeFor(server.port, path);
+			try {
+				const drafts = (await store.folders())
+					.find((folder) => folder.role === "drafts")!;
+				expect(await store.list(drafts)).toEqual([]);
+				const draft = (subject: string) =>
+					new TextEncoder().encode(
+						[
+							"From: you@example.com",
+							"To: ada@example.com",
+							`Subject: ${subject}`,
+							"Date: Thu, 1 Jan 2026 12:00:00 +0000",
+							"In-Reply-To: <m1@example.com>",
+							"Message-ID: <plans@example.com>",
+							"",
+							"Soon.",
+							"",
+						].join("\r\n"),
+					);
+				const first = await store.save(
+					"drafts",
+					draft("Plans"),
+					"<plans@example.com>",
+				);
+				const listed = await store.list(drafts);
+				expect(listed.map((summary) => summary.id)).toEqual([first]);
+				expect(listed[0].inReplyTo).toBe("<m1@example.com>");
+				const second = await store.save(
+					"drafts",
+					draft("Better plans"),
+					"<plans@example.com>",
+				);
+				expect(
+					(await store.list(drafts)).map((summary) =>
+						[summary.id, summary.subject]),
+				).toEqual([[second, "Better plans"]]);
 			} finally {
 				await store.close();
 			}
