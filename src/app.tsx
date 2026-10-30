@@ -167,8 +167,8 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	list: [
 		"j k  down, up   Ctrl+E Ctrl+Y  scroll   Ctrl+D Ctrl+U  half page",
-		"h g Ctrl+N  folders   l Enter o  open",
-		"In folders: j k  choose   l Enter g Ctrl+N Esc  back to the list",
+		"h g  folders   l Enter o  open",
+		"In folders: j k  choose   l Enter g Esc  back to the list",
 		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   !  spam",
 		"  /  go to a folder by name",
 		"c  compose",
@@ -206,7 +206,6 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"  It goes after 10 seconds; z takes it back",
 		"Esc  done, keeping the draft   Ctrl+P  switch to the preview and back",
 		"Ctrl+W  move between the draft and the list or conversation above it",
-		"Ctrl+D  discard the draft (asks first; z brings it back)",
 		"Ctrl+O  show or fold the quoted reply   Shift+Tab  to the recipients",
 		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
 		"In To and Cc: Ctrl+N Ctrl+P  choose a suggestion   Tab Enter  take it   Esc  hide",
@@ -1284,27 +1283,6 @@ export function *App(
 		if (entry) {
 			await removeDraft(entry.key, entry.draft, entry.summary, "deleted");
 		}
-	};
-
-	const discardDraft = async () => {
-		const closing = draft;
-		if (!closing) {
-			return;
-		}
-
-		const key = messageKey(closing.messageId);
-		const entry = book.find(closing.messageId);
-		closeCompose(false);
-		await removeDraft(key, closing, entry ? entry.summary : null, "discarded");
-	};
-
-	const askDiscard = () => {
-		refresh(
-			() => confirming = {
-				text: "Discard this draft? y/n",
-				yes: () => discardDraft().catch(fail),
-			},
-		);
 	};
 
 	const draftView = () => {
@@ -2679,7 +2657,6 @@ export function *App(
 											inline
 											onsend={() => send().catch(fail)}
 											onclose={closeEditor}
-											ondiscard={askDiscard}
 										/>
 									</div>
 								)}
@@ -2734,7 +2711,6 @@ export function *App(
 										inline
 										onsend={() => send().catch(fail)}
 										onclose={closeEditor}
-										ondiscard={askDiscard}
 									/>
 								)}
 								onopendraft={openDraft}

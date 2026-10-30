@@ -55,17 +55,6 @@ test("g opens the folders, where one key picks a folder", () => {
 	expect(folders.feed("!")).toEqual({name: "go-junk", count: null});
 });
 
-test("Ctrl+N opens and closes the folders, as in NERDTree", () => {
-	expect(new KeyReader(MAILBOX_BINDINGS).feed("<C-n>")).toEqual({
-		name: "toggle-folders",
-		count: null,
-	});
-	expect(new KeyReader(FOLDER_BINDINGS).feed("<C-n>")).toEqual({
-		name: "toggle-folders",
-		count: null,
-	});
-});
-
 test("an unbound sequence is dropped", () => {
 	const reader = new KeyReader({gi: "go-inbox", j: "down"});
 	expect(feed(reader, ["3", "g", "x"])).toEqual([null, null, null]);

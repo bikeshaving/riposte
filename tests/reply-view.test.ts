@@ -123,7 +123,7 @@ test(
 );
 
 test(
-	"Ctrl+D discards a draft after asking, and z brings it back",
+	"d on the draft bar deletes the draft after asking, and z brings it back",
 	async () => {
 		const root = await mkdtemp(join(tmpdir(), "riposte-discard-"));
 		const store = new LocalStore(root);
@@ -157,17 +157,18 @@ test(
 			await press("r");
 			await until(() => document.querySelector(".compose"));
 			await press("Never mind");
-			await press("\x04");
+			await press("\x1b");
+			await until(() =>
+				document.activeElement.classList.contains("drawer-bar"));
+			await press("d");
 			await until(() => document.querySelector(".prompt.confirm"));
 			await press("y");
-			await until(() => !document.querySelector(".compose"));
-			expect(document.querySelector(".drawer-bar")).toBe(null);
-			expect(body).toThrow();
+			await until(() => !document.querySelector(".drawer-bar"));
 			await press("z");
+			await until(() => document.querySelector(".drawer-bar"));
+			await press("r");
 			await until(() => document.querySelector(".compose"));
 			expect(body().startsWith("Never mind")).toBe(true);
-			await press("\x1b");
-			await until(() => document.querySelector(".drawer-bar"));
 		} finally {
 			terminal.send("\x11");
 			await session.closed;
