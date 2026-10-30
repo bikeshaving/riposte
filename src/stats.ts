@@ -1,3 +1,4 @@
+import {execFile} from "node:child_process";
 import {appendFile, mkdir, writeFile} from "node:fs/promises";
 import {homedir} from "node:os";
 import {dirname, join} from "node:path";
@@ -41,6 +42,45 @@ interface Watched {
 const SECOND = 1000;
 const TICK = 100;
 
+const SLOW_KEY = 50;
+const FREEZE = 200;
+
+interface Sample {
+	at: number;
+	cpu: number;
+	major: number;
+	minor: number;
+	waits: number;
+}
+
+function sample(): Sample {
+	const usage = process.resourceUsage();
+	return {
+		at: performance.now(),
+		cpu: (usage.userCPUTime + usage.systemCPUTime) / 1000,
+		major: usage.majorPageFault,
+		minor: usage.minorPageFault,
+		waits: usage.involuntaryContextSwitches,
+	};
+}
+
+let swap = {at: 0, text: ""};
+
+function swapUsage(): Promise<string> {
+	if (process.platform !== "darwin" || Date.now() - swap.at < 10 * SECOND) {
+		return Promise.resolve(swap.text);
+	}
+
+	swap = {...swap, at: Date.now()};
+	return new Promise((resolve) => {
+		execFile("sysctl", ["-n", "vm.swapusage"], (error, out) => {
+			const used = /used = (\S+)/.exec(out ?? "");
+			swap = {at: swap.at, text: error || !used ? "" : `swap ${used[1]}`};
+			resolve(swap.text);
+		});
+	});
+}
+
 function percentile(sorted: number[], p: number): number {
 	return sorted.length
 		? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))]
@@ -59,17 +99,22 @@ export function watchStats({
 	SECOND): () => void {
 	const path = join(directory, "stats.log");
 	const started = performance.now();
-	let pressed: number | null = null;
+	let pressed: Sample | null = null;
 	let latencies: number[] = [];
 	const onkeydown = () => {
-		pressed ??= performance.now();
+		pressed ??= sample();
 	};
 	document.addEventListener("keydown", onkeydown, true);
 	const stdout = process.stdout;
 	const write = stdout.write;
 	stdout.write = function (this: unknown, ...args: unknown[]) {
 		if (pressed !== null) {
-			latencies.push(performance.now() - pressed);
+			const latency = performance.now() - pressed.at;
+			latencies.push(latency);
+			if (latency > SLOW_KEY) {
+				slow("key", pressed);
+			}
+
 			pressed = null;
 		}
 
@@ -77,12 +122,13 @@ export function watchStats({
 	} as typeof stdout.write;
 
 	let freezes: number[] = [];
-	let last = performance.now();
+	let last = sample();
 	const tick = setInterval(() => {
-		const now = performance.now();
-		const lag = now - last - TICK;
-		if (lag > 200) {
+		const now = sample();
+		const lag = now.at - last.at - TICK;
+		if (lag > FREEZE) {
 			freezes.push(lag);
+			slow("freeze", last, now);
 		}
 
 		last = now;
@@ -143,6 +189,23 @@ export function watchStats({
 		mkdir(directory, {recursive: true, mode: 0o700})
 			.then(() => appendFile(path, `${text}\n`))
 			.catch(() => undefined);
+
+	function slow(kind: string, from: Sample, to = sample()): void {
+		const wall = to.at - from.at;
+		const cpu = to.cpu - from.cpu;
+		void swapUsage().then((swapped) =>
+			log(
+				[
+					new Date().toISOString(),
+					`${kind} ${round(wall)}ms`,
+					`cpu ${round(cpu)}ms (${round((cpu / Math.max(wall, 1)) * 100)}%)`,
+					`faults major ${to.major - from.major} minor ${to.minor - from.minor}`,
+					`waits ${to.waits - from.waits}`,
+					swapped,
+				].filter(Boolean).join("  "),
+			),
+		);
+	}
 
 	const snapshot = async () => {
 		if (!runtime) {
