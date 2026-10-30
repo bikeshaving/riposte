@@ -60,10 +60,6 @@ test(
 		const emails = () => [...document.querySelectorAll(".pager .email")];
 		const box = () => document.querySelector(".pager .scroller")
 			.getBoundingClientRect();
-		const inView = (index: number) => {
-			const rect = emails()[index].getBoundingClientRect();
-			return rect.top >= box().top && rect.bottom <= box().bottom;
-		};
 		const atTop = (index: number) =>
 			emails()[index].getBoundingClientRect().top === box().top;
 		try {
@@ -71,15 +67,13 @@ test(
 			await press("\r");
 			await until(() => emails().length === 3);
 			await until(() => emails()[1].querySelector("mail-view"));
-			expect(inView(1)).toBe(false);
-			emails()[1].querySelector(".email-line").focus();
-			await until(() => inView(1));
-			emails()[2].querySelector(".email-line").focus();
-			await press("\r");
-			await until(() => emails()[2].querySelector("mail-view"));
-			await until(() => inView(2));
+			await until(() => atTop(1));
 			emails()[0].querySelector(".email-line").focus();
+			await press("\r");
+			await until(() => emails()[0].querySelector("mail-view"));
 			await until(() => atTop(0));
+			emails()[2].querySelector(".email-line").focus();
+			await until(() => atTop(2));
 		} finally {
 			terminal.send("q");
 			terminal.send("\x11");
@@ -128,16 +122,16 @@ test(
 			await until(() => document.querySelector(".row"));
 			await type(terminal, session.term, "\r");
 			await until(() => emails().length === 3);
-			await click(terminal, session.term, line(2));
-			await until(() => open(2));
-			await click(terminal, session.term, line(2));
-			await until(() => !open(2));
+			await click(terminal, session.term, line(0));
+			await until(() => open(0));
+			await click(terminal, session.term, line(0));
+			await until(() => !open(0));
 			await click(terminal, session.term, line(1));
 			await until(() => open(1));
-			await click(terminal, session.term, line(2));
-			await until(() => open(2));
+			await click(terminal, session.term, line(0));
+			await until(() => open(0));
 			await new Promise((resolve) => setTimeout(resolve, 300));
-			expect(open(2)).toBe(true);
+			expect(open(0)).toBe(true);
 		} finally {
 			terminal.send("\x11");
 			await session.closed;

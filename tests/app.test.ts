@@ -795,15 +795,15 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 		.map((view: any) => view.shadowRoot.textContent).join("");
 	await press("\r");
 	await until(() => document.querySelector(".email-line"));
-	expect(lines()).toEqual([">▾Isambard Brunel", " ▸me", " ▸Isambard Brunel"]);
+	expect(lines()).toEqual([" ▸Isambard Brunel", " ▸me", ">▾Isambard Brunel"]);
 	expect(headers()).toContain("Re: Re: Hinges");
 	expect(shown()).toContain("Brass it is.");
 	await until(
 		() =>
-			document.querySelectorAll(".email-line .snippet")[2].textContent ===
+			document.querySelectorAll(".email-line .snippet")[0].textContent ===
 			"Brass or iron for the hinges?",
 	);
-	await press("J");
+	await press("K");
 	await until(() => lines()[1] === ">▾me");
 	expect(headers()).toContain("You <you@example.com>");
 	expect(shown()).toContain("Brass, please.");
@@ -814,23 +814,23 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 	await press("\x1b");
 	await until(() => !document.querySelector(".compose"));
 	await until(() => lines()[1] === ">▾me");
-	await press("K");
-	await until(() => lines()[0] === ">▾Isambard Brunel");
-	await press("J");
-	await until(() => lines()[1] === ">▾me");
 	await press("J");
 	await until(() => lines()[2] === ">▾Isambard Brunel");
+	await press("K");
+	await until(() => lines()[1] === ">▾me");
+	await press("K");
+	await until(() => lines()[0] === ">▾Isambard Brunel");
 	expect(document.querySelector(".headers .subject").textContent).toBe(
 		"Hinges",
 	);
-	await press("J");
+	await press("K");
 	await until(() =>
 		notice() === "This is the oldest email in the conversation.");
-	await press("K");
+	await press("J");
 	await until(() => lines()[1] === ">▾me");
-	document.querySelectorAll(".email-line")[2].focus();
+	document.querySelectorAll(".email-line")[0].focus();
 	await press("\r");
-	await until(() => lines()[2] === ">▸Isambard Brunel");
+	await until(() => lines()[0] === ">▸Isambard Brunel");
 	await press("n");
 	await until(() => !headers().includes("Hinges"));
 	await press("p");

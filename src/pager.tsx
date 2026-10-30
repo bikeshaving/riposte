@@ -271,7 +271,10 @@ export function *Skeleton(
 					<div class="thread">
 						{props.emails.length > 1
 							? props.emails.map((email, i) => (
-								<div key={email.key} class={i === 0 ? "email active" : "email"}>
+								<div
+									key={email.key}
+									class={i === props.emails.length - 1 ? "email active" : "email"}
+								>
 									<div class="email-line">
 										<span class="mark">{email.open ? "▾" : "▸"}</span>
 										<span class="who">{email.from}</span>
@@ -968,7 +971,7 @@ export function *Pager(
 		}
 	};
 
-	let revealed = props.reveal ?? 0;
+	let revealed = -1;
 	let plainFor = null as Message | null;
 	for (props of this) {
 		const {message, blocked} = props;

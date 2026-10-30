@@ -107,16 +107,18 @@ clears the search and goes back to where you were.
 
 ## Reading
 
-An open conversation is one page, newest email first. Unread emails start
-open and the rest are one line each; `Enter` or a click on a line opens or
-folds it. The From, To, Date and Subject block at the top shows whichever
-email you're on. Quoted history at the end of an email (from Gmail,
+An open conversation is one page, oldest email first, so a draft reply sits
+just under the newest. It opens at the first unread email, or the newest if
+you've read them all. Unread emails and the newest start open and the rest
+are one line each; `Enter` or a click on a line opens or folds it. The From,
+To, Date and Subject block at the top shows whichever email you're on, and
+that email's line is blue. Quoted history at the end of an email (from Gmail,
 Outlook, Apple Mail, iOS Mail, Thunderbird, or plain `>` quotes) is folded
 behind "··· show quoted text".
 
 - `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages, `Ctrl+D`/`Ctrl+U`
   move half a page
-- `J`/`K` go to the next or previous email in the conversation, and `n`/`p`
+- `J`/`K` go to the newer or older email in the conversation, and `n`/`p`
   to the next or previous conversation
 - `Tab` moves between links, emails and folded quotes, and `Enter` opens
   the focused one

@@ -870,12 +870,12 @@ export function *App(
 	};
 
 	const startsOpen = (thread: Thread, summary: Summary, i: number) =>
-		i === 0 || (!summary.seen && thread.here.includes(summary));
+		i === thread.messages.length - 1 ||
+		(!summary.seen && thread.here.includes(summary));
 
 	const readConversation = async (row: Summary): Promise<Opened> => {
 		const thread = threadOf(row);
-		const emails: ThreadEmail[] = [...thread.messages]
-			.reverse()
+		const emails: ThreadEmail[] = thread.messages
 			.map((summary, i) => ({
 				summary,
 				shown: null,
@@ -888,7 +888,7 @@ export function *App(
 				}
 
 				email.shown = await readShown(email.summary).catch((error: unknown) => {
-					if (i === 0) {
+					if (i === emails.length - 1) {
 						throw error;
 					}
 
@@ -897,8 +897,11 @@ export function *App(
 				});
 			}),
 		);
+		const unread = emails.findIndex((email) =>
+			email.shown && !email.summary.seen);
 		markRead(thread);
-		return {...emails[0].shown!, row, thread, emails, active: 0, reveal: 0};
+		const active = unread === -1 ? emails.length - 1 : unread;
+		return {...emails[active].shown!, row, thread, emails, active, reveal: 0};
 	};
 
 	updateOpened = () => {
@@ -922,7 +925,7 @@ export function *App(
 		}
 
 		const active = conversation.emails[conversation.active];
-		const emails = [...thread.messages].reverse().map((summary) =>
+		const emails = thread.messages.map((summary) =>
 			known.get(keyOf(summary)) ?? {summary, shown: null, open: false});
 		opened = {
 			...conversation,
@@ -2475,11 +2478,11 @@ export function *App(
 
 			const next = opened.active + (name === "next-message" ? 1 : -1);
 			if (next < 0) {
-				say("This is the newest email in the conversation.");
+				say("This is the oldest email in the conversation.");
 			} else if (next >= opened.emails.length) {
 				say(
 					opened.emails.length > 1
-						? "This is the oldest email in the conversation."
+						? "This is the newest email in the conversation."
 						: "This conversation has one email.",
 				);
 			} else {
@@ -2782,8 +2785,7 @@ export function *App(
 									subject={latest.subject}
 									from={latest.from}
 									date={latest.date}
-									emails={[...thread.messages]
-										.reverse()
+									emails={thread.messages
 										.map((summary, i) => ({
 											key: messageKey(summary.messageId) || String(i),
 											from: isMine(summary) ? "me" : summary.from,

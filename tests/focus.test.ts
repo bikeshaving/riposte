@@ -119,7 +119,7 @@ test(
 			terminal.send("\r");
 			await until(() =>
 				document.querySelectorAll(".pager .email.open mail-view").length === 3);
-			expect(date()).toContain("Jan 3");
+			expect(date()).toContain("Jan 1");
 			terminal.send("J");
 			await until(() => active() === 1);
 			for (let i = 0; i < 5; i++) {
