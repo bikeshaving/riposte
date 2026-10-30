@@ -1,6 +1,12 @@
+import {mkdtemp} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
 import {expect, test} from "@b9g/libuild/test";
+import MailComposer from "nodemailer/lib/mail-composer";
 
 import type {Config} from "../src/config.ts";
+import {LocalStore} from "../src/mailbox.ts";
 import {openApp} from "../src/start.tsx";
 import type {Folder, Store} from "../src/store.ts";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
@@ -119,4 +125,72 @@ test("a draft that fails to save comes back in the composer", async () => {
 	} finally {
 		await session.term.dispose();
 	}
+});
+
+test("a reply drafted to your own email marks its conversation, and Drafts marks every draft", async () => {
+	const root = await mkdtemp(join(tmpdir(), "riposte-drafts-"));
+	const store = new LocalStore(root);
+	const mail = async (fields: Record<string, string>) =>
+		new MailComposer({text: "Hello.", ...fields}).compile().build();
+	await store.saveTo(
+		".",
+		await mail({
+			from: "Charles Babbage <babbage@example.com>",
+			to: "Ada Lovelace <ada@example.com>",
+			subject: "Cards",
+			messageId: "<cards@example.com>",
+			date: new Date(Date.now() - 2 * 86_400_000).toUTCString(),
+		}),
+	);
+	await store.saveTo(
+		"Sent",
+		await mail({
+			from: "Ada Lovelace <ada@example.com>",
+			to: "Charles Babbage <babbage@example.com>",
+			subject: "Re: Cards",
+			messageId: "<reply@example.com>",
+			inReplyTo: "<cards@example.com>",
+			references: "<cards@example.com>",
+			date: new Date(Date.now() - 86_400_000).toUTCString(),
+		}),
+	);
+	await store.saveTo(
+		"Drafts",
+		await mail({
+			from: "Ada Lovelace <ada@example.com>",
+			to: "Charles Babbage <babbage@example.com>",
+			subject: "Re: Cards",
+			messageId: "<follow-up@example.com>",
+			inReplyTo: "<reply@example.com>",
+			references: "<cards@example.com> <reply@example.com>",
+		}),
+	);
+	const ada: Config = {
+		from: "Ada Lovelace <ada@example.com>",
+		smtp: null,
+		imap: null,
+		statePath: join(root, "riposte.db"),
+	};
+	const terminal = new FakeTerminal({cols: 100, rows: 30});
+	const session = await openApp(store, ada, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 300 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	const label = () => document.querySelector(".row .draft")?.textContent;
+
+	await until(() => label() === "Draft");
+	await type(terminal, session.term, "gd");
+	await until(() =>
+		document.querySelector(".titlebar .where").textContent === "Drafts");
+	await until(() => label() === "Draft ");
+	terminal.send("q");
+	await session.closed;
 });

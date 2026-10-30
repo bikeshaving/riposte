@@ -326,7 +326,13 @@ export function *App(
 			marked.drafts !== drafts ||
 			marked.related !== related
 		) {
-			markDrafts(summaries, drafts);
+			markDrafts([...summaries, ...related], drafts);
+			if (here()?.role === "drafts") {
+				for (const summary of summaries) {
+					summary.draft = true;
+				}
+			}
+
 			threads.clear();
 			const grouped = here()?.role === "drafts"
 				? summaries.map((summary) => threadsOf([summary], [])[0])
@@ -401,6 +407,7 @@ export function *App(
 			!present.has(messageKey(summary.messageId) ?? "") &&
 			(exact || matches(query, summary)),
 		);
+		markDrafts(others, drafts);
 		foundThreads.clear();
 		const extra = new Set<Summary>();
 		for (const thread of threadsOf(others, [])) {
