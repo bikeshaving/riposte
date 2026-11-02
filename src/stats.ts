@@ -257,7 +257,19 @@ export function watchStats({
 	};
 	process.on("SIGUSR1", onprofile);
 
-	void log(`${new Date().toISOString()}  start pid ${process.pid}`);
+	const flags = [
+		...process.execArgv,
+		...Object.entries(process.env)
+			.filter(([name]) => name.startsWith("BUN_JSC_"))
+			.map(([name, value]) => `${name}=${value}`),
+	];
+	void log(
+		[
+			new Date().toISOString(),
+			`start pid ${process.pid}`,
+			...flags.length ? [`flags ${flags.join(" ")}`] : [],
+		].join("  "),
+	);
 	const flush = setInterval(() => {
 		void line().then(log);
 	}, every);

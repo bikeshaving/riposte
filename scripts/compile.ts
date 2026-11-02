@@ -73,6 +73,7 @@ export async function compile(
 			[
 				"build",
 				"--compile",
+				"--compile-exec-argv=--smol",
 				...target,
 				entry,
 				"--outfile",
