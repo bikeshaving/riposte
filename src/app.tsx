@@ -186,10 +186,10 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		":  command   Ctrl+Q  quit   Ctrl+C  copy the selected text   ?  close this",
 	],
 	message: [
-		"j k  scroll   J K  next, previous email in the conversation",
-		"n p  next, previous conversation   Tab  links, emails and quotes   Enter  open",
+		"j k  scroll   J K  newer, older email in the conversation",
+		"n p  next, previous conversation   Tab  links, images, emails and quotes",
 		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
-		"Tab  next link   Enter  open it",
+		"Enter  open the focused one   o  open the picture in a focused link",
 		"/  find   n N  next, previous match   Esc  stop finding",
 		"t  switch between HTML and plain text for this email",
 		"i  show or hide images in this email",

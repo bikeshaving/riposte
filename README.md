@@ -120,8 +120,10 @@ behind "··· show quoted text".
   move half a page
 - `J`/`K` go to the newer or older email in the conversation, and `n`/`p`
   to the next or previous conversation
-- `Tab` moves between links, emails and folded quotes, and `Enter` opens
-  the focused one
+- `Tab` moves between links, pictures, emails and folded quotes, and
+  `Enter` opens the focused one. A picture opens in its app, as an
+  attachment does; for a picture inside a link, `Enter` follows the link
+  and `o` opens the picture. A click on a picture opens it too.
 - `/` finds text, `n`/`N` go to the next or previous match, and `Esc` stops
 - `t` switches between HTML and plain text. In the list it sets the choice
   for all mail; in a message, for that email only. Mail with no plain text

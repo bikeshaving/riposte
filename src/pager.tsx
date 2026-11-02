@@ -1,3 +1,5 @@
+import {basename} from "node:path";
+
 import type {Context, Element} from "@b9g/crank";
 
 import {FRAMES, TICK} from "./activity.tsx";
@@ -6,6 +8,8 @@ import {
 	type Attachment,
 	type AttachmentAction,
 	formatSize,
+	imageAt,
+	openAttachment,
 	safeName,
 	typeOf,
 } from "./attachments.ts";
@@ -351,6 +355,7 @@ export function *Pager(
 	const onresize = () => line = 0;
 	let position = "";
 	let focusedLink = "";
+	let focusedImage = null as HTMLImageElement | null;
 	let focusedReport = null as LinkReport | null;
 	let pending = null as URL | null;
 	let pendingReport = null as LinkReport | null;
@@ -594,6 +599,24 @@ export function *Pager(
 		return true;
 	};
 
+	const openImage = (image: HTMLImageElement) => {
+		const src = image.getAttribute("src");
+		if (!src) {
+			notice = "That image isn't shown. i shows the email's images.";
+			return;
+		}
+
+		notice = "Opening the image…";
+		imageAt(src, props.message.inline ?? [], image.getAttribute("alt") ?? "")
+			.then((found) => openAttachment(found, props.onopen))
+			.then(
+				(path) => this.refresh(() => notice = `Opened ${basename(path)}.`),
+				(error: unknown) => this.refresh(() => {
+					notice = error instanceof Error ? error.message : String(error);
+				}),
+			);
+	};
+
 	const onclick = (ev: Event) => {
 		const fold = ev.composedPath().find((node) =>
 			(node as HTMLElement).hasAttribute?.("data-riposte-fold")) as
@@ -607,6 +630,12 @@ export function *Pager(
 		const link = linkIn(ev);
 		const href = link && link.getAttribute("href");
 		if (!href) {
+			const image = imageIn(ev);
+			if (image) {
+				ev.preventDefault();
+				this.refresh(() => openImage(image));
+			}
+
 			return;
 		}
 
@@ -772,6 +801,13 @@ export function *Pager(
 			return;
 		}
 
+		if ((key === "<CR>" || key === "o") && focusedImage) {
+			ev.preventDefault();
+			const image = focusedImage;
+			this.refresh(() => openImage(image));
+			return;
+		}
+
 		if (notice || checking) {
 			this.refresh(() => {
 				notice = "";
@@ -861,6 +897,13 @@ export function *Pager(
 		const active = host && host.shadowRoot && host.shadowRoot.activeElement;
 		const link = active && active.closest("a[href]");
 		const next = link ? link.getAttribute("href") ?? "" : "";
+		const image = active && active.localName === "img"
+			? active as HTMLImageElement
+			: link && link.querySelector<HTMLImageElement>("img[src]");
+		if (image !== focusedImage) {
+			this.refresh(() => focusedImage = image);
+		}
+
 		if (next !== focusedLink) {
 			this.refresh(() => {
 				focusedLink = next;
@@ -1164,10 +1207,23 @@ export function *Pager(
 						!needle &&
 						!pending &&
 						!notice &&
+						focusedImage &&
+						!focusedLink &&
+						(
+							<span class="link">
+								{focusedImage.getAttribute("alt") || "An image"} · Enter opens it
+							</span>
+						)}
+					{!attaching &&
+						!finding &&
+						!needle &&
+						!pending &&
+						!notice &&
 						focusedLink &&
 						(
 							<span class="link">
 								{focusedReport ? focusedReport.shown : focusedLink}
+								{focusedImage && " · o opens the picture"}
 							</span>
 						)}
 					{!attaching &&
@@ -1226,6 +1282,11 @@ export function *Pager(
 			</div>
 		);
 	}
+}
+
+function imageIn(ev: Event): HTMLImageElement | null {
+	const node = ev.composedPath()[0] as HTMLElement | undefined;
+	return node && node.localName === "img" ? node as HTMLImageElement : null;
 }
 
 function linkIn(ev: Event): HTMLAnchorElement | null {

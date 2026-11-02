@@ -33,11 +33,14 @@ export const MESSAGE_BASE_STYLE = `
 		background-color: #005f87 !important;
 		color: #ffffff !important;
 	}
+	img:focus-visible { outline: 1px solid #5fafff !important; }
 `;
 
 export const LIGHT_PAGE_STYLE = `
 	:host { background-color: #ffffff; color: #000000; }
 `;
+
+const TINY = 32;
 
 const COLOR_DECLARATION =
 	/(?:^|[\s;{])(?:color|background(?:-color|-image)?)\s*:\s*([^;}]*)/gi;
@@ -139,6 +142,12 @@ export function mountMessage(host: Element, mail: Document): ShadowRoot {
 			document.importNode(node, true),
 		),
 	);
+	for (const image of Array.from(body.querySelectorAll("img[src]"))) {
+		if (!image.closest("a[href]") && !isTiny(image)) {
+			image.setAttribute("tabindex", "0");
+		}
+	}
+
 	const styles = Array.from(mail.head.querySelectorAll("style"))
 		.map((style) => document.importNode(style, true));
 	const root = host.shadowRoot ?? host.attachShadow({mode: "open"});
@@ -155,6 +164,19 @@ export function mountMessage(host: Element, mail: Document): ShadowRoot {
 	}
 
 	return root;
+}
+
+function isTiny(image: Element): boolean {
+	const style = image.getAttribute("style") ?? "";
+	return ["width", "height"].some((side) => {
+		const styled = style.match(
+			new RegExp(`(?:^|;)\\s*${side}\\s*:\\s*([\\d.]+)px`, "i"),
+		);
+		const size = parseFloat(
+			image.getAttribute(side) ?? (styled ? styled[1] : ""),
+		);
+		return size <= TINY;
+	});
 }
 
 function rewriteRules(rules: CSSRuleList): void {

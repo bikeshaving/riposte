@@ -1,3 +1,5 @@
+import {readFile} from "node:fs/promises";
+
 import {expect, test} from "@b9g/libuild/test";
 
 import {type Message, textToHTML} from "../src/message.ts";
@@ -506,4 +508,58 @@ test("Ctrl+C copies the selection and keeps it, and Ctrl+Q quits", async () => {
 		},
 		{clipboard: {env: {}, platform: "darwin", run}},
 	);
+});
+
+test("Tab stops on an email's images, and Enter opens one in its app", async () => {
+	const terminal = new FakeTerminal({cols: 40, rows: 12});
+	const opened: URL[] = [];
+	const bell = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3]);
+	const html = [
+		'<p><img src="cid:bell" alt="Brass bell" width="200"></p>',
+		'<p><img src="cid:pixel" width="1" height="1"></p>',
+		'<p><a href="https://example.com/">',
+		'<img src="cid:bell" alt="linked" width="200"></a></p>',
+	].join("");
+	const session = await openPager(
+		{
+			...message(html),
+			inline: [
+				{contentId: "bell", mimeType: "image/png", content: bell},
+				{contentId: "pixel", mimeType: "image/gif", content: new Uint8Array(4)},
+			],
+		},
+		{
+			transport: terminal.transport,
+			cellSize: CELL,
+			onopen: (url) => opened.push(url),
+		},
+	);
+	try {
+		await frame(session.term);
+		const document = session.term.document as any;
+		const press = (data: string) => type(terminal, session.term, data);
+		const status = () => document.querySelector(".status").textContent;
+		await press("\t");
+		expect(status()).toContain("Brass bell · Enter opens it");
+		await press("\r");
+		for (let i = 0; i < 100 && !opened.length; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(opened.length).toBe(1);
+		expect(decodeURIComponent(opened[0].pathname).endsWith("/Brass bell.png"))
+			.toBe(true);
+		expect(new Uint8Array(await readFile(opened[0]))).toEqual(bell);
+		await press("\t");
+		expect(status()).toContain("example.com/ · o opens the picture");
+		await press("o");
+		for (let i = 0; i < 100 && opened.length < 2; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(decodeURIComponent(opened[1].pathname).endsWith("/linked.png"))
+			.toBe(true);
+	} finally {
+		await session.term.dispose();
+	}
 });

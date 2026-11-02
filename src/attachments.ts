@@ -5,7 +5,9 @@ import {homedir, tmpdir} from "node:os";
 import {extname, join} from "node:path";
 import {pathToFileURL} from "node:url";
 
+import {findPart} from "./inline.ts";
 import {openExternal} from "./links.ts";
+import type {InlinePart} from "./message.ts";
 
 export interface Attachment {
 	filename: string;
@@ -35,6 +37,8 @@ const RISKY = new Set([
 	".scpt",
 	".scr",
 	".sh",
+	".svg",
+	".svgz",
 	".terminal",
 	".tool",
 	".vbe",
@@ -54,6 +58,7 @@ const EXTENSIONS: Record<string, string> = {
 	"image/png": ".png",
 	"image/jpeg": ".jpg",
 	"image/gif": ".gif",
+	"image/webp": ".webp",
 	"message/rfc822": ".eml",
 };
 
@@ -156,6 +161,39 @@ export async function openAttachment(
 	await quarantine(path);
 	open(pathToFileURL(path));
 	return path;
+}
+
+export async function imageAt(
+	src: string,
+	parts: InlinePart[],
+	alt = "",
+): Promise<Attachment> {
+	let content: Uint8Array;
+	let mimeType: string;
+	if (/^cid:/i.test(src)) {
+		const part = findPart(parts, src);
+		if (!part) {
+			throw new Error("That image isn't in the email.");
+		}
+
+		({content, mimeType} = part);
+	} else {
+		const response = await fetch(src);
+		if (!response.ok) {
+			throw new Error(`Couldn't get the image: ${response.status}`);
+		}
+
+		content = new Uint8Array(await response.arrayBuffer());
+		mimeType = (response.headers.get("content-type") ?? "").split(";")[0]
+			.trim();
+	}
+
+	const path = /^https?:/i.test(src) ? new URL(src).pathname : "";
+	const last = decodeURIComponent(path.split("/").pop() ?? "");
+	const extension = EXTENSIONS[mimeType] ?? "";
+	const named = alt.trim().slice(0, 60) || "image";
+	const filename = extname(last) ? last : `${named}${extension}`;
+	return {filename, mimeType, size: content.length, content};
 }
 
 export function typeOf(attachment: Attachment): string {
