@@ -148,7 +148,9 @@ them.
 
 **Who sent it.** A mark after the sender shows whether their domain
 vouched for the email: a green `✓`, a yellow `?` when it's unclear, or a
-red `✗` when the checks failed. Click it or press `gc` to see the checks:
+red `✗` when the checks failed. A sender whose name claims another site or
+a big brand ("Priva t via Drive" from outlook.com) gets a `?` however the
+checks went. Click it or press `gc` to see the checks:
 `SPF pass · DKIM pass (example.com, matches From) · DMARC pass`. They're
 read from your provider's own `Authentication-Results` header, never from
 one the sender could have added. `gh` shows every header, grouped; `gr` the

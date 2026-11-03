@@ -1,4 +1,4 @@
-import {siteOf} from "./links.ts";
+import {DOMAIN, siteOf} from "./links.ts";
 
 export interface Header {
 	key: string;
@@ -17,6 +17,59 @@ export interface Verdict {
 	dkim: DKIMResult[];
 	dmarc: string;
 	level: "good" | "bad" | "unsure";
+	claim: string;
+}
+
+const BRANDS: Array<[RegExp, string[]]> = [
+	[
+		/\b(?:google|gmail|youtube)\b|(?<=\bvia )drive\b/i,
+		["google", "googlegroups", "youtube"],
+	],
+	[/\b(?:apple|icloud|itunes)\b/i, ["apple"]],
+	[
+		/\b(?:microsoft|office ?365|onedrive|sharepoint)\b/i,
+		["microsoft", "office", "office365", "sharepointonline"],
+	],
+	[/\bpaypal\b/i, ["paypal"]],
+	[/\bamazon\b/i, ["amazon", "amazonaws"]],
+	[/\bnetflix\b/i, ["netflix"]],
+	[/\bdocusign\b/i, ["docusign"]],
+	[/\bdropbox\b/i, ["dropbox", "dropboxmail"]],
+	[
+		/\b(?:facebook|instagram|whatsapp)\b/i,
+		["facebook", "facebookmail", "instagram", "whatsapp", "meta"],
+	],
+	[/\blinkedin\b/i, ["linkedin"]],
+	[/\bcoinbase\b/i, ["coinbase"]],
+	[/\bfedex\b/i, ["fedex"]],
+	[/\bdhl\b/i, ["dhl"]],
+	[/\busps\b/i, ["usps"]],
+];
+
+function nameOf(from: string): string {
+	const angle = from.indexOf("<");
+	return angle < 0 ? "" : from.slice(0, angle).replace(/"/g, "").trim();
+}
+
+export function claimIn(from: string): string {
+	const name = nameOf(from);
+	const site = siteOf(domainOf(from));
+	const named = [...name.matchAll(DOMAIN)]
+		.map((match) => match[0].toLowerCase())
+		.find((domain) => siteOf(domain) !== site);
+	if (named) {
+		return named;
+	}
+
+	const label = site.split(".")[0];
+	for (const [pattern, labels] of BRANDS) {
+		const match = name.match(pattern);
+		if (match && !labels.includes(label)) {
+			return match[0];
+		}
+	}
+
+	return "";
 }
 
 const PROVIDERS: Record<string, string[]> = {
@@ -106,13 +159,15 @@ export function authVerdict(
 	const alignedPass = dkim.some((each) =>
 		each.result === "pass" && each.aligned,
 	);
-	const level = dmarc === "pass" || (alignedPass && spf !== "fail")
+	const claim = claimIn(from);
+	const level =
+		dmarc === "fail" ||
+			(spf === "fail" && !dkim.some((each) => each.result === "pass"))
+			? "bad"
+			: !claim && (dmarc === "pass" || (alignedPass && spf !== "fail"))
 		? "good"
-		: dmarc === "fail" ||
-				(spf === "fail" && !dkim.some((each) => each.result === "pass"))
-		? "bad"
 		: "unsure";
-	return {server: serverOf(kept[0].value), spf, dkim, dmarc, level};
+	return {server: serverOf(kept[0].value), spf, dkim, dmarc, level, claim};
 }
 
 export function formatVerdict(verdict: Verdict): string {
@@ -142,10 +197,12 @@ export function verdictMark(verdict: Verdict): string {
 
 export function describeVerdict(verdict: Verdict, from: string): string {
 	const domain = domainOf(from);
-	const found = verdict.level === "good"
-		? `${verdict.server} checked that this came from ${domain}`
-		: verdict.level === "bad"
+	const found = verdict.level === "bad"
 		? `This email failed ${verdict.server}'s checks for ${domain}`
+		: verdict.claim
+		? `The name says ${verdict.claim}, but this came from ${domain}`
+		: verdict.level === "good"
+		? `${verdict.server} checked that this came from ${domain}`
 		: `${verdict.server} couldn't confirm this came from ${domain}`;
 	const details = formatVerdict(verdict);
 	return details ? `${found}: ${details}` : found;

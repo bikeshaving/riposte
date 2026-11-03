@@ -2,6 +2,8 @@ import {expect, test} from "@b9g/libuild/test";
 
 import {
 	authVerdict,
+	claimIn,
+	describeVerdict,
 	formatVerdict,
 	groupHeaders,
 	mimeTree,
@@ -85,6 +87,30 @@ test("a failing or unaligned check is not called good", () => {
 	expect(formatVerdict(unaligned)).toBe(
 		"SPF pass · DKIM pass (mailer.example, not the From domain)",
 	);
+});
+
+test("a name that claims another site or a big brand loses the check", () => {
+	const passing = [
+		{
+			key: "authentication-results",
+			value: "mx.google.com; dkim=pass header.i=@outlook.com; spf=pass; dmarc=pass header.from=outlook.com",
+		},
+	];
+	const from = "Priva t via Drive <someone@outlook.com>";
+	const verdict = authVerdict(passing, ["google.com"], from)!;
+	expect(verdict.level).toBe("unsure");
+	expect(describeVerdict(verdict, from)).toBe(
+		"The name says Drive, but this came from outlook.com: SPF pass · DKIM pass (outlook.com, matches From) · DMARC pass",
+	);
+	expect(claimIn("PNB pnbmail.bank.in <alerts@data.mailer.example>")).toBe(
+		"pnbmail.bank.in",
+	);
+	expect(claimIn("PayPal Support <help@gmail.com>")).toBe("PayPal");
+	expect(claimIn("Jane via Google Drive <drive-shares-dm-noreply@google.com>"))
+		.toBe("");
+	expect(claimIn("Amazon.co.uk <order-update@amazon.co.uk>")).toBe("");
+	expect(claimIn("Shop <hello@shop.example>")).toBe("");
+	expect(claimIn("drive@example.org")).toBe("");
 });
 
 test("the route runs oldest first with the delay at each hop", () => {
