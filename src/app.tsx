@@ -462,6 +462,8 @@ export function *App(
 			: here();
 
 	let line = 0;
+	let windowStart = 0;
+	let windowEnd = 0;
 	const rows = () => {
 		line ||= lineHeight(document.body);
 		return Math.max(1, Math.floor(window.innerHeight / line) - 2);
@@ -2084,8 +2086,17 @@ export function *App(
 		const row = (ev.target as HTMLElement).closest(".row");
 		return row
 			? Array.from(row.parentElement!.querySelectorAll(":scope > .row"))
-				.indexOf(row)
+				.indexOf(row) + windowStart
 			: -1;
+	};
+
+	const onlistscroll = (ev: Event) => {
+		const list = ev.currentTarget as HTMLElement;
+		line ||= lineHeight(document.body);
+		const top = Math.floor(list.scrollTop / line);
+		if (top < windowStart || top + rows() > windowEnd) {
+			refresh();
+		}
 	};
 
 	const onlistclick = (ev: Event) => {
@@ -2630,6 +2641,28 @@ export function *App(
 			drawnList = list;
 		}
 		const unread = summaries.filter((summary) => !summary.seen).length;
+		line ||= lineHeight(document.body);
+		const listElement = document.querySelector<HTMLElement>(".list");
+		const top = listElement ? Math.floor(listElement.scrollTop / line) : 0;
+		const chunks = chunksOf(list);
+		const firstChunk = Math.max(
+			0,
+			Math.floor((Math.min(top, selected) - rows()) / CHUNK),
+		);
+		const lastChunk = Math.min(
+			chunks.length,
+			Math.floor((Math.max(top + rows(), selected) + rows()) / CHUNK) + 1,
+		);
+		windowStart = firstChunk * CHUNK;
+		windowEnd = Math.min(list.length, lastChunk * CHUNK);
+		const inWindow = new Set(
+			chunks.slice(firstChunk, lastChunk).map((rows) => rows[0].id),
+		);
+		for (const key of drawn.keys()) {
+			if (!inWindow.has(key)) {
+				drawn.delete(key);
+			}
+		}
 		this.after(revealCursor);
 		this.after(prefetch);
 		this.after(revealSelected);
@@ -2714,6 +2747,7 @@ export function *App(
 									onmousedown={onlistmousedown}
 									onclick={onlistclick}
 									ondblclick={onlistdblclick}
+									onscroll={onlistscroll}
 								>
 									{loading && !list.length && (
 										<div class="empty">Loading…</div>
@@ -2727,8 +2761,14 @@ export function *App(
 												: `Nothing matches “${filter.trim()}”.`}
 										</div>
 									)}
-									{chunksOf(list).map((rows, n) => {
-										const start = n * CHUNK;
+									{windowStart > 0 && (
+										<div
+											class="spacer"
+											style={`height: ${windowStart * line}px`}
+										/>
+									)}
+									{chunks.slice(firstChunk, lastChunk).map((rows, i) => {
+										const start = (firstChunk + i) * CHUNK;
 										const at = selected - start;
 										const data = rows.map(describe);
 										const shape =
@@ -2748,6 +2788,12 @@ export function *App(
 											<Rows key={key} copy={same} rows={data} selected={at} />
 										);
 									})}
+									{windowEnd < list.length && (
+										<div
+											class="spacer"
+											style={`height: ${(list.length - windowEnd) * line}px`}
+										/>
+									)}
 								</div>
 								<div class="list-status">
 									<span class="notice">{notice}</span>
