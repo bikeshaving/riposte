@@ -115,6 +115,56 @@ test("a name that claims another site or a big brand loses the check", () => {
 	expect(claimIn("drive@example.org")).toBe("");
 });
 
+test("a name's claim spares real senders and catches disguised ones", () => {
+	const spared = [
+		"iCloud <noreply@email.apple.com>",
+		"iTunes Store <do_not_reply@itunes.com>",
+		"Microsoft account team <x@microsoftonline.com>",
+		"PayPal <service@paypal-communications.com>",
+		"Apple Music <hello@applemusic.com>",
+		"Amazon Pay <x@amazonpay.in>",
+		"DHL Parcel <x@dhlparcel.nl>",
+		"Dropbox Sign <x@hellosign.com>",
+		"Big Apple Bagels <orders@bagels.example>",
+		"Apple Valley Dental <hi@applevalley.example>",
+		"Apple Smith <apple@smith.example>",
+		"john.smith <john@corp.example>",
+		"Node.js Weekly <hi@nodeweekly.example>",
+		"Amazon.com <x@amazon.co.uk>",
+		"Grown Ups Theatre <x@theatre.example>",
+		"Jane via Drive Club <x@lists.example>",
+		"'jane@gmail.com' via Friends <friends@googlegroups.com>",
+		"jane@example.org <jane@example.org>",
+	];
+	for (const from of spared) {
+		expect([from, claimIn(from)]).toEqual([from, ""]);
+	}
+
+	expect(claimIn("PayPal Support <x@paypalsupport.com>")).toBe("PayPal");
+	expect(claimIn("PayPal <x@paypal.top>")).toBe("PayPal");
+	for (const from of [
+		"Microsoft Account Team <helpdesk@outlook.com>",
+		"Google Security <alerts.team@gmail.com>",
+		"iCloud <storage@icloud.com>",
+		"Apple Support <x@scam.me>",
+		"Yahoo Mail <x@aol.com>",
+	]) {
+		expect([from, claimIn(from)]).not.toEqual([from, ""]);
+	}
+	expect(claimIn("Раураl <x@mail.example>")).not.toBe("");
+	expect(claimIn("Amaz0n <x@mail.example>")).not.toBe("");
+	expect(claimIn("Pay\u200bPal <x@mail.example>")).not.toBe("");
+	expect(claimIn("Apple Support <x@mail.example>")).toBe("Apple Support");
+	expect(claimIn("Apple <x@mail.example>")).toBe("Apple");
+	expect(claimIn("UPS Delivery <x@mail.example>")).toBe("UPS");
+	expect(claimIn("Chase Bank <x@mail.example>")).toBe("Chase Bank");
+	expect(claimIn("ceo@bank.example <x@mail.example>")).toBe("ceo@bank.example");
+	expect(claimIn("'ceo@bank.example' via Friends <x@lists.example>")).toBe(
+		"ceo@bank.example",
+	);
+	expect(claimIn("Jane via Drive <x@outlook.com>")).toBe("Drive");
+});
+
 test("the route runs oldest first with the delay at each hop", () => {
 	const hops = routeOf(headers);
 	expect(hops.map((hop) => [hop.from, hop.by])).toEqual([

@@ -20,52 +20,322 @@ export interface Verdict {
 	claim: string;
 }
 
+const GOOGLE = ["google", "googlegroups", "withgoogle", "youtube"];
+const APPLE = ["apple", "itunes"];
+const MICROSOFT = [
+	"microsoft",
+	"microsoftonline",
+	"microsoftemail",
+	"microsoftstore",
+	"microsoftrewards",
+	"office",
+	"office365",
+	"skype",
+	"xbox",
+	"sharepoint",
+	"sharepointonline",
+	"onedrive",
+	"onmicrosoft",
+	"azure",
+	"bing",
+];
+const META = ["facebook", "facebookmail", "instagram", "whatsapp", "meta"];
+const AMAZON = [
+	"amazon",
+	"amazonaws",
+	"amazonses",
+	"amazonpay",
+	"amazonbusiness",
+	"aws",
+	"audible",
+	"primevideo",
+];
+
 const BRANDS: Array<[RegExp, string[]]> = [
+	[/\b(?:google|gmail|youtube)\b|(?<=\bvia )drive\s*$/i, GOOGLE],
 	[
-		/\b(?:google|gmail|youtube)\b|(?<=\bvia )drive\b/i,
-		["google", "googlegroups", "youtube"],
+		/\bapple\s+(?:inc|id|support|store|music|tv|pay|card|care|cash|billing|security|services?|team|account|customer|one|arcade|books|podcasts|wallet|receipts?|invoices?|verification|notifications?)\b|^\W*apple\W*$|\b(?:icloud|itunes)\b/i,
+		APPLE,
 	],
-	[/\b(?:apple|icloud|itunes)\b/i, ["apple"]],
+	[/\b(?:microsoft|office ?365|onedrive|sharepoint)\b/i, MICROSOFT],
 	[
-		/\b(?:microsoft|office ?365|onedrive|sharepoint)\b/i,
-		["microsoft", "office", "office365", "sharepointonline"],
+		/\bpaypal\b/i,
+		["paypal", "paypal-communications", "paypal-community", "paypalobjects"],
 	],
-	[/\bpaypal\b/i, ["paypal"]],
-	[/\bamazon\b/i, ["amazon", "amazonaws", "aws"]],
+	[/\bamazon\b/i, AMAZON],
 	[/\bnetflix\b/i, ["netflix"]],
 	[/\bdocusign\b/i, ["docusign"]],
-	[/\bdropbox\b/i, ["dropbox", "dropboxmail"]],
-	[
-		/\b(?:facebook|instagram|whatsapp)\b/i,
-		["facebook", "facebookmail", "instagram", "whatsapp", "meta"],
-	],
+	[/\bdropbox\b/i, ["dropbox", "dropboxmail", "hellosign"]],
+	[/\b(?:facebook|instagram|whatsapp)\b/i, META],
 	[/\blinkedin\b/i, ["linkedin"]],
 	[/\bcoinbase\b/i, ["coinbase"]],
+	[/\bbinance\b/i, ["binance"]],
 	[/\bfedex\b/i, ["fedex"]],
-	[/\bdhl\b/i, ["dhl"]],
+	[
+		/\bdhl\b/i,
+		["dhl", "dhlparcel", "dhlecs", "dhl-news", "dpdhl", "deutschepost"],
+	],
 	[/\busps\b/i, ["usps"]],
+	[/\bUPS\b/, ["ups", "upsemail", "upscapital", "theupsstore"]],
+	[/\bIRS\b/, ["irs"]],
+	[
+		/\badobe\b/i,
+		["adobe", "adobesystems", "adobesign", "echosign", "adobelogin"],
+	],
+	[/\byahoo\b/i, ["yahoo", "yahooinc", "yahoo-inc", "yahoonews"]],
+	[/\bwells\s*fargo\b/i, ["wellsfargo", "wellsfargoadvisors"]],
+	[/\bbank of america\b/i, ["bankofamerica", "bofa"]],
+	[/\bamerican express\b/i, ["americanexpress", "aexp", "amex"]],
+	[
+		/\bchase\s+(?:bank(?:ing)?|card|credit|online|alerts?|security|support|fraud|customer|service|team)\b/i,
+		["chase", "jpmchase", "jpmorgan", "jpmorganchase"],
+	],
+	[
+		/\bnorton\s+(?:security|antivirus|360|lifelock|support|team|subscription|renewal|billing|protection)\b|\blifelock\b/i,
+		["norton", "nortonlifelock", "lifelock", "gendigital", "symantec"],
+	],
+	[/\bmcafee\b/i, ["mcafee", "mcafeemail"]],
 ];
+
+const LOOKALIKES: Record<string, string> = Object.fromEntries(
+	Object.entries({
+		а: "a",
+		е: "e",
+		о: "o",
+		р: "p",
+		с: "c",
+		х: "x",
+		у: "y",
+		і: "i",
+		ј: "j",
+		ѕ: "s",
+		ԁ: "d",
+		һ: "h",
+		ӏ: "l",
+		ο: "o",
+		ν: "v",
+		α: "a",
+		ε: "e",
+		ι: "i",
+		κ: "k",
+		ρ: "p",
+		τ: "t",
+		υ: "u",
+		А: "A",
+		В: "B",
+		Е: "E",
+		К: "K",
+		М: "M",
+		Н: "H",
+		О: "O",
+		Р: "P",
+		С: "C",
+		Т: "T",
+		Х: "X",
+		І: "I",
+		Α: "A",
+		Β: "B",
+		Ε: "E",
+		Ο: "O",
+		Ρ: "P",
+		Τ: "T",
+	}),
+);
+
+const JOINED_WORDS = [
+	"account",
+	"alert",
+	"auth",
+	"billing",
+	"center",
+	"centre",
+	"confirm",
+	"customer",
+	"gift",
+	"help",
+	"login",
+	"logon",
+	"notice",
+	"online",
+	"password",
+	"payment",
+	"recovery",
+	"refund",
+	"secure",
+	"security",
+	"service",
+	"signin",
+	"support",
+	"team",
+	"update",
+	"verif",
+	"wallet",
+];
+
+const CHEAP_TLDS = new Set([
+	"top",
+	"xyz",
+	"shop",
+	"click",
+	"icu",
+	"tk",
+	"ml",
+	"ga",
+	"cf",
+	"gq",
+	"buzz",
+	"cyou",
+	"cfd",
+	"sbs",
+	"online",
+	"site",
+	"store",
+	"vip",
+	"work",
+	"support",
+]);
+
+const COMMON_TLDS = new Set([
+	"com",
+	"net",
+	"org",
+	"edu",
+	"gov",
+	"info",
+	"biz",
+	"io",
+	"co",
+	"app",
+	"dev",
+	"ai",
+	"me",
+	"us",
+	"uk",
+	"de",
+	"fr",
+	"in",
+	"jp",
+	"cn",
+	"ru",
+	"br",
+	"au",
+	"ca",
+	"es",
+	"it",
+	"nl",
+	"se",
+	"ch",
+	"pl",
+	"eu",
+	...CHEAP_TLDS,
+]);
+
+const NOT_TLDS = new Set(["js", "ts", "py", "rb", "rs", "cs", "sh", "md"]);
+
+const LIST_HOSTS = new Set([
+	"googlegroups.com",
+	"groups.io",
+	"freelists.org",
+	"simplelists.com",
+	"groups.outlook.com",
+]);
+
+const ADDRESS = /[^\s<>"'(),;:@]+@((?:[a-z0-9-]+\.)+[a-z]{2,24})/gi;
+const VIA_LIST = /^\s*\S+\s+via\s+\S/i;
 
 function nameOf(from: string): string {
 	const angle = from.indexOf("<");
 	return angle < 0 ? "" : from.slice(0, angle).replace(/"/g, "").trim();
 }
 
+function variants(text: string): string[] {
+	const folded = [...text].map((char) => LOOKALIKES[char] ?? char).join("");
+	const zeros = folded.replace(/0/g, "o");
+	return [
+		...new Set([folded, zeros.replace(/1/g, "l"), zeros.replace(/1/g, "i")]),
+	];
+}
+
+function lastLabel(domain: string): string {
+	return domain.slice(domain.lastIndexOf(".") + 1);
+}
+
+function ownsLabel(site: string, labels: string[]): boolean {
+	return (
+		(labels.includes(site.split(".")[0]) && !CHEAP_TLDS.has(lastLabel(site))) ||
+		labels.includes(lastLabel(site))
+	);
+}
+
+function joinsName(label: string, words: string[]): boolean {
+	const [brand, ...rest] = words;
+	if (!brand || brand.length < 5) {
+		return false;
+	}
+
+	let joined = brand;
+	for (const word of rest) {
+		joined += word;
+		if (!label.startsWith(joined)) {
+			return false;
+		}
+
+		if (joined === label) {
+			const extra = label.slice(brand.length);
+			return !JOINED_WORDS.some((word) => extra.includes(word));
+		}
+	}
+
+	return false;
+}
+
+function isClaimedDomain(domain: string, site: string): boolean {
+	const tld = lastLabel(domain);
+	const labels = domain.split(".");
+	if (
+		NOT_TLDS.has(tld) ||
+		!(COMMON_TLDS.has(tld) || (tld.length === 2 && labels.at(-2)!.length > 2))
+	) {
+		return false;
+	}
+
+	const claimed = siteOf(domain);
+	const sameName =
+		claimed.split(".")[0] === site.split(".")[0] &&
+		!CHEAP_TLDS.has(lastLabel(site));
+	return claimed !== site && !sameName;
+}
+
 export function claimIn(from: string): string {
-	const name = nameOf(from);
+	const name = nameOf(from).normalize("NFKC").replace(/\p{Cf}/gu, "");
 	const site = siteOf(domainOf(from));
-	const named = [...name.matchAll(DOMAIN)]
+	const addresses = [...name.matchAll(ADDRESS)];
+	const other = addresses.find(
+		(each) => siteOf(each[1].toLowerCase()) !== site,
+	);
+	if (other && !(LIST_HOSTS.has(site) && VIA_LIST.test(name))) {
+		return other[0];
+	}
+
+	const bare = name.replace(ADDRESS, " ");
+	const named = [...bare.matchAll(DOMAIN)]
 		.map((match) => match[0].toLowerCase())
-		.find((domain) => siteOf(domain) !== site);
+		.find((domain) => isClaimedDomain(domain, site));
 	if (named) {
 		return named;
 	}
 
-	const parts = site.split(".");
-	for (const [pattern, labels] of BRANDS) {
-		const match = name.match(pattern);
-		if (match && !parts.some((part) => labels.includes(part))) {
-			return match[0];
+	for (const text of variants(bare)) {
+		for (const [pattern, labels] of BRANDS) {
+			const match = pattern.exec(text);
+			if (!match || ownsLabel(site, labels)) {
+				continue;
+			}
+
+			const words = text.slice(match.index).toLowerCase().match(/[a-z0-9]+/g);
+			if (!joinsName(site.split(".")[0], words ?? [])) {
+				return bare.slice(match.index, match.index + match[0].length);
+			}
 		}
 	}
 
