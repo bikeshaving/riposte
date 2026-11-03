@@ -109,6 +109,8 @@ test("a name that claims another site or a big brand loses the check", () => {
 	expect(claimIn("Jane via Google Drive <drive-shares-dm-noreply@google.com>"))
 		.toBe("");
 	expect(claimIn("Amazon.co.uk <order-update@amazon.co.uk>")).toBe("");
+	expect(claimIn("Apple Card <no_reply@post.applecard.apple>")).toBe("");
+	expect(claimIn("Amazon Web Services <invoicing@aws.com>")).toBe("");
 	expect(claimIn("Shop <hello@shop.example>")).toBe("");
 	expect(claimIn("drive@example.org")).toBe("");
 });

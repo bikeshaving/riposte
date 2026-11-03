@@ -31,7 +31,7 @@ const BRANDS: Array<[RegExp, string[]]> = [
 		["microsoft", "office", "office365", "sharepointonline"],
 	],
 	[/\bpaypal\b/i, ["paypal"]],
-	[/\bamazon\b/i, ["amazon", "amazonaws"]],
+	[/\bamazon\b/i, ["amazon", "amazonaws", "aws"]],
 	[/\bnetflix\b/i, ["netflix"]],
 	[/\bdocusign\b/i, ["docusign"]],
 	[/\bdropbox\b/i, ["dropbox", "dropboxmail"]],
@@ -61,10 +61,10 @@ export function claimIn(from: string): string {
 		return named;
 	}
 
-	const label = site.split(".")[0];
+	const parts = site.split(".");
 	for (const [pattern, labels] of BRANDS) {
 		const match = name.match(pattern);
-		if (match && !labels.includes(label)) {
+		if (match && !parts.some((part) => labels.includes(part))) {
 			return match[0];
 		}
 	}
