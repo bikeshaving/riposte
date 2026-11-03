@@ -8,16 +8,10 @@ interface Runtime {
 	generateHeapSnapshot(format: "v8"): string;
 }
 
-interface HeapStats {
-	objectCount: number;
-	objectTypeCounts: Record<string, number>;
-}
-
 const runtime = (globalThis as {Bun?: Runtime}).Bun;
 const JSC = "bun:jsc";
 const jsc = runtime
 	? import(JSC) as Promise<{
-		heapStats(): HeapStats;
 		startSamplingProfiler(): void;
 		samplingProfilerStackTraces(): unknown;
 	}>
@@ -156,15 +150,6 @@ export function watchStats({
 		}
 
 		const memory = process.memoryUsage();
-		const stats = await jsc;
-		const heap = stats
-			? stats.heapStats()
-			: {objectCount: 0, objectTypeCounts: {}};
-		const types = Object.entries(heap.objectTypeCounts)
-			.sort((a, b) => b[1] - a[1])
-			.slice(0, 12)
-			.map(([type, n]) => `${type} ${n}`)
-			.join(", ");
 		const counts = store()?.counts ?? {};
 		latencies = [];
 		freezes = [];
@@ -176,12 +161,11 @@ export function watchStats({
 			} max ${round(sorted.at(-1) ?? 0)}ms`,
 			`freezes ${worst.length} worst ${round(worst[0] ?? 0)}ms`,
 			`cpu ${round((used.user + used.system) / SECOND / seconds)}ms/s`,
-			`heap ${round(memory.heapUsed / 1e6)}MB rss ${round(memory.rss / 1e6)}MB objects ${heap.objectCount}`,
+			`heap ${round(memory.heapUsed / 1e6)}MB rss ${round(memory.rss / 1e6)}MB`,
 			`elements ${elements} shadow ${shadows} rows ${
 				document.querySelectorAll(".row").length
 			}`,
 			...Object.entries(counts).map(([name, n]) => `${name} ${n}`),
-			`types ${types}`,
 		].join("  ");
 	};
 
