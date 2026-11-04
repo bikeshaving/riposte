@@ -66,7 +66,7 @@ test(
 			await frame(session.term);
 			expect(window.getComputedStyle(host()).getPropertyValue("outline-style"))
 				.toBe("none");
-			const line = document.querySelector(".pager .email.active .email-line");
+			const line = document.querySelector(".pager .email.active .headers");
 			line.focus();
 			await frame(session.term);
 			expect(window.getComputedStyle(line).getPropertyValue("outline-style"))
@@ -113,7 +113,8 @@ test(
 		};
 		const active = () => [...document.querySelectorAll(".pager .email")]
 			.findIndex((email: any) => email.classList.contains("active"));
-		const date = () => document.querySelector(".headers .date").textContent;
+		const date = () =>
+			document.querySelector(".email.active .headers .date").textContent;
 		try {
 			await until(() => document.querySelector(".row"));
 			terminal.send("\r");
@@ -128,7 +129,7 @@ test(
 
 			const scroller = document.querySelector(".pager .email").parentElement
 				.parentElement;
-			const line = document.querySelectorAll(".pager .email-line")[1];
+			const line = document.querySelectorAll(".pager .email > .headers")[1];
 			expect(active()).toBe(1);
 			expect(date()).toContain("Jan 2");
 			expect(

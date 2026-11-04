@@ -151,12 +151,12 @@ test("j, counts, End and Home move the selection", async () => {
 
 test("Enter opens a message and marks it read; q goes back", async () => {
 	await press("\r");
-	await until(() => document.querySelector("mail-view"));
-	const view = document.querySelector("mail-view");
+	await until(() => document.querySelector(".email.active mail-view"));
+	const view = document.querySelector(".email.active mail-view");
 	expect(view.shadowRoot.textContent).toContain("Analytical Engine weaves");
-	expect(document.querySelector(".headers").textContent).toContain(
-		"Ada Lovelace",
-	);
+	expect(
+		document.querySelector(".email.active .headers").textContent,
+	).toContain("Ada Lovelace");
 	await press("q");
 	await until(() => rows().length === 10);
 	await until(() =>
@@ -166,11 +166,16 @@ test("Enter opens a message and marks it read; q goes back", async () => {
 
 test("t in the list sets plain text for all mail, and t in a message for that email only", async () => {
 	const shown = () =>
-		document.querySelector(".version:not(.hidden) mail-view").shadowRoot
+		document.querySelector(
+			".email.active .version:not(.hidden) mail-view",
+		).shadowRoot
 			.textContent;
 	const plainShown = () =>
-		document.querySelector(".version:not(.hidden) mail-view").shadowRoot
-			.querySelector("mail-body").classList.contains("riposte-markdown");
+		document
+			.querySelector(".email.active .version:not(.hidden) mail-view")
+			.shadowRoot
+			.querySelector("mail-body")
+			.classList.contains("riposte-markdown");
 	await press("t");
 	expect(document.querySelector(".titlebar .mode").textContent).toBe(
 		"plain text",
@@ -179,7 +184,7 @@ test("t in the list sets plain text for all mail, and t in a message for that em
 		(await readState(config.statePath!)).plain === true,
 	);
 	await press("\r");
-	await until(() => document.querySelector("mail-view"));
+	await until(() => document.querySelector(".email.active mail-view"));
 	expect(plainShown()).toBe(true);
 	await press("t");
 	expect(plainShown()).toBe(false);
@@ -192,7 +197,7 @@ test("t in the list sets plain text for all mail, and t in a message for that em
 		"plain text",
 	);
 	await press("\r");
-	await until(() => document.querySelector("mail-view"));
+	await until(() => document.querySelector(".email.active mail-view"));
 	expect(plainShown()).toBe(true);
 	await press("h");
 	await press("t");
@@ -298,9 +303,11 @@ test("a reply folds the quote, keeps it in the text, and shows the draft in the 
 	expect(document.querySelector(".quote-fold").open).toBe(true);
 	await press("\x0f");
 	expect(document.querySelector(".quote-fold").open).toBe(false);
-	expect(document.querySelector(".pager .headers .subject").textContent).toBe(
-		"Notes on the Analytical Engine",
-	);
+	expect(
+		document.querySelector(
+			".pager .email.active .headers .subject",
+		).textContent,
+	).toBe("Notes on the Analytical Engine");
 	expect(document.querySelector(".titlebar .count").textContent).toBe(
 		"not saved yet",
 	);
@@ -789,25 +796,22 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 	expect(row.querySelector(".count").textContent).toBe("(3)");
 	expect(row.classList.contains("unread")).toBe(true);
 	const lines = () =>
-		[...document.querySelectorAll(".email-line")].map((el: any) =>
+		[...document.querySelectorAll(".pager .email > .headers")].map((el: any) =>
 			`${el.parentElement.classList.contains("active") ? ">" : " "}${
-				el.querySelector(".mark").textContent
-			}${el.querySelector(".who").textContent}`);
-	const headers = () => document.querySelector(".headers").textContent;
+				el.querySelector(".from").textContent
+			}`);
+	const headers =
+		() => document.querySelector(".email.active .headers").textContent;
 	const shown = () => [...document.querySelectorAll(".email.active mail-view")]
 		.map((view: any) => view.shadowRoot.textContent).join("");
 	await press("\r");
-	await until(() => document.querySelector(".email-line"));
-	expect(lines()).toEqual([" ▸Isambard Brunel", " ▸me", ">▾Isambard Brunel"]);
+	await until(() => lines().length === 3);
+	expect(lines()[2].startsWith(">")).toBe(true);
+	expect(document.querySelectorAll(".pager .email mail-view").length).toBe(3);
 	expect(headers()).toContain("Re: Re: Hinges");
 	expect(shown()).toContain("Brass it is.");
-	await until(
-		() =>
-			document.querySelectorAll(".email-line .snippet")[0].textContent ===
-			"Brass or iron for the hinges?",
-	);
 	await press("K");
-	await until(() => lines()[1] === ">▾me");
+	await until(() => lines()[1].startsWith(">"));
 	expect(headers()).toContain("You <you@example.com>");
 	expect(shown()).toContain("Brass, please.");
 	await press("r");
@@ -816,24 +820,22 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 		.toContain("brunel@example.com");
 	await press("\x1b");
 	await until(() => !document.querySelector(".compose"));
-	await until(() => lines()[1] === ">▾me");
+	await until(() => lines()[1].startsWith(">"));
 	await press("J");
-	await until(() => lines()[2] === ">▾Isambard Brunel");
+	await until(() => lines()[2].startsWith(">"));
 	await press("K");
-	await until(() => lines()[1] === ">▾me");
+	await until(() => lines()[1].startsWith(">"));
 	await press("K");
-	await until(() => lines()[0] === ">▾Isambard Brunel");
-	expect(document.querySelector(".headers .subject").textContent).toBe(
-		"Hinges",
-	);
+	await until(() => lines()[0].startsWith(">"));
+	expect(document.querySelector(".email.active .headers .subject").textContent)
+		.toBe("Hinges");
 	await press("K");
 	await until(() =>
 		notice() === "This is the oldest email in the conversation.");
 	await press("J");
-	await until(() => lines()[1] === ">▾me");
-	document.querySelectorAll(".email-line")[0].focus();
-	await press("\r");
-	await until(() => lines()[0] === ">▸Isambard Brunel");
+	await until(() => lines()[1].startsWith(">"));
+	document.querySelectorAll(".pager .email > .headers")[0].focus();
+	await until(() => lines()[0].startsWith(">"));
 	await press("n");
 	await until(() => !headers().includes("Hinges"));
 	await press("p");
@@ -889,9 +891,9 @@ test("Enter shows the email's outline at once, and q leaves while it loads", asy
 		release();
 		await held;
 		await frame(session.term);
-		expect(document.querySelector("mail-view")).toBe(null);
+		expect(document.querySelector(".email.active mail-view")).toBe(null);
 		await press("\r");
-		await until(() => document.querySelector("mail-view"));
+		await until(() => document.querySelector(".email.active mail-view"));
 		expect(document.querySelector(".skeleton")).toBe(null);
 		expect(document.querySelector(".headers .from").textContent)
 			.toBe("Mary Somerville <mary@example.com>");
@@ -995,8 +997,9 @@ test("a sent reply joins the open conversation at once, even when the server fil
 	const save = store.save.bind(store);
 	store.save = (role, raw, messageId) =>
 		role === "sent" ? Promise.resolve("") : save(role, raw, messageId);
-	const who = () => [...document.querySelectorAll(".pager .email-line .who")]
-		.map((el: any) => el.textContent);
+	const who = () =>
+		[...document.querySelectorAll(".pager .email > .headers .from")]
+			.map((el: any) => el.textContent);
 	try {
 		await press("\r");
 		await until(() => document.querySelector(".pager"));
@@ -1007,8 +1010,8 @@ test("a sent reply joins the open conversation at once, even when the server fil
 		await press("\x13");
 		await until(() => notice().startsWith("Sent to"));
 		await until(() => document.querySelector(".pager"));
-		await until(() => who().length === Math.max(before, 1) + 1);
-		const mine = who().indexOf("me");
+		await until(() => who().length === before + 1);
+		const mine = who().findIndex((from) => from.includes("you@example.com"));
 		expect(mine).toBeGreaterThanOrEqual(0);
 		await until(
 			() =>

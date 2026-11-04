@@ -49,16 +49,12 @@ import {listName, unsubscribeOf} from "./unsubscribe.ts";
 export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; }
-	.headers { padding: 0 1ch; border-bottom: 1px solid #005f87; }
-	.email.open + .email { margin-top: 1em; }
-	.email-line { display: flex; white-space: nowrap; padding: 0 1ch; color: #8a8a8a; }
-	.email.active .email-line { background-color: #005f87; color: #ffffff; }
-	.email-line:focus, .email.active .email-line:focus { background-color: #d0d0d0; color: #000000; }
-	.email-line:focus-visible, .drawer-bar:focus-visible, .headers .check:focus-visible { outline: none; }
-	.email-line .mark { width: 2ch; flex: none; }
-	.email-line .who { width: 20ch; flex: none; margin-right: 2ch; overflow: hidden; text-overflow: ellipsis; }
-	.email-line .when { width: 18ch; flex: none; margin-right: 1ch; }
-	.email-line .snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.headers { position: sticky; top: 0; padding: 0 1ch; border-bottom: 1px solid #005f87; background-color: Canvas; outline: none; }
+	.email + .email { margin-top: 1em; }
+	.email:not(.active) > .headers { color: #8a8a8a; border-bottom-color: #3a3a3a; }
+	.headers:focus .from { background-color: #d0d0d0; color: #000000; }
+	.headers:focus-visible, .drawer-bar:focus-visible, .headers .check:focus-visible { outline: none; }
+	.headers .snippet { display: block; height: 1em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #8a8a8a; }
 	.thread.hidden { display: none; }
 	.drawer-bar { display: flex; flex: none; padding: 0 1ch; border-top: 1px solid #005f87; white-space: nowrap; color: #d0d0d0; cursor: pointer; outline: none; }
 	.drawer-bar .mark { width: 2ch; flex: none; color: #808080; }
@@ -126,6 +122,7 @@ export interface ThreadEmailView {
 	date: Date | null;
 	snippet: string;
 	open: boolean;
+	message?: Message;
 	mail?: Document;
 	plainMail?: () => Document | null;
 	plain: boolean;
@@ -199,10 +196,7 @@ export interface SkeletonProps {
 	subject: string;
 	from: string;
 	date: Date | null;
-	emails: Array<Pick<
-		ThreadEmailView,
-		"key" | "from" | "date" | "snippet" | "open"
-	>>;
+	emails: Array<Pick<ThreadEmailView, "key" | "from" | "date">>;
 }
 
 const BONES = [[92, 97, 88, 58], [95, 84, 36]];
@@ -255,43 +249,36 @@ export function *Skeleton(
 		);
 		yield (
 			<div class="pager skeleton">
-				<div class="headers">
-					<div class="people">
-						<span class="from">{props.from}</span>
-						{props.date && (
-							<span class="date">{formatDate(props.date)}</span>
-						)}
-					</div>
-					<div class="extras">
-						<span class="to">
-							<span class="label">to </span>
-							<span class="bone" style={shimmer(30, phase, 0)} />
-						</span>
-					</div>
-					<div class="top">
-						<span class="subject">{props.subject}</span>
-					</div>
-				</div>
 				<div class="scroller">
 					<div class="thread">
-						{props.emails.length > 1
-							? props.emails.map((email, i) => (
+						{(props.emails.length > 1
+							? props.emails
+							: [{key: "only", from: props.from, date: props.date}])
+							.map((email, i, all) => (
 								<div
 									key={email.key}
-									class={i === props.emails.length - 1 ? "email active" : "email"}
+									class={i === all.length - 1 ? "email active" : "email"}
 								>
-									<div class="email-line">
-										<span class="mark">{email.open ? "▾" : "▸"}</span>
-										<span class="who">{email.from}</span>
-										<span class="when">
-											{email.date ? WHEN.format(email.date) : ""}
-										</span>
-										<span class="snippet">{email.open ? "" : email.snippet}</span>
+									<div class="headers">
+										<div class="people">
+											<span class="from">{email.from}</span>
+											{email.date && (
+												<span class="date">{formatDate(email.date)}</span>
+											)}
+										</div>
+										<div class="extras">
+											<span class="to">
+												<span class="label">to </span>
+												<span class="bone" style={shimmer(30, phase, 0)} />
+											</span>
+										</div>
+										<div class="top">
+											<span class="subject">{props.subject}</span>
+										</div>
 									</div>
-									{email.open && bones(i + 1)}
+									{bones(i + 1)}
 								</div>
-							))
-							: <div class="email active">{bones(1)}</div>}
+							))}
 					</div>
 				</div>
 				<div class="status">
@@ -319,7 +306,6 @@ export function revealIn(scroller: HTMLElement, element: HTMLElement): void {
 export interface PagerProps {
 	emails?: ThreadEmailView[];
 	reveal?: number;
-	ontoggle?(index: number): unknown;
 	onactivate?(index: number): unknown;
 	message: Message;
 	mail: Document;
@@ -405,35 +391,33 @@ export function *Pager(
 	let current = -1;
 	let attaching = false;
 	let raw = null as RawView | null;
-	let verdictFor = null as Message | null;
-	let verdict = null as Verdict | null;
+	const verdicts = new WeakMap<Message, Verdict | null>();
 	let checking = false;
-	const verdictOf = () => {
-		if (verdictFor !== props.message) {
-			verdictFor = props.message;
-			verdict = authVerdict(
-				props.message.headers ?? [],
-				props.trusted ?? null,
-				props.message.from,
+	const verdictFor = (message: Message) => {
+		if (!verdicts.has(message)) {
+			verdicts.set(
+				message,
+				authVerdict(message.headers ?? [], props.trusted ?? null, message.from),
 			);
 		}
 
-		return verdict;
+		return verdicts.get(message) ?? null;
 	};
+	const verdictOf = () => verdictFor(props.message);
 
 	const threaded = () => !!props.emails && props.emails.length > 1;
 
-	const listOf = () => {
-		const headers = props.message.headers ?? [];
-		return unsubscribeOf(headers) ? listName(headers, props.message.from) : "";
+	const listOf = (message: Message) => {
+		const headers = message.headers ?? [];
+		return unsubscribeOf(headers) ? listName(headers, message.from) : "";
 	};
 	let attachment = 0;
 
 	const attachments = () => props.message.attachments ?? [];
-	const attachedSummary = () =>
-		attachments().length === 1
-			? `${safeName(attachments()[0])} ${formatSize(attachments()[0].size)}`
-			: `${attachments().length} attachments`;
+	const attachedSummary = (files: Attachment[]) =>
+		files.length === 1
+			? `${safeName(files[0])} ${formatSize(files[0].size)}`
+			: `${files.length} attachments`;
 	const attachmentClass = (i: number) =>
 		i === attachment ? "attachment selected" : "attachment";
 
@@ -927,7 +911,7 @@ export function *Pager(
 			props.onactivate?.(index);
 		}
 
-		if (email && focused.classList.contains("email-line")) {
+		if (email && focused.classList.contains("headers")) {
 			revealing = email as HTMLElement;
 			revealedAt = Date.now();
 			reveal(revealing);
@@ -1058,8 +1042,6 @@ export function *Pager(
 	let plainFor = null as Message | null;
 	for (props of this) {
 		const {message, blocked} = props;
-		const several =
-			addressesIn(message.to).length + addressesIn(message.cc).length > 1;
 		const wanted = props.ontoggleplain ? !!props.plain : localPlain;
 		const plainMail = wanted ? plainVersion() : null;
 		if (plainFor !== message) {
@@ -1094,49 +1076,60 @@ export function *Pager(
 			});
 		}
 
-		yield (
-			<div class="pager">
-				<div class="headers">
+		const head = (shown: Message, index: number, active: boolean) => {
+			const several =
+				addressesIn(shown.to).length + addressesIn(shown.cc).length > 1;
+			const verdict = verdictFor(shown);
+			const files = shown.attachments ?? [];
+			const list = listOf(shown);
+			return (
+				<div class="headers" tabindex={threaded() ? "0" : undefined}>
 					<div class="people">
-						<span class="from">{message.from}</span>
-						{verdictOf() && (
+						<span class="from">{shown.from}</span>
+						{verdict && (
 							<button
 								type="button"
-								class={`check ${verdictOf()!.level}`}
-								onclick={() => this.refresh(() => checking = !checking)}
+								class={`check ${verdict.level}`}
+								onclick={() => {
+									if (!active) {
+										props.onactivate?.(index);
+									}
+
+									this.refresh(() => checking = active ? !checking : true);
+								}}
 							>
-								{verdictMark(verdictOf()!)}
+								{verdictMark(verdict)}
 							</button>
 						)}
-						{message.date && (
-							<span class="date">{formatDate(message.date)}</span>
+						{shown.date && (
+							<span class="date">{formatDate(shown.date)}</span>
 						)}
 					</div>
 					<div class="extras">
 						<span class="to">
-							{message.to && <span class="label">to </span>}
-							{several ? namesOnly(message.to) : message.to}
-							{message.cc && <span class="label"> cc </span>}
-							{several ? namesOnly(message.cc) : message.cc}
+							{shown.to && <span class="label">to </span>}
+							{several ? namesOnly(shown.to) : shown.to}
+							{shown.cc && <span class="label"> cc </span>}
+							{several ? namesOnly(shown.cc) : shown.cc}
 						</span>
-						{attachments().length > 0 && !attaching && (
+						{files.length > 0 && !(active && attaching) && (
 							<span class="attached">
-								{attachedSummary()}
-								<span class="hint">A</span>
+								{attachedSummary(files)}
+								{active && <span class="hint">A</span>}
 							</span>
 						)}
-						{listOf() && (
+						{list && (
 							<span class="list">
 								<span class="label">List: </span>
-								{listOf()}
-								<span class="hint">X</span>
+								{list}
+								{active && <span class="hint">X</span>}
 							</span>
 						)}
 					</div>
 					<div class="top">
-						<span class="subject">{message.subject}</span>
+						<span class="subject">{shown.subject}</span>
 					</div>
-					{attaching && attachments().map((each, i) => (
+					{active && attaching && files.map((each, i) => (
 						<div class={attachmentClass(i)}>
 							<span class="name">{safeName(each)}</span>
 							<span class="type">{typeOf(each)}</span>
@@ -1144,12 +1137,29 @@ export function *Pager(
 						</div>
 					))}
 				</div>
+			);
+		};
+		const folded = (email: ThreadEmailView) => (
+			<div class="headers" tabindex="0">
+				<div class="people">
+					<span class="from">{email.from}</span>
+					{email.date && (
+						<span class="date">{formatDate(email.date)}</span>
+					)}
+				</div>
+				<span class="snippet">{email.snippet}</span>
+			</div>
+		);
+
+		yield (
+			<div class="pager">
 				<div
 					class="scroller"
 					tabindex="-1"
 					ref={attachScroller}
 					onscroll={onscroll}
 				>
+					{raw && head(message, 0, true)}
 					{raw && (
 						<pre class="raw">
 							{rawText(raw, message.headers ?? [], message.source)}
@@ -1163,25 +1173,11 @@ export function *Pager(
 									class={["email", email.active && "active", email.open && "open"]
 										.filter(Boolean).join(" ")}
 								>
-									<div
-										class="email-line"
-										tabindex="0"
-										onclick={() => props.ontoggle?.(i)}
-										onkeydown={(ev: Event) => {
-											const key = keyName(ev as KeyboardEvent);
-											if (key === "<CR>" || key === "o") {
-												ev.preventDefault();
-												props.ontoggle?.(i);
-											}
-										}}
-									>
-										<span class="mark">{email.open ? "▾" : "▸"}</span>
-										<span class="who">{email.from}</span>
-										<span class="when">
-											{email.date ? WHEN.format(email.date) : ""}
-										</span>
-										<span class="snippet">{email.open ? "" : email.snippet}</span>
-									</div>
+									{email.active
+										? head(message, i, true)
+										: email.open && email.message
+										? head(email.message, i, false)
+										: folded(email)}
 									{email.open &&
 										(email.active
 											? versions(props.mail, plainMail, showPlain)
@@ -1193,7 +1189,8 @@ export function *Pager(
 								</div>
 							))
 							: (
-								<div class="email active">
+								<div class="email active open">
+									{head(message, 0, true)}
 									{versions(props.mail, plainMail, showPlain)}
 								</div>
 							)}
@@ -1257,7 +1254,8 @@ export function *Pager(
 						!focusedLink &&
 						(
 							<span class="link">
-								{focusedImage.getAttribute("alt") || "An image"} · Enter opens it
+								{focusedImage.getAttribute("alt") ||
+									"An image"} · Enter opens it
 							</span>
 						)}
 					{!attaching &&

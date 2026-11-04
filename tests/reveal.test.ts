@@ -68,11 +68,9 @@ test(
 			await until(() => emails().length === 3);
 			await until(() => emails()[1].querySelector("mail-view"));
 			await until(() => atTop(1));
-			emails()[0].querySelector(".email-line").focus();
-			await press("\r");
-			await until(() => emails()[0].querySelector("mail-view"));
+			emails()[0].querySelector(".headers").focus();
 			await until(() => atTop(0));
-			emails()[2].querySelector(".email-line").focus();
+			emails()[2].querySelector(".headers").focus();
 			await until(() => atTop(2));
 		} finally {
 			terminal.send("q");
@@ -84,21 +82,21 @@ test(
 );
 
 test(
-	"clicking a folded email that was opened before opens it and keeps it open",
+	"every email starts open, and each one's header stays on top while it scrolls",
 	async () => {
 		const root = await mkdtemp(join(tmpdir(), "riposte-click-"));
 		const store = new LocalStore(root);
-		await store.saveTo(".", mail(1, "The first card."), {seen: true});
-		await store.saveTo(
-			".",
-			mail(2, "The second card.", "<loom-1@example.com>"),
-			{seen: true},
-		);
-		await store.saveTo(
-			".",
-			mail(3, "The third card.", "<loom-2@example.com>"),
-			{seen: true},
-		);
+		await store.saveTo(".", mail(1, "Short note."), {seen: true});
+		await store.saveTo(".", mail(
+			2,
+			LONG,
+			"<loom-1@example.com>",
+		), {seen: true});
+		await store.saveTo(".", mail(
+			3,
+			LONG,
+			"<loom-2@example.com>",
+		), {seen: true});
 		const config: Config = {from: "you@example.com", smtp: null, imap: null};
 		const terminal = new FakeTerminal({cols: 60, rows: 30});
 		const session = await openApp(store, config, {
@@ -106,6 +104,7 @@ test(
 			cellSize: CELL,
 		});
 		const document = session.term.document as any;
+		const press = (keys: string) => type(terminal, session.term, keys);
 		const until = async (check: () => unknown) => {
 			for (let i = 0; i < 200 && !check(); i++) {
 				await new Promise((resolve) => setTimeout(resolve, 20));
@@ -114,24 +113,31 @@ test(
 			expect(!!check()).toBe(true);
 		};
 		const emails = () => [...document.querySelectorAll(".pager .email")];
-		const line = (index: number) =>
-			emails()[index].querySelector(".email-line");
-		const open =
-			(index: number) => !!emails()[index].querySelector("mail-view");
+		const header = (index: number) => emails()[index].querySelector(".headers");
+		const active = () =>
+			emails().findIndex((email: any) => email.classList.contains("active"));
+		const scroller = () => document.querySelector(".pager .scroller");
+		const stuck = (index: number) =>
+			header(index).getBoundingClientRect().top ===
+				scroller().getBoundingClientRect().top;
 		try {
 			await until(() => document.querySelector(".row"));
-			await type(terminal, session.term, "\r");
+			await press("\r");
 			await until(() => emails().length === 3);
-			await click(terminal, session.term, line(0));
-			await until(() => open(0));
-			await click(terminal, session.term, line(0));
-			await until(() => !open(0));
-			await click(terminal, session.term, line(1));
-			await until(() => open(1));
-			await click(terminal, session.term, line(0));
-			await until(() => open(0));
-			await new Promise((resolve) => setTimeout(resolve, 300));
-			expect(open(0)).toBe(true);
+			await until(() =>
+				emails().every((email: any) => email.querySelector("mail-view")));
+			await until(() => active() === 2 && stuck(2));
+			await press("\x1b[H");
+			await until(() => active() === 0 && stuck(0));
+			await click(terminal, session.term, header(1));
+			await until(() => active() === 1 && stuck(1));
+			const at = scroller().scrollTop;
+			await press("\x04");
+			await until(() => scroller().scrollTop > at);
+			expect(stuck(1)).toBe(true);
+			expect(active()).toBe(1);
+			await press("J");
+			await until(() => active() === 2 && stuck(2));
 		} finally {
 			terminal.send("\x11");
 			await session.closed;

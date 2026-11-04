@@ -890,18 +890,10 @@ export function *App(
 		}
 	};
 
-	const startsOpen = (thread: Thread, summary: Summary, i: number) =>
-		i === thread.messages.length - 1 ||
-		(!summary.seen && thread.here.includes(summary));
-
 	const readConversation = async (row: Summary): Promise<Opened> => {
 		const thread = threadOf(row);
 		const emails: ThreadEmail[] = thread.messages
-			.map((summary, i) => ({
-				summary,
-				shown: null,
-				open: startsOpen(thread, summary, i),
-			}));
+			.map((summary) => ({summary, shown: null, open: true}));
 		await Promise.all(
 			emails.map(async (email, i) => {
 				if (!email.open) {
@@ -1189,37 +1181,8 @@ export function *App(
 		});
 	};
 
-	let focusOpened = {index: -1, at: 0};
 	const activateOnFocus = (index: number) => {
-		const email = opened?.emails[index];
-		if (email && !email.open) {
-			focusOpened = {index, at: Date.now()};
-		}
-
 		activate(index, false).catch(fail);
-	};
-
-	const toggleEmail = (index: number) => {
-		const email = opened?.emails[index];
-		if (!email) {
-			return;
-		}
-
-		const justOpened =
-			focusOpened.index === index && Date.now() - focusOpened.at < 500;
-		focusOpened = {index: -1, at: 0};
-		if (email.open && justOpened) {
-			return;
-		}
-
-		if (email.open) {
-			refresh(() => {
-				email.open = false;
-				opened = {...opened!};
-			});
-		} else {
-			void activate(index, true).catch(fail);
-		}
 	};
 
 	const toggleImages = () => {
@@ -2346,9 +2309,7 @@ export function *App(
 		if (focused && dock.contains(focused)) {
 			lastInDock = focused;
 			const target =
-				document.querySelector<
-					HTMLElement
-				>(".pager .email.active .email-line") ??
+				document.querySelector<HTMLElement>(".pager .email.active .headers") ??
 				document.querySelector<HTMLElement>(".pager .scroller") ??
 				document.querySelector<HTMLElement>(".view > .list");
 			target?.focus();
@@ -2872,8 +2833,6 @@ export function *App(
 											key: messageKey(summary.messageId) || String(i),
 											from: isMine(summary) ? "me" : summary.from,
 											date: summary.date,
-											snippet: snippets.get(summary.id) ?? "",
-											open: startsOpen(thread, summary, i),
 										}))}
 								/>
 							);
@@ -2887,6 +2846,7 @@ export function *App(
 									date: email.summary.date,
 									snippet: snippets.get(email.summary.id) ?? "",
 									open: email.open && !!email.shown,
+									message: email.shown?.message,
 									mail: email.shown?.mail,
 									plainMail: email.shown?.plainMail,
 									plain: email.shown ? plainFor(email.shown) : false,
@@ -2910,7 +2870,6 @@ export function *App(
 									/>
 								)}
 								onopendraft={openDraft}
-								ontoggle={toggleEmail}
 								onactivate={activateOnFocus}
 								message={opened.message}
 								mail={opened.mail}

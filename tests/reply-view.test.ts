@@ -80,13 +80,9 @@ test(
 				document.querySelector(".pager .compose .editor content-area");
 			expect(area.value.startsWith("Brass, I think. Iron rusts.\nSoon.\n"))
 				.toBe(true);
-			expect(shown(lines()[0])).toBe("");
-			await click(
-				terminal,
-				session.term,
-				lines()[0].querySelector(".email-line"),
-			);
-			await until(() => shown(lines()[0]).includes("The first card."));
+			expect(shown(lines()[0])).toContain("The first card.");
+			await click(terminal, session.term, lines()[0].querySelector(".headers"));
+			await until(() => lines()[0].classList.contains("active"));
 			expect(document.querySelector(".pager .compose .text").textContent)
 				.toContain("Brass, I think.");
 			await press("\x1b");
