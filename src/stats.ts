@@ -75,6 +75,47 @@ function swapUsage(): Promise<string> {
 	});
 }
 
+const NAMED = new Set([
+	"Enter",
+	"Escape",
+	"Tab",
+	"Backspace",
+	"Delete",
+	"ArrowUp",
+	"ArrowDown",
+	"ArrowLeft",
+	"ArrowRight",
+	"Home",
+	"End",
+	"PageUp",
+	"PageDown",
+	" ",
+]);
+
+function isTextField(element: Element | null): boolean {
+	return !!element &&
+		(element.localName === "input" ||
+			element.localName === "textarea" ||
+			!!element.closest("[contenteditable]:not([contenteditable=false])"));
+}
+
+export function describeKey(ev: KeyboardEvent, document: Document): string {
+	const where = document.querySelector(".dock, .compose")
+		? "compose"
+		: document.querySelector(".pager") ? "message" : "list";
+	if (isTextField(document.activeElement) && !ev.ctrlKey && !ev.metaKey) {
+		return NAMED.has(ev.key) && ev.key !== " "
+			? `${ev.key} in ${where}`
+			: `typing in ${where}`;
+	}
+
+	const name = ev.key === " " ? "Space" : ev.key;
+	const modifiers = `${ev.ctrlKey ? "C-" : ""}${ev.altKey ? "M-" : ""}${
+		ev.metaKey ? "D-" : ""
+	}`;
+	return `${modifiers}${name} in ${where}`;
+}
+
 function percentile(sorted: number[], p: number): number {
 	return sorted.length
 		? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))]
@@ -94,9 +135,13 @@ export function watchStats({
 	const path = join(directory, "stats.log");
 	const started = performance.now();
 	let pressed: Sample | null = null;
+	let pressedKey = "";
 	let latencies: number[] = [];
-	const onkeydown = () => {
-		pressed ??= sample();
+	const onkeydown = (ev: Event) => {
+		if (pressed === null) {
+			pressed = sample();
+			pressedKey = describeKey(ev as KeyboardEvent, document);
+		}
 	};
 	document.addEventListener("keydown", onkeydown, true);
 	const stdout = process.stdout;
@@ -106,7 +151,7 @@ export function watchStats({
 			const latency = performance.now() - pressed.at;
 			latencies.push(latency);
 			if (latency > SLOW_KEY) {
-				slow("key", pressed);
+				slow("key", pressed, sample(), pressedKey);
 			}
 
 			pressed = null;
@@ -174,14 +219,14 @@ export function watchStats({
 			.then(() => appendFile(path, `${text}\n`))
 			.catch(() => undefined);
 
-	function slow(kind: string, from: Sample, to = sample()): void {
+	function slow(kind: string, from: Sample, to = sample(), note = ""): void {
 		const wall = to.at - from.at;
 		const cpu = to.cpu - from.cpu;
 		void swapUsage().then((swapped) =>
 			log(
 				[
 					new Date().toISOString(),
-					`${kind} ${round(wall)}ms`,
+					`${kind} ${round(wall)}ms${note ? ` (${note})` : ""}`,
 					`cpu ${round(cpu)}ms (${round((cpu / Math.max(wall, 1)) * 100)}%)`,
 					`faults major ${to.major - from.major} minor ${to.minor - from.minor}`,
 					`waits ${to.waits - from.waits}`,
