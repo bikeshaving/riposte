@@ -61,3 +61,28 @@ test("hidden parts, styles and Markdown characters are handled", () => {
 		),
 	).toBe("2 \\* 3 = 6, \\[not a link\\] and \\_plain\\_\n\n\\# not a heading");
 });
+
+test("newsletter layouts read as Markdown", () => {
+	expect(
+		convert(
+			'<table><tr><td><p>•</p></td><td><a href="https://e.com/a">First.</a> More.</td></tr>' +
+				'<tr><td>•</td><td>Second.</td></tr></table>',
+		),
+	).toBe("- [First.](https://e.com/a) More.\n\n- Second.");
+	expect(
+		convert(
+			'<p><a href="https://e.com/1"><strong>Staged</strong></a><a href="https://e.com/2"> </a>' +
+				'<a href="https://e.com/3">→</a></p>',
+		),
+	).toBe("[**Staged** →](https://e.com/1)");
+	expect(convert('<p style="text-transform: uppercase">Also new</p>')).toBe(
+		"ALSO NEW",
+	);
+	expect(convert("<p>548​ Market​ St</p>")).toBe("548 Market St");
+	expect(
+		convert(
+			"<style>.pre { display: none } .eyebrow { text-transform: uppercase }</style>" +
+				'<div class="pre">preview</div><p class="eyebrow">Release</p>',
+		),
+	).toBe("RELEASE");
+});

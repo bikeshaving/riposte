@@ -168,6 +168,9 @@ test("t in the list sets plain text for all mail, and t in a message for that em
 	const shown = () =>
 		document.querySelector(".version:not(.hidden) mail-view").shadowRoot
 			.textContent;
+	const plainShown = () =>
+		document.querySelector(".version:not(.hidden) mail-view").shadowRoot
+			.querySelector("mail-body").classList.contains("riposte-markdown");
 	await press("t");
 	expect(document.querySelector(".titlebar .mode").textContent).toBe(
 		"plain text",
@@ -177,9 +180,9 @@ test("t in the list sets plain text for all mail, and t in a message for that em
 	);
 	await press("\r");
 	await until(() => document.querySelector("mail-view"));
-	expect(shown()).toContain("**notes**");
+	expect(plainShown()).toBe(true);
 	await press("t");
-	expect(shown()).not.toContain("**notes**");
+	expect(plainShown()).toBe(false);
 	expect(shown()).toContain("notes");
 	expect(document.querySelector(".titlebar .mode")).toBe(null);
 	expect(notice()).toBe("HTML");
@@ -190,7 +193,7 @@ test("t in the list sets plain text for all mail, and t in a message for that em
 	);
 	await press("\r");
 	await until(() => document.querySelector("mail-view"));
-	expect(shown()).toContain("**notes**");
+	expect(plainShown()).toBe(true);
 	await press("h");
 	await press("t");
 	await until(() => rows().length === 10);

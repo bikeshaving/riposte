@@ -126,8 +126,10 @@ behind "··· show quoted text".
   and `o` opens the picture. A click on a picture opens it too.
 - `/` finds text, `n`/`N` go to the next or previous match, and `Esc` stops
 - `t` switches between HTML and plain text. In the list it sets the choice
-  for all mail; in a message, for that email only. Mail with no plain text
-  version gets one made from its HTML.
+  for all mail; in a message, for that email only. The plain text is
+  Markdown made from the HTML, the way a quoted reply shows it: headings,
+  links, lists and code keep their shape, without the sender's layout.
+  Mail sent as plain text only is shown the same way.
 - `i` shows the email's remote images, and `i` again hides them. Images sent
   inside the message are always shown.
 - `h`, `u`, `Esc` or `q` go back
@@ -174,7 +176,7 @@ Markdown as the plain text part and its rendering as the HTML part.
 A reply is written alongside its conversation: `r` splits the screen, with
 the conversation you were reading on top, where emails still open and fold
 and links work, and the editor in the lower half. `Ctrl+W` moves between the
-two, and so does a click. `Esc` saves the draft, closes the editor and
+two, and so does a click. Drag the line between them to resize the editor. `Esc` saves the draft, closes the editor and
 leaves the draft at the top of the conversation as a red Draft with your
 text: `Enter`, a click or `r` carries on writing, and
 `d` on it deletes it (after a y/n check; `z` brings it back). Sending puts

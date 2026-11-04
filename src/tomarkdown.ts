@@ -42,11 +42,93 @@ const HIDDEN_STYLE =
 
 interface Context {
 	pre: boolean;
+	upper?: boolean;
+	sheets: Sheets;
 }
 
-function isHidden(element: Element): boolean {
-	return element.hasAttribute("hidden") ||
-		HIDDEN_STYLE.test(element.getAttribute("style") ?? "");
+interface Sheets {
+	hidden: string[];
+	upper: string[];
+}
+
+function sheetsOf(root: Node): Sheets {
+	const sheets: Sheets = {hidden: [], upper: []};
+	const document = root.ownerDocument ?? (root as Document);
+	for (const sheet of Array.from(document.styleSheets ?? [])) {
+		let rules: CSSRuleList;
+		try {
+			rules = sheet.cssRules;
+		} catch (error) {
+			if (!(error instanceof Error)) {
+				throw error;
+			}
+
+			continue;
+		}
+
+		for (const rule of Array.from(rules)) {
+			const style = (rule as CSSStyleRule).style;
+			const selector = (rule as CSSStyleRule).selectorText;
+			if (!style || !selector) {
+				continue;
+			}
+
+			if (style.display === "none" || style.visibility === "hidden") {
+				sheets.hidden.push(selector);
+			}
+
+			if (style.textTransform === "uppercase") {
+				sheets.upper.push(selector);
+			}
+		}
+	}
+
+	return sheets;
+}
+
+function matchesAny(element: Element, selectors: string[]): boolean {
+	return selectors.some((selector) => {
+		try {
+			return element.matches(selector);
+		} catch (error) {
+			if (!(error instanceof Error)) {
+				throw error;
+			}
+
+			return false;
+		}
+	});
+}
+
+const INVISIBLE = /[\u00ad\u200b-\u200d\u2060\ufeff]/g;
+const BULLETS = /^[•·◦▪▫‣⁃●○■□–—-]$/;
+const UPPERCASE = /(^|;)\s*text-transform\s*:\s*uppercase/i;
+
+function contextFor(element: Element, context: Context): Context {
+	return !context.upper &&
+			(UPPERCASE.test(element.getAttribute("style") ?? "") ||
+				matchesAny(element, context.sheets.upper) ||
+				computed(element)?.textTransform === "uppercase")
+		? {...context, upper: true}
+		: context;
+}
+
+function computed(element: Element): CSSStyleDeclaration | null {
+	const view = element.ownerDocument.defaultView;
+	return element.isConnected && view ? view.getComputedStyle(element) : null;
+}
+
+function isHidden(element: Element, context: Context): boolean {
+	if (
+		element.hasAttribute("hidden") ||
+		HIDDEN_STYLE.test(element.getAttribute("style") ?? "") ||
+		matchesAny(element, context.sheets.hidden)
+	) {
+		return true;
+	}
+
+	const style = computed(element);
+	return !!style && (style.display === "none" || style.visibility === "hidden");
 }
 
 function escapeText(text: string): string {
@@ -72,7 +154,8 @@ function wrap(marker: string, text: string): string {
 
 function inline(node: Node, context: Context): string {
 	if (node.nodeType === 3) {
-		const text = node.textContent ?? "";
+		const raw = (node.textContent ?? "").replace(INVISIBLE, "");
+		const text = context.upper ? raw.toUpperCase() : raw;
 		return context.pre ? text : escapeText(text.replace(/\s+/g, " "));
 	}
 
@@ -82,12 +165,13 @@ function inline(node: Node, context: Context): string {
 
 	const element = node as Element;
 	const name = element.localName;
-	if (SKIPPED.has(name) || isHidden(element)) {
+	if (SKIPPED.has(name) || isHidden(element, context)) {
 		return "";
 	}
 
+	const within = contextFor(element, context);
 	const inner = () =>
-		Array.from(element.childNodes, (child) => inline(child, context)).join("");
+		Array.from(element.childNodes, (child) => inline(child, within)).join("");
 	switch (name) {
 		case "br":
 			return "\n";
@@ -133,7 +217,7 @@ function link(element: Element, text: string): string {
 	}
 
 	if (!label) {
-		return "";
+		return text.replace(/\S/g, "");
 	}
 
 	const plain = href.replace(/^mailto:/i, "");
@@ -144,12 +228,38 @@ function link(element: Element, text: string): string {
 	return `[${label}](${href.replace(/[()\s]/g, encodeURIComponent)})`;
 }
 
+const SAME_LINKS =
+	/\[((?:\\.|[^\]\\])*)\]\(([^()\s]+)\)([ \t]*)\[((?:\\.|[^\]\\])*)\]\(\2\)/;
+const SYMBOL_LINK =
+	/\[((?:\\.|[^\]\\])*)\]\(([^()\s]+)\)([ \t]*)\[([^\p{L}\p{N}\]\\\s]{1,3})\]\([^()\s]+\)/u;
+
+function joinLinks(text: string): string {
+	let joined = text;
+	for (const pattern of [SAME_LINKS, SYMBOL_LINK]) {
+		for (let i = 0; i < 50 && pattern.test(joined); i++) {
+			joined = joined.replace(pattern, "[$1$3$4]($2)");
+		}
+	}
+
+	return joined;
+}
+
+function bulletRow(row: Element): Element | null {
+	const cells = Array.from(row.children).filter((cell) =>
+		cell.localName === "td" || cell.localName === "th");
+	return cells.length === 2 &&
+			BULLETS.test((cells[0].textContent ?? "").replace(/\s+/g, ""))
+		? cells[1]
+		: null;
+}
+
 function paragraph(text: string): string {
 	return text
 		.split("\n")
 		.map((line) => line.replace(/[ \t]+/g, " ").trim())
 		.filter((line, i, lines) => line || (i > 0 && lines[i - 1]))
 		.map(escapeLineStart)
+		.map(joinLinks)
 		.join("\n")
 		.trim();
 }
@@ -199,7 +309,7 @@ function list(element: Element, context: Context): string {
 	let number = Number(element.getAttribute("start") ?? 1) || 1;
 	const items: string[] = [];
 	for (const child of Array.from(element.children)) {
-		if (child.localName !== "li" || isHidden(child)) {
+		if (child.localName !== "li" || isHidden(child, context)) {
 			continue;
 		}
 
@@ -238,26 +348,42 @@ function blocks(root: Node, context: Context): string {
 
 		const element = node as Element;
 		const name = element.localName;
-		if (SKIPPED.has(name) || isHidden(element)) {
+		if (SKIPPED.has(name) || isHidden(element, context)) {
+			continue;
+		}
+
+		const within = contextFor(element, context);
+		const item = name === "tr" ? bulletRow(element) : null;
+		if (item) {
+			flush();
+			const text = blocks(item, within);
+			if (text) {
+				out.push(
+					"- " +
+						text.split("\n").map((line, i) => (i && line ? `  ${line}` : line))
+							.join("\n"),
+				);
+			}
+
 			continue;
 		}
 
 		const heading = /^h([1-6])$/.exec(name);
 		if (heading) {
 			flush();
-			const text = paragraph(inline(element, context)).replace(/\n/g, " ");
+			const text = paragraph(inline(element, within)).replace(/\n/g, " ");
 			if (text) {
 				out.push(`${"#".repeat(Number(heading[1]))} ${text}`);
 			}
 		} else if (name === "ul" || name === "ol") {
 			flush();
-			const text = list(element, context);
+			const text = list(element, within);
 			if (text) {
 				out.push(text);
 			}
 		} else if (name === "blockquote") {
 			flush();
-			const text = blocks(element, context);
+			const text = blocks(element, within);
 			if (text) {
 				out.push(
 					text.split("\n").map((line) => (line ? `> ${line}` : ">")).join("\n"),
@@ -276,19 +402,19 @@ function blocks(root: Node, context: Context): string {
 		} else if (name === "table") {
 			flush();
 			const text = isDataTable(element)
-				? dataTable(element, context)
-				: blocks(element, context);
+				? dataTable(element, within)
+				: blocks(element, within);
 			if (text) {
 				out.push(text);
 			}
 		} else if (BLOCKS.has(name) || name === "li" || name === "body") {
 			flush();
-			const text = blocks(element, context);
+			const text = blocks(element, within);
 			if (text) {
 				out.push(text);
 			}
 		} else {
-			run += inline(element, context);
+			run += inline(element, within);
 		}
 	}
 
@@ -297,5 +423,7 @@ function blocks(root: Node, context: Context): string {
 }
 
 export function htmlToMarkdown(root: Node): string {
-	return blocks(root, {pre: false}).replace(/\n{3,}/g, "\n\n").trim();
+	return blocks(root, {pre: false, sheets: sheetsOf(root)})
+		.replace(/\n{3,}/g, "\n\n")
+		.trim();
 }

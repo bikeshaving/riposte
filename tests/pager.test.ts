@@ -202,7 +202,7 @@ test("a search with no matches says so", async () => {
 	);
 });
 
-test("t switches between the HTML and the plain text", async () => {
+test("t switches between the HTML and plain text made from it", async () => {
 	await withPager(
 		"<p><b>Rich</b> version</p>",
 		async ({document, type}) => {
@@ -211,9 +211,14 @@ test("t switches between the HTML and the plain text", async () => {
 					.textContent;
 			expect(shown()).toContain("Rich version");
 			await type("t");
-			expect(shown()).toContain("Plain version");
-			expect(shown()).not.toContain("Rich");
-			expect(document.querySelector(".notice").textContent).toBe("Plain text");
+			expect(shown()).toContain("Rich version");
+			expect(
+				document.querySelector(".version:not(.hidden) mail-view").shadowRoot
+					.querySelector(".riposte-markdown strong").textContent,
+			).toBe("Rich");
+			expect(document.querySelector(".notice").textContent).toBe(
+				"Plain text, made from the HTML",
+			);
 			await type("t");
 			expect(shown()).toContain("Rich version");
 			expect(document.querySelector(".notice").textContent).toBe("HTML");
@@ -231,12 +236,16 @@ test("t on HTML-only mail makes a plain version from what is shown", async () =>
 			expect(document.querySelector(".notice").textContent).toBe(
 				"Plain text, made from the HTML",
 			);
-			const shown =
-				document.querySelector(".version:not(.hidden) mail-view").shadowRoot
-					.textContent;
-			expect(shown).toContain("Sale\n\nTwo days left");
-			expect(shown).toContain("Shirts\t$20");
-			expect(shown).not.toContain("preheader");
+			const root =
+				document.querySelector(".version:not(.hidden) mail-view").shadowRoot;
+			expect(
+				root.querySelector("mail-body").classList.contains("riposte-markdown"),
+			).toBe(true);
+			expect(root.querySelector("h1").textContent).toBe("Sale");
+			expect(root.querySelector("strong").textContent).toBe("days");
+			expect(root.textContent).toContain("Shirts");
+			expect(root.textContent).toContain("$20");
+			expect(root.textContent).not.toContain("preheader");
 			await type("t");
 			expect(document.querySelector(".notice").textContent).toBe("HTML");
 		},

@@ -167,7 +167,7 @@ test("plain text is at most 80 columns wide, centered", async () => {
 	document.body.innerHTML = "<div id=host></div>";
 	const root = mountMessage(document.getElementById("host"), mail);
 	await frame(term);
-	const box = root.querySelector("pre")!.getBoundingClientRect();
+	const box = root.querySelector("mail-body > div")!.getBoundingClientRect();
 	expect(box.width).toBe(80);
 	expect(box.left).toBe(40);
 	await term.dispose();

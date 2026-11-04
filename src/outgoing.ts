@@ -187,16 +187,28 @@ const TABLE_STYLE = "border-collapse: collapse";
 const CELL_STYLE = "border: 1px solid #d0d0d0; padding: 4px 8px";
 const NOTES_STYLE = "font-size: smaller; color: #555555";
 
-export function renderMarkdown(markdown: string): string {
+export interface MarkdownOptions {
+	breaks?: boolean;
+	textOnly?: boolean;
+}
+
+export function renderMarkdown(
+	markdown: string,
+	{breaks = false, textOnly = false}: MarkdownOptions = {},
+): string {
 	const definitions = new Map<string, string>();
 	const order: string[] = [];
 	const renderer = new Marked({
 		gfm: true,
+		breaks,
 		async: false,
 		renderer: {
 			checkbox({checked}: Tokens.Checkbox) {
 				return checked ? "☑ " : "☐ ";
 			},
+			...textOnly
+				? {html: ({text}: Tokens.HTML | Tokens.Tag) => escapeHTML(text)}
+				: {},
 		},
 		extensions: [
 			{

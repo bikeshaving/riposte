@@ -176,3 +176,66 @@ test(
 	},
 	30_000,
 );
+
+test(
+	"dragging the line above a reply resizes it",
+	async () => {
+		const root = await mkdtemp(join(tmpdir(), "riposte-split-"));
+		const store = new LocalStore(root);
+		await store.saveTo(".", mail(1, "The first card."), {seen: true});
+		const config: Config = {
+			from: "you@example.com",
+			smtp: null,
+			imap: null,
+			statePath: join(root, "riposte.db"),
+		};
+		const terminal = new FakeTerminal({cols: 80, rows: 40});
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const document = session.term.document as any;
+		const press = (keys: string) => type(terminal, session.term, keys);
+		const until = async (check: () => unknown) => {
+			for (let i = 0; i < 200 && !check(); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(!!check()).toBe(true);
+		};
+		const dock = () => document.querySelector(".pager .dock");
+		const top = () =>
+			Math.round(dock().getBoundingClientRect().top / CELL.height);
+		const drag = async (from: number, to: number) => {
+			terminal.send(`\x1b[<0;10;${from + 1}M`);
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			terminal.send(`\x1b[<32;10;${to + 1}M`);
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			terminal.send(`\x1b[<0;10;${to + 1}m`);
+			await press("");
+		};
+		try {
+			await until(() => document.querySelector(".row"));
+			await press("\r");
+			await until(() => document.querySelector(".pager"));
+			await press("r");
+			await until(() => document.querySelector(".pager .compose"));
+			const before = top();
+			await drag(before, before - 8);
+			await until(() => top() === before - 8);
+			await drag(top(), 2);
+			await until(() => top() < before - 8);
+			expect(top()).toBeGreaterThan(2);
+			await drag(top(), 39);
+			await until(
+				() => dock().getBoundingClientRect().height / CELL.height <= 10,
+			);
+			expect(Math.round(dock().getBoundingClientRect().height / CELL.height))
+				.toBeGreaterThanOrEqual(9);
+		} finally {
+			terminal.send("\x11");
+			await session.closed;
+		}
+	},
+	30_000,
+);

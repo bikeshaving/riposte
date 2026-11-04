@@ -1,6 +1,7 @@
 import PostalMime, {type Address, type Attachment as Part} from "postal-mime";
 
 import type {Attachment} from "./attachments.ts";
+import {renderMarkdown} from "./outgoing.ts";
 import type {Header} from "./trust.ts";
 
 export interface InlinePart {
@@ -138,34 +139,39 @@ function decode(input: Uint8Array, charset: string): string {
 	}
 }
 
-export function textToHTML(text: string): string {
-	const lines = text.split(/\r?\n/);
-	const body = lines.some((line) => line.startsWith(">"))
-		? quotedHTML(lines)
-		: escapeHTML(text);
-	return `<pre style="white-space: pre-wrap; max-width: 80ch; margin-inline: auto">${body}</pre>`;
+function quoteDepth(line: string): number {
+	return (line.match(/^(?:> ?)+/)?.[0] ?? "").replace(/[^>]/g, "").length;
 }
 
-function quotedHTML(lines: string[]): string {
-	let html = "";
-	for (let start = 0; start < lines.length;) {
-		const quoted = lines[start].startsWith(">");
-		let end = start;
-		while (end < lines.length && lines[end].startsWith(">") === quoted) {
-			end++;
+function keepQuoteDepths(text: string): string {
+	const out: string[] = [];
+	let depth = 0;
+	for (const line of text.split(/\r?\n/)) {
+		const next = line.trim() ? quoteDepth(line) : depth;
+		if (next < depth) {
+			out.push(">".repeat(next));
 		}
 
-		const group = lines.slice(start, end);
-		html += quoted
-			? `<blockquote style="margin: 0">${
-				quotedHTML(group.map((line) => line.replace(/^> ?/, "")))
-			}</blockquote>`
-			: group.map((line) => `<div>${escapeHTML(line) || "<br>"}</div>`)
-				.join("");
-		start = end;
+		out.push(line);
+		depth = line.trim() ? next : 0;
 	}
 
-	return html;
+	return out.join("\n");
+}
+
+const TEXT_ONLY = '<body class="riposte-markdown">';
+
+export function isTextOnly(message: Message): boolean {
+	return !message.html || message.html.startsWith(TEXT_ONLY);
+}
+
+export function textToHTML(text: string): string {
+	return `${TEXT_ONLY}<div style="max-width: 80ch; margin-inline: auto; overflow-wrap: anywhere">${
+		renderMarkdown(
+			keepQuoteDepths(text).replace(/<([^<>\s@]+@[^<>\s]+)>/g, "&lt;$1&gt;"),
+			{breaks: true, textOnly: true},
+		)
+	}</div></body>`;
 }
 
 export function escapeHTML(text: string): string {

@@ -31,8 +31,9 @@ import {
 	parseMailto,
 } from "./links.ts";
 import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
-import {type Message, textToHTML} from "./message.ts";
+import {isTextOnly, type Message, textToHTML} from "./message.ts";
 import {toggleQuote} from "./quotes.ts";
+import {htmlToMarkdown} from "./tomarkdown.ts";
 import {
 	authVerdict,
 	describeVerdict,
@@ -126,7 +127,7 @@ export interface ThreadEmailView {
 	snippet: string;
 	open: boolean;
 	mail?: Document;
-	plainMail?: Document | null;
+	plainMail?: () => Document | null;
 	plain: boolean;
 	active: boolean;
 }
@@ -322,7 +323,7 @@ export interface PagerProps {
 	onactivate?(index: number): unknown;
 	message: Message;
 	mail: Document;
-	plainMail?: Document | null;
+	plainMail?: () => Document | null;
 	plain?: boolean;
 	ontoggleplain?(): unknown;
 	trusted?: string[] | null;
@@ -344,6 +345,10 @@ export interface PagerProps {
 	): Promise<string>;
 }
 
+const SMALLEST_DOCK = 9;
+const SMALLEST_READER = 6;
+let dockLines = null as number | null;
+
 export function *Pager(
 	this: Context<PagerProps>,
 	props: PagerProps,
@@ -351,6 +356,36 @@ export function *Pager(
 	const reader = new KeyReader({...PAGER_BINDINGS, ...props.bindings});
 	let scroller: HTMLElement | null = null;
 	let line = 0;
+	const ondockdown = (ev: Event) => {
+		const mouse = ev as MouseEvent;
+		const dock = ev.currentTarget as HTMLElement;
+		line ||= lineHeight(dock);
+		if (
+			mouse.button !== 0 ||
+			mouse.clientY >= dock.getBoundingClientRect().top + line
+		) {
+			return;
+		}
+
+		ev.preventDefault();
+		const document = dock.ownerDocument;
+		const pager = dock.closest<HTMLElement>(".pager")!;
+		const onmove = (move: Event) => {
+			const {top, bottom} = pager.getBoundingClientRect();
+			const most = Math.floor((bottom - top) / line) - SMALLEST_READER;
+			const wanted = Math.round((bottom - (move as MouseEvent).clientY) / line);
+			const lines = Math.max(SMALLEST_DOCK, Math.min(most, wanted));
+			if (lines !== dockLines) {
+				this.refresh(() => dockLines = lines);
+			}
+		};
+		const onup = () => {
+			document.removeEventListener("mousemove", onmove, true);
+			document.removeEventListener("mouseup", onup, true);
+		};
+		document.addEventListener("mousemove", onmove, true);
+		document.addEventListener("mouseup", onup, true);
+	};
 	let host = null as Window | null;
 	const onresize = () => line = 0;
 	let position = "";
@@ -462,7 +497,7 @@ export function *Pager(
 			madePlain = null;
 		}
 
-		return props.plainMail ?? madePlain;
+		return props.plainMail?.() ?? madePlain;
 	};
 
 	const makePlain = (): Document | null => {
@@ -471,23 +506,28 @@ export function *Pager(
 			scroller && scroller.querySelector(".email.active .version mail-view");
 		const root = shown && shown.shadowRoot;
 		const body = root && root.querySelector<HTMLElement>("mail-body");
-		if (!body || message.html === textToHTML(message.text)) {
+		if (!body || isTextOnly(message)) {
 			return null;
 		}
 
-		const text = body.innerText.replace(/\n{3,}/g, "\n\n").trim();
+		const text = htmlToMarkdown(body);
 		if (!text) {
 			return null;
 		}
 
 		madeFor = message;
-		madePlain = body.ownerDocument.implementation.createHTMLDocument("");
-		madePlain.body.innerHTML = textToHTML(text);
+		madePlain = new (body.ownerDocument.defaultView as unknown as {
+			DOMParser: typeof DOMParser;
+		}).DOMParser().parseFromString(textToHTML(text), "text/html");
 		return madePlain;
 	};
 
-	const plainNotice = () =>
-		props.plainMail ? "Plain text" : "Plain text, made from the HTML";
+	const plainNotice = () => {
+		const plain = props.plainMail ? props.plainMail() : null;
+		return plain && !plain.body.hasAttribute("data-riposte-made")
+			? "Plain text"
+			: "Plain text, made from the HTML";
+	};
 
 	const view = () => {
 		const mail =
@@ -990,11 +1030,11 @@ export function *Pager(
 	const versions =
 		(mail: Document, plainMail: Document | null, plain: boolean) => (
 			<>
-				<div class={plain ? "version hidden" : "version"}>
+				<div class={plain && plainMail ? "version hidden" : "version"}>
 					<MessageView mail={mail} onmount={onmount} />
 				</div>
-				{plainMail && (
-					<div class={plain ? "version" : "version hidden"}>
+				{plain && plainMail && (
+					<div class="version">
 						<MessageView mail={plainMail} onmount={onmount} />
 					</div>
 				)}
@@ -1020,12 +1060,12 @@ export function *Pager(
 		const {message, blocked} = props;
 		const several =
 			addressesIn(message.to).length + addressesIn(message.cc).length > 1;
-		const plainMail = plainVersion();
 		const wanted = props.ontoggleplain ? !!props.plain : localPlain;
+		const plainMail = wanted ? plainVersion() : null;
 		if (plainFor !== message) {
 			plainFor = message;
 			showPlain = !!plainMail && wanted;
-		} else if (!!plainMail && wanted !== showPlain) {
+		} else if (wanted !== showPlain && (!wanted || !!plainMail)) {
 			showPlain = wanted;
 			stopFinding();
 			this.after(revealActive);
@@ -1141,8 +1181,8 @@ export function *Pager(
 											? versions(props.mail, plainMail, showPlain)
 											: versions(
 												email.mail!,
-												email.plainMail ?? null,
-												email.plain && !!email.plainMail,
+												email.plain ? email.plainMail?.() ?? null : null,
+												email.plain && !!email.plainMail?.(),
 											))}
 								</div>
 							))
@@ -1255,7 +1295,17 @@ export function *Pager(
 					{reader.buffer && (<span class="pending">{reader.buffer}</span>)}
 					<span class="position">{position}</span>
 				</div>
-				{props.composer && <div class="dock">{props.composer}</div>}
+				{props.composer && (
+					<div
+						class="dock"
+						style={dockLines === null
+							? ""
+							: `flex: none; height: ${dockLines}lh`}
+						onmousedown={ondockdown}
+					>
+						{props.composer}
+					</div>
+				)}
 				{!props.composer && props.draft && (
 					<div
 						class="drawer-bar draft-entry"

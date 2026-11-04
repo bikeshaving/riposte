@@ -1,6 +1,7 @@
-import {type Message, textToHTML} from "./message.ts";
+import {isTextOnly, type Message, textToHTML} from "./message.ts";
 import {foldQuotes, QUOTE_STYLE} from "./quotes.ts";
 import {sanitize, type SanitizeOptions} from "./sanitize.ts";
+import {htmlToMarkdown} from "./tomarkdown.ts";
 
 export const MESSAGE_BASE_STYLE = `
 	:where(table:not([border]), table[border="0"])
@@ -28,6 +29,20 @@ export const MESSAGE_BASE_STYLE = `
 	:where(dir, menu, ol, ul) { padding-inline-start: 40px; }
 	:where(dd) { margin-inline-start: 40px; }
 	:where(hr) { margin-block: 0.5em; }
+	:where(.riposte-markdown) :where(h1, h2, h3, h4, h5, h6) {
+		font-size: 1em;
+		margin-block: 1em;
+	}
+	:where(.riposte-markdown) :where(h1) { color: #ff8700; text-decoration: underline; }
+	:where(.riposte-markdown) :where(h2) { color: #ffaf00; }
+	:where(.riposte-markdown) :where(h3, h4, h5, h6) { color: #ffd700; }
+	:where(.riposte-markdown) :where(code) { color: #ff5f5f; }
+	:where(.riposte-markdown) :where(pre code) { color: #5fafff; }
+	:where(.riposte-markdown) :where(a) { color: #5fafff; text-decoration: underline; }
+	:where(.riposte-markdown) :where(blockquote) { color: #8a8a8a; }
+	:where(.riposte-markdown) :where(ul, ol) { padding-inline-start: 2ch; }
+	:where(.riposte-markdown) :where(li)::marker { color: #d7d7af; }
+	:where(.riposte-markdown) :where(hr) { border: none; border-top: 1px solid #5f5f5f; }
 	:focus-visible {
 		outline: none !important;
 		background-color: #005f87 !important;
@@ -105,11 +120,21 @@ export function preparePlain(
 	window: ParserWindow,
 	message: Message,
 ): Document | null {
-	if (!message.text.trim() || message.html === textToHTML(message.text)) {
+	if (isTextOnly(message)) {
 		return null;
 	}
 
-	const {document} = prepare(window, textToHTML(message.text));
+	const markdown = htmlToMarkdown(prepare(window, message.html).document.body);
+	const source = markdown || message.text;
+	if (!source.trim()) {
+		return null;
+	}
+
+	const {document} = prepare(window, textToHTML(source));
+	if (markdown) {
+		document.body.setAttribute("data-riposte-made", "");
+	}
+
 	foldQuotes(document, message.subject);
 	return document;
 }

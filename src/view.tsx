@@ -50,7 +50,11 @@ export async function openPager(
 	let mail = prepareMail(window as unknown as ParserWindow, message, {
 		remote: true,
 	}).document;
-	const plainMail = preparePlain(window as unknown as ParserWindow, message);
+	let made: Document | null | undefined;
+	const plainMail = () =>
+		made === undefined
+			? (made = preparePlain(window as unknown as ParserWindow, message))
+			: made;
 
 	const style = document.createElement("style");
 	style.textContent = `html, body, .app { height: 100%; }\n.app { display: flex; flex-direction: column; }${PAGER_STYLE}`;

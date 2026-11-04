@@ -137,7 +137,48 @@ function quoteStart(body: Element): Element | null {
 	return candidates.find((start) => isTrailing(start, body)) ?? null;
 }
 
+function linesOf(element: Element): string {
+	return Array.from(element.childNodes, (node) =>
+		node.nodeType === 1 && (node as Element).localName === "br"
+			? "\n"
+			: node.textContent ?? "").join("");
+}
+
+function markdownStart(body: Element): Element | null {
+	const container =
+		body.querySelector(".riposte-markdown > div") ??
+		(body.classList.contains("riposte-markdown")
+			? body.querySelector(":scope > div")
+			: null);
+	if (!container) {
+		return null;
+	}
+
+	let before = "";
+	for (const block of Array.from(container.children)) {
+		const next = block.nextElementSibling;
+		const start =
+			block.localName === "hr" &&
+			next &&
+				/^From: .+\n(?:Sent|Date): /i.test(linesOf(next))
+				? block
+				: PLAIN_START.exec(linesOf(block))?.index === 0 ? block : null;
+		if (start) {
+			return FORWARD.test(before.slice(-120)) ? null : start;
+		}
+
+		before += ` ${textOf(block)}`;
+	}
+
+	return null;
+}
+
 function plainStart(body: Element): Element | null {
+	const markdown = markdownStart(body);
+	if (markdown) {
+		return markdown;
+	}
+
 	const pre = body.querySelector("pre");
 	const text = pre && pre.childNodes.length === 1 ? pre.firstChild : null;
 	const match = text && text.nodeType === 3

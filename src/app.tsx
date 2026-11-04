@@ -18,7 +18,7 @@ import {
 	MAILBOX_BINDINGS,
 } from "./keys.ts";
 import {type MailtoFields, openExternal} from "./links.ts";
-import {type Message, readMessage, textToHTML} from "./message.ts";
+import {isTextOnly, type Message, readMessage} from "./message.ts";
 import {createOutbox, type Waiting} from "./outbox.ts";
 import {
 	addressOf,
@@ -221,7 +221,7 @@ interface Shown {
 	summary: Summary;
 	message: Message;
 	mail: Document;
-	plainMail: Document | null;
+	plainMail(): Document | null;
 	images?: boolean;
 	plain?: boolean;
 }
@@ -270,7 +270,7 @@ function fingerprint(draft: Draft): string {
 }
 
 function originalMarkdown(window: ParserWindow, message: Message): string {
-	if (!message.html || message.html === textToHTML(message.text)) {
+	if (isTextOnly(message)) {
 		return message.text;
 	}
 
@@ -856,7 +856,9 @@ export function *App(
 		const message = await readMessage(await source(id));
 		showLoads(message);
 		const {document: mail} = prepareMail(window, message, {remote: true});
-		const plainMail = preparePlain(window, message);
+		let made: Document | null | undefined;
+		const plainMail = () =>
+			made === undefined ? (made = preparePlain(window, message)) : made;
 		return {id, summary, message, mail, plainMail};
 	};
 

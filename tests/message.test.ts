@@ -59,11 +59,13 @@ test("a multipart message yields its headers and HTML part", async () => {
 	expect(message.html).toContain("<p>Rich</p>");
 });
 
-test("a plain-text message is escaped into a pre", async () => {
-	const raw = "Subject: hi\r\nContent-Type: text/plain\r\n\r\n<b>not bold</b>\r\n";
+test("a plain-text message is shown as Markdown, with its HTML escaped", async () => {
+	const raw =
+		"Subject: hi\r\nContent-Type: text/plain\r\n\r\n<b>not bold</b>\r\n# Title\r\n";
 	const message = await readMessage(encoder.encode(raw));
 	expect(message.html).toContain("&lt;b&gt;not bold&lt;/b&gt;");
-	expect(message.html.startsWith("<pre")).toBe(true);
+	expect(message.html).toContain("<h1>Title</h1>");
+	expect(message.html.startsWith('<body class="riposte-markdown">')).toBe(true);
 });
 
 test("an encrypted email says so, and hides its control part", async () => {
@@ -76,12 +78,10 @@ test("an encrypted email says so, and hides its control part", async () => {
 		.toEqual(["encrypted.asc"]);
 });
 
-test("quoted lines in plain text become nested quotes", () => {
-	expect(textToHTML("hi\n> a\n>> b\n> c\n\nok")).toBe(
-		"<pre style=\"white-space: pre-wrap; max-width: 80ch; margin-inline: auto\">" +
-		"<div>hi</div><blockquote style=\"margin: 0\"><div>a</div>" +
-		"<blockquote style=\"margin: 0\"><div>b</div></blockquote><div>c</div>" +
-		"</blockquote><div><br></div><div>ok</div></pre>",
+test("quoted lines in plain text keep their own depth", () => {
+	const html = textToHTML("hi\n> a\n>> b\n> c\nok").replace(/\n/g, "");
+	expect(html).toContain(
+		"<p>hi</p><blockquote><p>a</p><blockquote><p>b</p></blockquote><p>c</p></blockquote><p>ok</p>",
 	);
-	expect(textToHTML("a < b")).toContain(">a &lt; b</pre>");
+	expect(textToHTML("a < b\nnext")).toContain("<p>a &lt; b<br>next</p>");
 });
