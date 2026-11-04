@@ -2,11 +2,20 @@ import {expect, test} from "@b9g/libuild/test";
 
 import {describeKey} from "../src/stats.ts";
 
-function page(selector: string | null, active: object | null = null): Document {
+function page(within: string | null, field = false): Document {
+	const active = {
+		localName: field ? "div" : "body",
+		closest: (query: string) =>
+			within && query.split(", ").includes(within) ? {} : null,
+	};
 	return {
-		querySelector: (query: string) =>
-			selector && query.split(", ").includes(selector) ? {} : null,
-		activeElement: active,
+		activeElement: {
+			...active,
+			closest: (query: string) =>
+				query.includes("contenteditable")
+					? (field ? {} : null)
+					: active.closest(query),
+		},
 	} as unknown as Document;
 }
 
@@ -15,8 +24,6 @@ function key(name: string, mods: Partial<KeyboardEvent> = {}): KeyboardEvent {
 		KeyboardEvent;
 }
 
-const field = {localName: "div", closest: () => ({})};
-
 test("slow keys are named with their view, and typed text never is", () => {
 	expect(describeKey(key("j"), page(null))).toBe("j in list");
 	expect(describeKey(key("Enter"), page(".pager"))).toBe("Enter in message");
@@ -24,16 +31,16 @@ test("slow keys are named with their view, and typed text never is", () => {
 		"C-d in list",
 	);
 	expect(describeKey(key(" "), page(".pager"))).toBe("Space in message");
-	expect(describeKey(key("s"), page(".compose", field))).toBe(
+	expect(describeKey(key("s"), page(".compose", true))).toBe(
 		"typing in compose",
 	);
-	expect(describeKey(key(" "), page(".compose", field))).toBe(
+	expect(describeKey(key(" "), page(".compose", true))).toBe(
 		"typing in compose",
 	);
-	expect(describeKey(key("Enter"), page(".compose", field))).toBe(
+	expect(describeKey(key("Enter"), page(".compose", true))).toBe(
 		"Enter in compose",
 	);
-	expect(describeKey(key("s", {ctrlKey: true}), page(".compose", field))).toBe(
+	expect(describeKey(key("s", {ctrlKey: true}), page(".compose", true))).toBe(
 		"C-s in compose",
 	);
 });

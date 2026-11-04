@@ -511,8 +511,19 @@ export function *App(
 		}
 
 		shown = key;
-		document.querySelector(".list > .row.selected")
-			?.scrollIntoView({block: "nearest"});
+		const list = document.querySelector<HTMLElement>(".list");
+		if (!list) {
+			return;
+		}
+
+		line ||= lineHeight(document.body);
+		const first = Math.round(list.scrollTop / line);
+		const count = Math.max(1, Math.floor(list.clientHeight / line));
+		if (selected < first) {
+			list.scrollTop = selected * line;
+		} else if (selected >= first + count) {
+			list.scrollTop = (selected - count + 1) * line;
+		}
 	};
 
 	const say = (text: string) => refresh(() => notice = text);

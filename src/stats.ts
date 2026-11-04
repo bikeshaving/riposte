@@ -153,9 +153,10 @@ function isTextField(element: Element | null): boolean {
 }
 
 export function describeKey(ev: KeyboardEvent, document: Document): string {
-	const where = document.querySelector(".dock, .compose")
+	const focused = document.activeElement;
+	const where = focused?.closest(".dock, .compose")
 		? "compose"
-		: document.querySelector(".pager") ? "message" : "list";
+		: focused?.closest(".pager") ? "message" : "list";
 	if (isTextField(document.activeElement) && !ev.ctrlKey && !ev.metaKey) {
 		return NAMED.has(ev.key) && ev.key !== " "
 			? `${ev.key} in ${where}`
