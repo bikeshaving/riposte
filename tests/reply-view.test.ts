@@ -7,7 +7,7 @@ import {expect, test} from "@b9g/libuild/test";
 import type {Config} from "../src/config.ts";
 import {LocalStore} from "../src/mailbox.ts";
 import {openApp} from "../src/start.tsx";
-import {CELL, click, FakeTerminal, type} from "./terminal.ts";
+import {CELL, click, FakeTerminal, frame, type} from "./terminal.ts";
 
 function mail(n: number, body: string, inReplyTo = ""): Uint8Array {
 	return new TextEncoder().encode(
@@ -81,6 +81,8 @@ test(
 			expect(area.value.startsWith("Brass, I think. Iron rusts.\nSoon.\n"))
 				.toBe(true);
 			expect(shown(lines()[0])).toContain("The first card.");
+			document.querySelector(".pager .scroller").scrollTop = 0;
+			await frame(session.term);
 			await click(terminal, session.term, lines()[0].querySelector(".headers"));
 			await until(() => lines()[0].classList.contains("active"));
 			expect(document.querySelector(".pager .compose .text").textContent)

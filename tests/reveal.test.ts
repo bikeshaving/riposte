@@ -82,7 +82,7 @@ test(
 );
 
 test(
-	"every email starts open, and each one's header stays on top while it scrolls",
+	"every email starts open, and each one's header stays on top, even the short last one",
 	async () => {
 		const root = await mkdtemp(join(tmpdir(), "riposte-click-"));
 		const store = new LocalStore(root);
@@ -92,11 +92,9 @@ test(
 			LONG,
 			"<loom-1@example.com>",
 		), {seen: true});
-		await store.saveTo(".", mail(
-			3,
-			LONG,
-			"<loom-2@example.com>",
-		), {seen: true});
+		await store.saveTo(".", mail(3, "Short reply.", "<loom-2@example.com>"), {
+			seen: true,
+		});
 		const config: Config = {from: "you@example.com", smtp: null, imap: null};
 		const terminal = new FakeTerminal({cols: 60, rows: 30});
 		const session = await openApp(store, config, {

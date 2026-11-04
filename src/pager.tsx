@@ -889,8 +889,21 @@ export function *Pager(
 	});
 	let revealing = null as HTMLElement | null;
 	let revealedAt = 0;
+	let tail = null as HTMLElement | null;
+	const fitTail = () => {
+		const last = tail && tail.previousElementSibling as HTMLElement | null;
+		if (!scroller || !tail || !last || !tail.isConnected) {
+			return;
+		}
+
+		const height = `${Math.max(0, scroller.clientHeight - last.offsetHeight)}px`;
+		if (tail.style.height !== height) {
+			tail.style.height = height;
+		}
+	};
 	const reveal = (email: HTMLElement) => {
 		if (scroller) {
+			fitTail();
 			revealIn(scroller, email);
 		}
 	};
@@ -981,6 +994,8 @@ export function *Pager(
 			this.refresh(() => makePlain());
 		}
 
+		fitTail();
+
 		if (revealing && Date.now() - revealedAt < 1000) {
 			const email = revealing;
 			void Promise.resolve().then(() => reveal(email));
@@ -1060,6 +1075,7 @@ export function *Pager(
 		}
 
 		this.after(() => {
+			fitTail();
 			const was = position;
 			updatePosition();
 			if (position !== was) {
@@ -1188,6 +1204,9 @@ export function *Pager(
 											))}
 								</div>
 							))
+								.concat(
+									<div class="tail" ref={(el: HTMLElement) => tail = el} />,
+								)
 							: (
 								<div class="email active open">
 									{head(message, 0, true)}
