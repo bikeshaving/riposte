@@ -284,6 +284,37 @@ export class IMAPStore implements Store {
 		return hideNotes(folder, await cache.list(folder.path, limit));
 	}
 
+	async relatives(summaries: Summary[]): Promise<Summary[]> {
+		const cache = await this.cache();
+		if (!cache) {
+			return [];
+		}
+
+		const folders = this.known.length ? this.known : await this.folders();
+		const skipped = new Set(
+			folders
+				.filter(
+					(each) =>
+						each.role === "junk" ||
+					each.role === "trash" ||
+					each.role === "drafts",
+				)
+				.map((each) => each.path),
+		);
+		const present = new Set(summaries.map((summary) => summary.id));
+		const found = await cache.relatives(
+			summaries.map((summary) => summary.threadId ?? ""),
+			summaries.flatMap((summary) =>
+				[summary.inReplyTo ?? "", ...summary.references ?? []]),
+		);
+		return found.filter(
+			(message) =>
+				!present.has(message.id) &&
+				!skipped.has(message.folder) &&
+				!message.note,
+		);
+	}
+
 	sync(folder: Folder, limit: number): Promise<boolean> {
 		const running = this.syncing.get(folder.path);
 		if (running) {

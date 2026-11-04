@@ -55,6 +55,7 @@ export interface Store {
 	discardDraft?(messageId: string): Promise<void>;
 	unread?(folder: Folder): Promise<number>;
 	sync?(folder: Folder, limit: number): Promise<boolean>;
+	relatives?(summaries: Summary[]): Promise<Summary[]>;
 	search?(query: string, folder: Folder): Promise<SearchResult>;
 	watch?(folder: Folder, onchange: () => unknown): () => void;
 	listen?(folder: Folder, onchange: () => unknown): () => void;

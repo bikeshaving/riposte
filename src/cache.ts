@@ -2,7 +2,7 @@ import {chmod, mkdir} from "node:fs/promises";
 import {homedir} from "node:os";
 import {dirname, join} from "node:path";
 
-import {Database, table, z} from "@b9g/zen";
+import {Database, type Row, table, z} from "@b9g/zen";
 import BunDriver from "@b9g/zen/bun";
 
 import type {Folder, Role, Summary} from "./store.ts";
@@ -62,6 +62,22 @@ export interface MailboxState {
 export interface CachedMessage extends Summary {
 	folder: string;
 	uid: number;
+}
+
+function summaryOf(row: Row<typeof Messages>): Summary {
+	return {
+		id: row.id,
+		from: row.from,
+		subject: row.subject,
+		date: row.date,
+		seen: row.seen,
+		note: row.note,
+		draft: row.draft,
+		messageId: row.messageId,
+		inReplyTo: row.inReplyTo,
+		references: row.references ? row.references.split(" ") : [],
+		threadId: row.threadId,
+	};
 }
 
 export function cachePath(
@@ -182,19 +198,34 @@ export class Cache {
 			ORDER BY date DESC, uid DESC
 			LIMIT ${limit}
 		`;
-		return rows.map((row) => ({
-			id: row.id,
-			from: row.from,
-			subject: row.subject,
-			date: row.date,
-			seen: row.seen,
-			note: row.note,
-			draft: row.draft,
-			messageId: row.messageId,
-			inReplyTo: row.inReplyTo,
-			references: row.references ? row.references.split(" ") : [],
-			threadId: row.threadId,
-		}));
+		return rows.map(summaryOf);
+	}
+
+	async relatives(
+		threadIds: string[],
+		messageIds: string[],
+	): Promise<CachedMessage[]> {
+		const found: CachedMessage[] = [];
+		for (const [column, values] of [
+			["threadId", threadIds],
+			["messageId", messageIds],
+		] as const) {
+			const wanted = [...new Set(values.filter(Boolean))];
+			for (let i = 0; i < wanted.length; i += 200) {
+				const rows = await this.db.all(Messages)`
+					WHERE ${Messages.in(column, wanted.slice(i, i + 200))}
+				`;
+				found.push(
+					...rows.map((row) => ({
+						...summaryOf(row),
+						folder: row.folder,
+						uid: row.uid,
+					})),
+				);
+			}
+		}
+
+		return found;
 	}
 
 	async count(path: string): Promise<number> {

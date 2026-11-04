@@ -627,7 +627,13 @@ export function *App(
 		);
 		justSent = justSent.filter((summary) =>
 			!filed.has(messageKey(summary.messageId)));
-		const next = role === "sent" ? [...justSent, ...listed] : listed;
+		const kin = store.relatives && target.role !== "drafts"
+			? await store.relatives([...summaries, ...listed]).catch(() => [])
+			: [];
+		const next = [
+			...role === "sent" ? [...justSent, ...listed] : listed,
+			...kin,
+		];
 		if (folders[folder] === target) {
 			refresh(() => {
 				const current = visible()[selected];

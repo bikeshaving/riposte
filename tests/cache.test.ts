@@ -16,6 +16,7 @@ function raw(n: number): string {
 		`Subject: Message ${n}`,
 		`Date: ${date}`,
 		`Message-ID: <m${n}@example.com>`,
+		...n === 30 ? ["In-Reply-To: <m1@example.com>"] : [],
 		"",
 		`Body ${n}`,
 		"",
@@ -112,6 +113,24 @@ test("lists page through older mail and come back from the cache", async () => {
 			expect(cached[0].seen).toBe(true);
 			expect(cached[1].seen).toBe(false);
 			await offline.close();
+		});
+	} finally {
+		await server.close().catch(() => undefined);
+	}
+});
+
+test("a reply's older emails come from the cache when the list stops short of them", async () => {
+	const server = await serve(30);
+	try {
+		await withCache(async (path) => {
+			const store = storeFor(server.port, path);
+			const [inbox] = await store.folders();
+			await store.list(inbox, {limit: 30});
+			const first = await store.list(inbox, {limit: 10});
+			expect(subjects(first)).not.toContain("Message 1");
+			const kin = await store.relatives(first);
+			expect(subjects(kin)).toEqual(["Message 1"]);
+			await store.close();
 		});
 	} finally {
 		await server.close().catch(() => undefined);
