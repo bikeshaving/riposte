@@ -1397,10 +1397,25 @@ export function *App(
 		);
 	};
 
+	const openedRow = (conversation: Opened): Summary => {
+		const list = visible();
+		if (list.includes(conversation.row)) {
+			return conversation.row;
+		}
+
+		const keys = new Set(
+			conversation.emails.map((email) =>
+				messageKey(email.summary.messageId) || email.summary.id),
+		);
+		return list.find((row) =>
+			threadOf(row).messages.some((summary) =>
+				keys.has(messageKey(summary.messageId) || summary.id))) ??
+			conversation.row;
+	};
 	const current = () =>
 		view === "message" && opened ? opened.summary : visible()[selected];
 	const currentRow = () =>
-		view === "message" && opened ? opened.row : visible()[selected];
+		view === "message" && opened ? openedRow(opened) : visible()[selected];
 	const conversation = () => {
 		const row = currentRow();
 		return row ? threadOf(row).here : [];
@@ -2505,8 +2520,10 @@ export function *App(
 			name === "next-conversation" || name === "previous-conversation"
 		) {
 			const step = name === "next-conversation" ? 1 : -1;
-			const index = opened ? visible().indexOf(opened.row) : selected;
-			const next = index + step;
+			const index = view === "opening" && opening
+				? visible().indexOf(opening)
+				: opened ? visible().indexOf(openedRow(opened)) : selected;
+			const next = (index >= 0 ? index : selected) + step;
 			if (next < 0 || next >= visible().length) {
 				say(step > 0 ? "No older conversations." : "No newer conversations.");
 				return;

@@ -66,7 +66,7 @@ test("newsletter layouts read as Markdown", () => {
 	expect(
 		convert(
 			'<table><tr><td><p>•</p></td><td><a href="https://e.com/a">First.</a> More.</td></tr>' +
-				'<tr><td>•</td><td>Second.</td></tr></table>',
+				"<tr><td>•</td><td>Second.</td></tr></table>",
 		),
 	).toBe("- [First.](https://e.com/a) More.\n\n- Second.");
 	expect(
