@@ -34,7 +34,7 @@ interface Watched {
 }
 
 const SECOND = 1000;
-const TICK = 100;
+const TICK = 500;
 
 const SLOW_KEY = 50;
 const FREEZE = 200;
