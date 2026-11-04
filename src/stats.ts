@@ -58,6 +58,51 @@ function sample(): Sample {
 	};
 }
 
+const FFI = "bun:ffi";
+
+interface FFITools {
+	dlopen(
+		path: string,
+		symbols: Record<string, {args: string[]; returns: string}>,
+	): {symbols: Record<string, (...args: unknown[]) => number>};
+	FFIType: Record<"ptr" | "u64" | "i32", string>;
+	ptr(view: ArrayBufferView): unknown;
+}
+const SWAP_NAME = new TextEncoder().encode("vm.swapusage\0");
+type SwapReader = () => number | null;
+const swapReader: Promise<SwapReader | null> =
+	runtime &&
+		process.platform === "darwin"
+		? (import(FFI) as Promise<FFITools>).then(({dlopen, FFIType, ptr}) => {
+			const {symbols} = dlopen("/usr/lib/libSystem.B.dylib", {
+				sysctlbyname: {
+					args: [
+						FFIType.ptr,
+						FFIType.ptr,
+						FFIType.ptr,
+						FFIType.ptr,
+						FFIType.u64,
+					],
+					returns: FFIType.i32,
+				},
+			});
+			const out = new BigUint64Array(4);
+			const length = new BigUint64Array(1);
+			return () => {
+			length[0] = 32n;
+			return symbols.sysctlbyname(
+				ptr(SWAP_NAME),
+				ptr(out),
+				ptr(length),
+				null,
+				0,
+			) === 0
+				? Number(out[2])
+				: null;
+			};
+		}, () => null)
+		: Promise.resolve(null);
+
 let swap = {at: 0, text: ""};
 
 function swapUsage(): Promise<string> {
@@ -66,11 +111,19 @@ function swapUsage(): Promise<string> {
 	}
 
 	swap = {...swap, at: Date.now()};
-	return new Promise((resolve) => {
-		execFile("sysctl", ["-n", "vm.swapusage"], (error, out) => {
-			const used = /used = (\S+)/.exec(out ?? "");
-			swap = {at: swap.at, text: error || !used ? "" : `swap ${used[1]}`};
-			resolve(swap.text);
+	return swapReader.then((read) => {
+		const used = read ? read() : null;
+		if (used !== null) {
+			swap = {at: swap.at, text: `swap ${(used / 1048576).toFixed(2)}M`};
+			return swap.text;
+		}
+
+		return new Promise<string>((resolve) => {
+			execFile("sysctl", ["-n", "vm.swapusage"], (error, out) => {
+				const match = /used = (\S+)/.exec(out ?? "");
+				swap = {at: swap.at, text: error || !match ? "" : `swap ${match[1]}`};
+				resolve(swap.text);
+			});
 		});
 	});
 }
@@ -137,16 +190,7 @@ export function watchStats({
 	let pressed: Sample | null = null;
 	let pressedKey = "";
 	let latencies: number[] = [];
-	const onkeydown = (ev: Event) => {
-		if (pressed === null) {
-			pressed = sample();
-			pressedKey = describeKey(ev as KeyboardEvent, document);
-		}
-	};
-	document.addEventListener("keydown", onkeydown, true);
-	const stdout = process.stdout;
-	const write = stdout.write;
-	stdout.write = function (this: unknown, ...args: unknown[]) {
+	const settle = () => {
 		if (pressed !== null) {
 			const latency = performance.now() - pressed.at;
 			latencies.push(latency);
@@ -156,7 +200,26 @@ export function watchStats({
 
 			pressed = null;
 		}
-
+	};
+	const view = document.defaultView;
+	const onkeydown = (ev: Event) => {
+		if (pressed === null) {
+			const key = sample();
+			pressed = key;
+			pressedKey = describeKey(ev as KeyboardEvent, document);
+			view?.requestAnimationFrame(() =>
+				view.requestAnimationFrame(() => {
+					if (pressed === key) {
+						settle();
+					}
+				}));
+		}
+	};
+	document.addEventListener("keydown", onkeydown, true);
+	const stdout = process.stdout;
+	const write = stdout.write;
+	stdout.write = function (this: unknown, ...args: unknown[]) {
+		settle();
 		return (write as (...a: unknown[]) => boolean).apply(this, args);
 	} as typeof stdout.write;
 

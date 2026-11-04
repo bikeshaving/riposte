@@ -1077,7 +1077,13 @@ export function *Pager(
 			this.after(revealActive);
 		}
 
-		updatePosition();
+		this.after(() => {
+			const was = position;
+			updatePosition();
+			if (position !== was) {
+				this.refresh(() => undefined);
+			}
+		});
 		if (finding) {
 			this.after(() => {
 				const input =
