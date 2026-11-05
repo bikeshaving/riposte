@@ -48,7 +48,7 @@ import {listName, unsubscribeOf} from "./unsubscribe.ts";
 
 export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
-	.pager { display: flex; flex-direction: column; flex: 1; }
+	.pager { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 	.headers { position: sticky; top: 0; padding: 0 1ch; border-bottom: 1px solid #005f87; background-color: Canvas; outline: none; }
 	.email + .email { margin-top: 1em; }
 	.email:not(.active) > .headers { color: #8a8a8a; border-bottom-color: #3a3a3a; }
