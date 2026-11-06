@@ -56,6 +56,9 @@ export const LIGHT_PAGE_STYLE = `
 `;
 
 const TINY = 32;
+const ICON_WIDTH = 64;
+const CHARACTER_WIDTH = 8;
+const NAME_LENGTH = 20;
 
 const COLOR_DECLARATION =
 	/(?:^|[\s;{])(?:color|background(?:-color|-image)?)\s*:\s*([^;}]*)/gi;
@@ -173,6 +176,10 @@ export function mountMessage(host: Element, mail: Document): ShadowRoot {
 		}
 	}
 
+	for (const image of Array.from(body.querySelectorAll("img[alt]"))) {
+		fitAlt(image);
+	}
+
 	const styles = Array.from(mail.head.querySelectorAll("style"))
 		.map((style) => document.importNode(style, true));
 	const root = host.shadowRoot ?? host.attachShadow({mode: "open"});
@@ -202,6 +209,24 @@ function isTiny(image: Element): boolean {
 		);
 		return size <= TINY;
 	});
+}
+
+function fitAlt(image: Element): void {
+	const alt = (image.getAttribute("alt") ?? "").trim();
+	const style = image.getAttribute("style") ?? "";
+	const styled = style.match(/(?:^|;)\s*width\s*:\s*([\d.]+)px/i);
+	const width = parseFloat(
+		image.getAttribute("width") ?? (styled ? styled[1] : ""),
+	);
+	if (width <= ICON_WIDTH && alt.length * CHARACTER_WIDTH > width) {
+		image.setAttribute("alt", "");
+	} else if (
+		alt &&
+		alt.length <= NAME_LENGTH &&
+		!image.closest('table[style*="fixed" i]')
+	) {
+		(image as HTMLElement).style.whiteSpace = "nowrap";
+	}
 }
 
 function rewriteRules(rules: CSSRuleList): void {

@@ -172,3 +172,39 @@ test("plain text is at most 80 columns wide, centered", async () => {
 	expect(box.left).toBe(40);
 	await term.dispose();
 });
+
+test("a cramped icon drops its alt, and a short alt keeps to one line", async () => {
+	const term = new TermDOM();
+	const {document, window} = term as any;
+	const {document: mail} = prepare(
+		window,
+		[
+			`<img src="https://example.com/fb.png" width="20"`,
+			` alt="SuitShop on Facebook">`,
+			`<img src="https://example.com/i.png" style="width:42px"`,
+			` alt="Find Your Fit">`,
+			`<img src="https://example.com/x.png" width="42" alt="X">`,
+			`<img src="https://example.com/mets.png" alt="New York Mets">`,
+			`<img src="https://example.com/hero.png" width="600"`,
+			` alt="Our biggest sale of the year starts now">`,
+			`<table style="table-layout: fixed"><tr><td>`,
+			`<img src="https://example.com/sox.png" alt="Boston Red Sox">`,
+			"</td></tr></table>",
+		].join(""),
+		{remote: true},
+	);
+	document.body.innerHTML = "<div id=host></div>";
+	const root = mountMessage(document.getElementById("host"), mail);
+	const images = Array.from(root.querySelectorAll("img")) as HTMLElement[];
+	expect(images.map((image) => image.getAttribute("alt"))).toEqual([
+		"",
+		"",
+		"X",
+		"New York Mets",
+		"Our biggest sale of the year starts now",
+		"Boston Red Sox",
+	]);
+	expect(images.map((image) => window.getComputedStyle(image).whiteSpace))
+		.toEqual(["normal", "normal", "nowrap", "nowrap", "normal", "normal"]);
+	await term.dispose();
+});
