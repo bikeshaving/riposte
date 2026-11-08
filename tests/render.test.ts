@@ -173,6 +173,31 @@ test("plain text is at most 80 columns wide, centered", async () => {
 	await term.dispose();
 });
 
+test("a padded cell's width leaves room for what's inside it", async () => {
+	const term = new TermDOM();
+	const {document, window} = term as any;
+	const {document: mail} = prepare(
+		window,
+		[
+			`<table><tr><td style="width:18px;height:18px;padding:8px">`,
+			`<div id=icon style="width:100%;height:18px"></div>`,
+			"</td></tr></table>",
+			`<div id=sized style="box-sizing:border-box;width:18px;padding:8px">`,
+			"</div>",
+		].join(""),
+		{remote: true},
+	);
+	document.body.innerHTML = "<div id=host></div>";
+	const root = mountMessage(document.getElementById("host"), mail);
+	const icon = root.querySelector("#icon")!.getBoundingClientRect();
+	const cell = root.querySelector("td")!.getBoundingClientRect();
+	const sized = root.querySelector("#sized")!.getBoundingClientRect();
+	expect(icon.width).toBe(18);
+	expect(cell.width).toBe(34);
+	expect(sized.width).toBe(18);
+	await term.dispose();
+});
+
 test("a cramped icon drops its alt, and a short alt keeps to one line", async () => {
 	const term = new TermDOM();
 	const {document, window} = term as any;

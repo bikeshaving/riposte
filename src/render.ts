@@ -4,6 +4,7 @@ import {sanitize, type SanitizeOptions} from "./sanitize.ts";
 import {htmlToMarkdown} from "./tomarkdown.ts";
 
 export const MESSAGE_BASE_STYLE = `
+	:where(*), :where(*)::before, :where(*)::after { box-sizing: content-box; }
 	:where(table:not([border]), table[border="0"])
 		> :where(thead, tbody, tfoot) > tr > :where(td, th) {
 		border: none;
