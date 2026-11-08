@@ -16,5 +16,5 @@
 		"noImplicitOverride": true,
 		"types": ["node"]
 	},
-	"include": ["src", "bin", "tests", "scripts"]
+	"include": ["src", "bin", "tests", "scripts", "node_modules/@b9g/termdom/src/internal/vendor.d.ts"]
 }
