@@ -49,7 +49,7 @@ import {listName, unsubscribeOf} from "./unsubscribe.ts";
 export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-	.headers { position: sticky; top: 0; padding: 0 1ch; border-bottom: 1px solid #005f87; background-color: Canvas; outline: none; }
+	.headers { position: sticky; top: 0; z-index: 1; padding: 0 1ch; border-bottom: 1px solid #005f87; background-color: Canvas; outline: none; }
 	.email + .email { margin-top: 1em; }
 	.email:not(.active) > .headers { color: #8a8a8a; border-bottom-color: #3a3a3a; }
 	.headers:focus .from { background-color: #d0d0d0; color: #000000; }
@@ -93,7 +93,7 @@ export const PAGER_STYLE = `
 	.headers .attachment.selected .type, .headers .attachment.selected .size { color: #444444; }
 	.scroller { flex: 1; overflow: auto; outline: none; }
 	.dock { flex: 1 1 0; min-height: 9lh; display: flex; flex-direction: column; border-top: 1px solid #005f87; }
-	.version { contain: layout paint; }
+	.version { contain: layout paint; position: relative; z-index: 0; }
 	.version.hidden { display: none; }
 	.status {
 		display: flex;

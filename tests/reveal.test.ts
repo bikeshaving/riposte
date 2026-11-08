@@ -143,3 +143,63 @@ test(
 	},
 	30_000,
 );
+
+test(
+	"what an email lifts with z-index stays under its header",
+	async () => {
+		const root = await mkdtemp(join(tmpdir(), "riposte-reveal-"));
+		const store = new LocalStore(root);
+		const lines = Array.from({length: 30}, (_, i) => `<p>Line ${i + 1}.</p>`)
+			.join("");
+		await store.saveTo(
+			".",
+			new TextEncoder().encode(
+				[
+					"From: Ada <ada@example.com>",
+					"To: you@example.com",
+					"Subject: Looms",
+					"Date: Tue, 1 Jan 2030 10:00:00 +0000",
+					"Message-ID: <loom-1@example.com>",
+					"Content-Type: text/html",
+					"",
+					`<div style="position: relative; z-index: 5">Lifted</div>${lines}`,
+					"",
+				].join("\r\n"),
+			),
+			{seen: true},
+		);
+		const config: Config = {from: "you@example.com", smtp: null, imap: null};
+		const terminal = new FakeTerminal({cols: 60, rows: 20});
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const document = session.term.document as any;
+		const until = async (check: () => unknown) => {
+			for (let i = 0; i < 200 && !check(); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(!!check()).toBe(true);
+		};
+		try {
+			await until(() => document.querySelector(".row"));
+			await type(terminal, session.term, "\r");
+			await until(() => document.querySelector(".pager mail-view"));
+			const headers = document.querySelector(".pager .headers");
+			const scroller = document.querySelector(".pager .scroller");
+			const box = headers.getBoundingClientRect();
+			scroller.scrollTop = 2 * CELL.height;
+			await until(() => scroller.scrollTop > 0);
+			expect(headers.getBoundingClientRect().top).toBe(box.top);
+			for (let y = box.top; y < box.bottom; y += CELL.height) {
+				const hit = document.elementFromPoint(box.left + CELL.width, y + 1);
+				expect(headers.contains(hit)).toBe(true);
+			}
+		} finally {
+			terminal.send("\x11");
+			await session.closed;
+		}
+	},
+	30_000,
+);
