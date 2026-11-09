@@ -31,6 +31,7 @@ function raw(
 
 interface Server {
 	port: number;
+	raw: any;
 	close(): Promise<void>;
 	drop(): void;
 }
@@ -81,6 +82,7 @@ async function serve(plugins: string[] = []): Promise<Server> {
 	const port = net.address().port;
 	return {
 		port,
+		raw: server,
 		close: () => new Promise<void>((resolve) => server.close(() => resolve())),
 		drop: () => {
 			for (const socket of sockets) {
@@ -423,18 +425,111 @@ test("an email opens while a sync holds the main connection", async () => {
 	}
 });
 
-test("a read that stalls gives up, drops the connection and says so", async () => {
-	const store = storeFor(1);
-	store.readTimeout = 50;
-	let dropped = false;
-	store.fetchSource = () => new Promise<Uint8Array>(() => undefined);
-	store.dropReader = async () => {
-		dropped = true;
-	};
-	await expect(store.read(JSON.stringify(["INBOX", 1]))).rejects.toThrow(
-		"stopped answering",
-	);
-	expect(dropped).toBe(true);
+test("a read that stalls gives up, and the next read gets a fresh connection", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	store.readTimeout = 200;
+	try {
+		const [inbox] = await store.folders();
+		const [newest] = await store.list(inbox);
+		const fetch = server.raw.getCommandHandler("UID FETCH");
+		server.raw.setCommandHandler("UID FETCH", () => undefined);
+		await expect(store.read(newest.id)).rejects.toThrow("stopped answering");
+		server.raw.setCommandHandler("UID FETCH", fetch);
+		const source = new TextDecoder().decode(await store.read(newest.id));
+		expect(source).toContain("Subject: Newer");
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
+test("work runs side by side on up to three connections", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const [inbox, ...rest] = await store.folders();
+		await store.list(inbox);
+		const noop = server.raw.getCommandHandler("NOOP");
+		const held: Array<() => void> = [];
+		server.raw.setCommandHandler("NOOP", (...args: unknown[]) => {
+			held.push(() => noop(...args));
+		});
+		const lists = [inbox, ...rest, inbox, inbox].slice(0, 5)
+			.map((folder) => store.fetchNewest(folder, 1));
+		for (let i = 0; i < 100 && held.length < 3; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(held.length).toBe(3);
+		expect(store.pool.count).toBe(3);
+		server.raw.setCommandHandler("NOOP", noop);
+		for (const release of held.splice(0)) {
+			release();
+		}
+
+		await Promise.all(lists);
+		expect(store.pool.count).toBe(3);
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
+test("a connection quiet for a while is checked before it is used again", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	store.readTimeout = 200;
+	try {
+		const [inbox] = await store.folders();
+		const [newest] = await store.list(inbox);
+		expect(store.pool.count).toBe(1);
+		for (const slot of store.pool.slots) {
+			slot.used = 0;
+		}
+
+		const noop = server.raw.getCommandHandler("NOOP");
+		server.raw.setCommandHandler("NOOP", () => undefined);
+		const reading = store.read(newest.id);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		server.raw.setCommandHandler("NOOP", noop);
+		const source = new TextDecoder().decode(await reading);
+		expect(source).toContain("Subject: Newer");
+		expect(store.counts.connections).toBe(2);
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
+test("waking from sleep drops every connection and watches again", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const [inbox] = await store.folders();
+		await store.list(inbox);
+		let changes = 0;
+		const stop = store.watch(inbox, () => changes++);
+		for (let i = 0; i < 100 && !store.client; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		const before = store.counts.connections;
+		store.checked = Date.now() - 60_000;
+		store.tick();
+		expect(store.pool.count).toBe(0);
+		for (let i = 0; i < 300 && !changes; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+
+		expect(changes).toBeGreaterThan(0);
+		expect(store.counts.connections).toBeGreaterThan(before);
+		expect(store.stale.has(inbox.path)).toBe(true);
+		stop();
+	} finally {
+		await store.close();
+		await server.close();
+	}
 });
 
 test("Apple Notes hide everywhere except the Notes folder", async () => {

@@ -2,6 +2,7 @@ import {ImapFlow, type ListResponse} from "imapflow";
 
 import {Cache, type CachedMessage} from "./cache.ts";
 import {isBulk} from "./contacts.ts";
+import {Pool, STALLED} from "./pool.ts";
 import {password} from "./smtp.ts";
 import {
 	type Folder,
@@ -44,19 +45,24 @@ const BULK_HEADERS = [
 const SYNC_INTERVAL = 60_000;
 
 const RETRY_DELAYS = [1000, 2000, 5000, 15000, 30000, 60000];
+const HEALTH_CHECK = 240_000;
+const WAKE_TICK = 5_000;
+const WAKE_GAP = 30_000;
 
 export class IMAPStore implements Store {
 	config: IMAPConfig;
 	client: ImapFlow | null;
 	connecting: Promise<ImapFlow> | null;
-	reader: Promise<ImapFlow> | null;
+	pool: Pool;
 	secret: Promise<string> | null;
 	known: Folder[];
 	cachePath: string | null;
 	opening: Promise<Cache | null> | null;
 	listeners: Set<{path: string; onchange(): unknown}>;
-	readTimeout: number;
 	closed: boolean;
+	checked: number;
+	heard: number;
+	health: ReturnType<typeof setInterval>;
 	retry: ReturnType<typeof setTimeout> | undefined;
 	retries: number;
 	synced: Map<string, number>;
@@ -71,7 +77,14 @@ export class IMAPStore implements Store {
 		this.config = config;
 		this.client = null;
 		this.connecting = null;
-		this.reader = null;
+		this.pool = new Pool({
+			open: async () => {
+				const client = await this.newClient();
+				await client.connect();
+				this.counts.connections++;
+				return client;
+			},
+		});
 		this.secret = null;
 		this.known = [];
 		this.cachePath = cache;
@@ -81,14 +94,64 @@ export class IMAPStore implements Store {
 		this.syncing = new Map();
 		this.stale = new Set();
 		this.counts = {connections: 0, drops: 0, syncs: 0, reads: 0};
-		this.readTimeout = 15_000;
 		this.closed = false;
+		this.checked = Date.now();
+		this.heard = Date.now();
+		this.health = setInterval(() => this.tick(), WAKE_TICK);
+		this.health.unref?.();
 		this.retry = undefined;
 		this.retries = 0;
 	}
 
+	get readTimeout(): number {
+		return this.pool.timeout;
+	}
+
+	set readTimeout(ms: number) {
+		this.pool.timeout = ms;
+	}
+
 	get name(): string {
 		return `${this.config.user} on ${this.config.host}`;
+	}
+
+	tick(): void {
+		const now = Date.now();
+		const gap = now - this.checked;
+		this.checked = now;
+		if (gap > WAKE_GAP) {
+			this.wake();
+		} else if (
+			this.client && this.listeners.size && now - this.heard > HEALTH_CHECK
+		) {
+			this.heard = now;
+			void this.checkWatcher();
+		}
+	}
+
+	async checkWatcher(): Promise<void> {
+		const client = this.client;
+		if (!client) {
+			return;
+		}
+
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const timeout = new Promise<never>((_, reject) => {
+			timer = setTimeout(() => reject(new Error(STALLED)), this.readTimeout);
+		});
+		await Promise.race([client.noop(), timeout])
+			.catch(() => client.close())
+			.finally(() => clearTimeout(timer));
+	}
+
+	wake(): void {
+		this.pool.drain();
+		for (const folder of this.known) {
+			this.stale.add(folder.path);
+		}
+
+		this.retries = 0;
+		this.client?.close();
 	}
 
 	connect(): Promise<ImapFlow> {
@@ -102,18 +165,7 @@ export class IMAPStore implements Store {
 
 		this.connecting ??= (async () => {
 			const client = await this.newClient();
-			client.on("close", () => {
-				this.counts.drops++;
-				this.forget(client);
-			});
-			client.on("exists", (event: {path: string}) => {
-				this.stale.add(event.path);
-				for (const listener of this.listeners) {
-					if (listener.path === event.path) {
-						listener.onchange();
-					}
-				}
-			});
+			client.on("close", () => this.forget(client));
 			await client.connect();
 			this.counts.connections++;
 			if (this.closed) {
@@ -122,6 +174,7 @@ export class IMAPStore implements Store {
 			}
 
 			this.client = client;
+			this.heard = Date.now();
 			const watched = [...this.listeners].at(-1);
 			if (watched) {
 				void client.getMailboxLock(watched.path)
@@ -161,48 +214,17 @@ export class IMAPStore implements Store {
 			autoIdleDelay: 2000,
 		});
 		client.on("error", () => undefined);
-		return client;
-	}
-
-	connectReader(): Promise<ImapFlow> {
-		if (this.closed) {
-			return Promise.reject(new Error("The mail connection is closed."));
-		}
-
-		this.reader ??= (async () => {
-			const client = await this.newClient();
-			const reader = this.reader;
-			client.on("close", () => {
-				if (this.reader === reader) {
-					this.reader = null;
+		client.on("close", () => this.counts.drops++);
+		client.on("exists", (event: {path: string}) => {
+			this.heard = Date.now();
+			this.stale.add(event.path);
+			for (const listener of this.listeners) {
+				if (listener.path === event.path) {
+					listener.onchange();
 				}
-			});
-			await client.connect();
-			if (this.closed) {
-				await client.logout().catch(() => client.close());
-				throw new Error("The mail connection is closed.");
-			}
-
-			return client;
-		})();
-		const reader = this.reader;
-		reader.then((client) => {
-			if (!client.usable && this.reader === reader) {
-				this.reader = null;
-			}
-		}, () => {
-			if (this.reader === reader) {
-				this.reader = null;
 			}
 		});
-		return reader;
-	}
-
-	async dropReader(): Promise<void> {
-		const reader = this.reader;
-		this.reader = null;
-		const client = await reader?.catch(() => null);
-		client?.close();
+		return client;
 	}
 
 	forget(client: ImapFlow): void {
@@ -232,9 +254,7 @@ export class IMAPStore implements Store {
 	}
 
 	async folders(): Promise<Folder[]> {
-		const client = await this.connect();
-		this.connectReader().catch(() => undefined);
-		const list = await client.list();
+		const list = await this.pool.use(null, (client) => client.list());
 		this.known = sortFolders(
 			list
 				.filter((box) => !box.flags.has("\\Noselect"))
@@ -331,7 +351,6 @@ export class IMAPStore implements Store {
 			} finally {
 				this.syncing.delete(folder.path);
 				this.synced.set(folder.path, Date.now());
-				await this.reselect(folder).catch(() => undefined);
 			}
 		})();
 		this.syncing.set(folder.path, sync);
@@ -344,104 +363,101 @@ export class IMAPStore implements Store {
 			return false;
 		}
 
-		const client = await this.answering(this.connect());
-		const lock = await this.answering(
-			client.getMailboxLock(folder.path),
-			(late) => late.release(),
+		return this.pool.use(
+			folder.path,
+			(client) => this.syncWith(client, cache, folder, limit),
+			{write: true},
 		);
-		try {
-			await this.answering(client.noop());
-			const box = client.mailbox;
-			if (!box) {
-				return false;
-			}
+	}
 
-			let next = box.uidNext;
-			const validity = String(box.uidValidity);
-			let state = await cache.mailbox(folder.path);
-			let changed = false;
-			if (state && state.validity !== validity) {
-				await cache.clear(folder.path);
-				state = null;
+	async syncWith(
+		client: ImapFlow,
+		cache: Cache,
+		folder: Folder,
+		limit: number,
+	): Promise<boolean> {
+		await client.noop();
+		const box = client.mailbox;
+		if (!box) {
+			return false;
+		}
+
+		let next = box.uidNext;
+		const validity = String(box.uidValidity);
+		let state = await cache.mailbox(folder.path);
+		let changed = false;
+		if (state && state.validity !== validity) {
+			await cache.clear(folder.path);
+			state = null;
+			changed = true;
+		}
+
+		if (state) {
+			const fresh = (await this.fetchSummaries(
+				client,
+				folder,
+				`${state.next}:*`,
+				true,
+			)).filter((message) => message.uid >= state!.next);
+			if (fresh.length) {
+				await cache.put(fresh);
+				next = Math.max(next, ...fresh.map((message) => message.uid + 1));
 				changed = true;
 			}
 
-			if (state) {
-				const fresh = (await this.fetchSummaries(
-					client,
-					folder,
-					`${state.next}:*`,
-					true,
-				)).filter((message) => message.uid >= state!.next);
-				if (fresh.length) {
-					await cache.put(fresh);
-					next = Math.max(next, ...fresh.map((message) => message.uid + 1));
+			const known = await cache.flags(folder.path);
+			if (known.size) {
+				const oldest = Math.min(...known.keys());
+				const current = new Map<number, boolean>();
+				for await (const message of client.fetch(
+					`${oldest}:*`,
+					{uid: true, flags: true},
+					{uid: true},
+				)) {
+					current.set(
+						message.uid,
+						message.flags ? message.flags.has("\\Seen") : false,
+					);
+				}
+
+				const gone = [...known.keys()].filter((uid) => !current.has(uid));
+				if (gone.length) {
+					await cache.remove(gone.map((uid) => encodeId(folder.path, uid)));
 					changed = true;
 				}
 
-				const known = await cache.flags(folder.path);
-				if (known.size) {
-					const oldest = Math.min(...known.keys());
-					const current = new Map<number, boolean>();
-					for await (const message of client.fetch(
-						`${oldest}:*`,
-						{uid: true, flags: true},
-						{uid: true},
-					)) {
-						current.set(
-							message.uid,
-							message.flags ? message.flags.has("\\Seen") : false,
-						);
-					}
-
-					const gone = [...known.keys()].filter((uid) => !current.has(uid));
-					if (gone.length) {
-						await cache.remove(gone.map((uid) => encodeId(folder.path, uid)));
+				for (const [uid, seen] of current) {
+					if (known.has(uid) && known.get(uid) !== seen) {
+						await cache.setSeen(encodeId(folder.path, uid), seen);
 						changed = true;
 					}
-
-					for (const [uid, seen] of current) {
-						if (known.has(uid) && known.get(uid) !== seen) {
-							await cache.setSeen(encodeId(folder.path, uid), seen);
-							changed = true;
-						}
-					}
 				}
 			}
-
-			const have = await cache.count(folder.path);
-			if (have < limit && have < box.exists) {
-				const top = box.exists - have;
-				const bottom = Math.max(1, box.exists - limit + 1);
-				if (top >= bottom) {
-					await cache.put(
-						await this.fetchSummaries(
-							client,
-							folder,
-							`${bottom}:${top}`,
-							false,
-						),
-					);
-					changed ||= (await cache.count(folder.path)) > have;
-				}
-			}
-
-			await cache.setMailbox({
-				path: folder.path,
-				validity,
-				next: Math.max(next, state ? state.next : 0),
-				complete: (await cache.count(folder.path)) >= box.exists,
-			});
-			return changed;
-		} finally {
-			lock.release();
 		}
+
+		const have = await cache.count(folder.path);
+		if (have < limit && have < box.exists) {
+			const top = box.exists - have;
+			const bottom = Math.max(1, box.exists - limit + 1);
+			if (top >= bottom) {
+				await cache.put(
+					await this.fetchSummaries(client, folder, `${bottom}:${top}`, false),
+				);
+				changed ||= (await cache.count(folder.path)) > have;
+			}
+		}
+
+		await cache.setMailbox({
+			path: folder.path,
+			validity,
+			next: Math.max(next, state ? state.next : 0),
+			complete: (await cache.count(folder.path)) >= box.exists,
+		});
+		return changed;
 	}
 
 	async fetchNewest(folder: Folder, limit: number): Promise<Summary[]> {
-		const client = await this.connect();
-		const lock = await client.getMailboxLock(folder.path);
-		try {
+		return this.pool.use(folder.path, async (client) => {
 			await client.noop();
 			const exists = client.mailbox ? client.mailbox.exists : 0;
 			if (!exists) {
@@ -458,9 +474,7 @@ export class IMAPStore implements Store {
 			return summaries.sort(
 				(a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0),
 			);
-		} finally {
-			lock.release();
-		}
+		});
 	}
 
 	async fetchSummaries(
@@ -527,18 +541,16 @@ export class IMAPStore implements Store {
 	async sightings(): Promise<Sighting[]> {
 		const folders = this.known.length ? this.known : await this.folders();
 		const found: Sighting[] = [];
-		const client = await this.connect();
 		for (const role of ["sent", "inbox"] as const) {
 			const folder = folders.find((each) => each.role === role);
 			if (!folder) {
 				continue;
 			}
 
-			const lock = await client.getMailboxLock(folder.path);
-			try {
+			await this.pool.use(folder.path, async (client) => {
 				const exists = client.mailbox ? client.mailbox.exists : 0;
 				if (!exists) {
-					continue;
+					return;
 				}
 
 				const range = `${Math.max(1, exists - SIGHTINGS + 1)}:*`;
@@ -582,23 +594,10 @@ export class IMAPStore implements Store {
 						}
 					}
 				}
-			} finally {
-				lock.release();
-			}
+			});
 		}
 
-		await this.reselect();
 		return found;
-	}
-
-	async reselect(left?: Folder): Promise<void> {
-		const watched = [...this.listeners].at(-1);
-		if (!watched || !this.client || watched.path === left?.path) {
-			return;
-		}
-
-		const lock = await this.client.getMailboxLock(watched.path);
-		lock.release();
 	}
 
 	async read(id: string): Promise<Uint8Array> {
@@ -609,90 +608,45 @@ export class IMAPStore implements Store {
 		}
 
 		this.counts.reads++;
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const stalled = new Promise<never>((_, reject) => {
-			timer = setTimeout(() => {
-				void this.dropReader();
-				reject(
-					new Error("The server stopped answering. Reconnecting; try again."),
-				);
-			}, this.readTimeout);
-		});
-		const fetching = this.fetchSource(id);
-		fetching.catch(() => undefined);
-		try {
-			const source = await Promise.race([fetching, stalled]);
-			void cache?.keepSource(id, decodeId(id)[0], source)
-				.catch(() => undefined);
-			return source;
-		} finally {
-			clearTimeout(timer);
-		}
-	}
-
-	async answering<T>(
-		work: Promise<T>,
-		late?: (value: T) => unknown,
-	): Promise<T> {
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		let stalled = false;
-		const timeout = new Promise<never>((_, reject) => {
-			timer = setTimeout(() => {
-				stalled = true;
-				void this.drop();
-				reject(
-					new Error("The server stopped answering. Reconnecting; try again."),
-				);
-			}, this.readTimeout);
-		});
-		work.then((value) => stalled && late?.(value), () => undefined);
-		try {
-			return await Promise.race([work, timeout]);
-		} finally {
-			clearTimeout(timer);
-		}
-	}
-
-	async drop(): Promise<void> {
-		const client = this.client;
-		this.client = null;
-		this.connecting = null;
-		client?.close();
+		const source = await this.fetchSource(id);
+		void cache?.keepSource(id, decodeId(id)[0], source)
+			.catch(() => undefined);
+		return source;
 	}
 
 	async fetchSource(id: string): Promise<Uint8Array> {
 		const [path, uid] = decodeId(id);
-		const client = await this.connectReader();
-		const lock = await client.getMailboxLock(path);
-		try {
-			const message = await client.fetchOne(
-				String(uid),
-				{source: true},
-				{uid: true},
-			);
-			if (!message || !message.source) {
-				throw new Error("That message is no longer on the server");
-			}
+		return this.pool.use(
+			path,
+			async (client) => {
+				const message = await client.fetchOne(
+					String(uid),
+					{source: true},
+					{uid: true},
+				);
+				if (!message || !message.source) {
+					throw new Error("That message is no longer on the server");
+				}
 
-			return message.source;
-		} finally {
-			lock.release();
-		}
+				return message.source;
+			},
+			{timeout: this.readTimeout},
+		);
 	}
 
 	async setSeen(id: string, seen: boolean): Promise<string> {
 		const [path, uid] = decodeId(id);
-		const client = await this.connect();
-		const lock = await client.getMailboxLock(path);
-		try {
-			if (seen) {
-				await client.messageFlagsAdd(String(uid), ["\\Seen"], {uid: true});
-			} else {
-				await client.messageFlagsRemove(String(uid), ["\\Seen"], {uid: true});
-			}
-		} finally {
-			lock.release();
-		}
+		await this.pool.use(
+			path,
+			async (client) => {
+				if (seen) {
+					await client.messageFlagsAdd(String(uid), ["\\Seen"], {uid: true});
+				} else {
+					await client.messageFlagsRemove(String(uid), ["\\Seen"], {uid: true});
+				}
+			},
+			{write: true},
+		);
 
 		const cache = await this.cache();
 		await cache?.setSeen(id, seen);
@@ -706,20 +660,15 @@ export class IMAPStore implements Store {
 			throw new Error(`This account has no ${to} folder`);
 		}
 
-		const client = await this.connect();
-		const lock = await client.getMailboxLock(path);
-		try {
-			const result =
-				await client.messageMove(String(uid), target.path, {uid: true});
-			const cache = await this.cache();
-			await cache?.remove([id]);
-			const moved = result && result.uidMap
-				? result.uidMap.get(uid)
-				: undefined;
-			return moved === undefined ? null : encodeId(target.path, moved);
-		} finally {
-			lock.release();
-		}
+		const result = await this.pool.use(
+			path,
+			(client) => client.messageMove(String(uid), target.path, {uid: true}),
+			{write: true},
+		);
+		const cache = await this.cache();
+		await cache?.remove([id]);
+		const moved = result && result.uidMap ? result.uidMap.get(uid) : undefined;
+		return moved === undefined ? null : encodeId(target.path, moved);
 	}
 
 	async save(
@@ -727,8 +676,10 @@ export class IMAPStore implements Store {
 		raw: Uint8Array,
 		messageId?: string,
 	): Promise<string | null> {
-		const client = await this.connect();
-		if (role === "sent" && savesSentItself(client.capabilities)) {
+		const itself = await this.pool.use(null, async (client) =>
+			savesSentItself(client.capabilities),
+		);
+		if (role === "sent" && itself) {
 			return null;
 		}
 
@@ -738,7 +689,11 @@ export class IMAPStore implements Store {
 		}
 
 		const flags = role === "drafts" ? ["\\Seen", "\\Draft"] : ["\\Seen"];
-		const result = await client.append(target.path, Buffer.from(raw), flags);
+		const result = await this.pool.use(
+			target.path,
+			(client) => client.append(target.path, Buffer.from(raw), flags),
+			{write: true, select: false},
+		);
 		const uid = result && result.uid ? result.uid : null;
 		if (messageId) {
 			await this.removeCopies(target, messageId, uid);
@@ -764,23 +719,27 @@ export class IMAPStore implements Store {
 				(id) => decodeId(id)[1],
 			)
 			: [];
-		const client = await this.connect();
-		const lock = await client.getMailboxLock(folder.path);
-		let copies: number[];
-		try {
-			const found =
-				await client.search({header: {"message-id": messageId}}, {uid: true}) ||
-				[];
-			const all = [...new Set([...found, ...cached])].sort((a, b) => a - b);
-			copies = keep === null
-				? all.slice(0, -1)
-				: all.filter((uid) => uid !== keep);
-			if (copies.length) {
-				await client.messageDelete(copies.join(","), {uid: true});
-			}
-		} finally {
-			lock.release();
-		}
+		const copies = await this.pool.use(
+			folder.path,
+			async (client) => {
+				const found =
+					await client.search(
+						{header: {"message-id": messageId}},
+						{uid: true},
+					) ||
+					[];
+				const all = [...new Set([...found, ...cached])].sort((a, b) => a - b);
+				const extra = keep === null
+					? all.slice(0, -1)
+					: all.filter((uid) => uid !== keep);
+				if (extra.length) {
+					await client.messageDelete(extra.join(","), {uid: true});
+				}
+
+				return extra;
+			},
+			{write: true},
+		);
 
 		await cache?.remove(copies.map((uid) => encodeId(folder.path, uid)));
 	}
@@ -798,32 +757,26 @@ export class IMAPStore implements Store {
 			return;
 		}
 
-		const client = await this.connect();
-		const lock = await client.getMailboxLock(folder.path);
-		try {
-			await cache.put(
-				await this.fetchSummaries(client, folder, String(uid), true),
-			);
-		} finally {
-			lock.release();
-		}
+		const fetched = await this.pool.use(folder.path, (client) =>
+			this.fetchSummaries(client, folder, String(uid), true),
+		);
+		await cache.put(fetched);
 	}
 
 	async unread(folder: Folder): Promise<number> {
-		const client = await this.connect();
-		const status = await client.status(folder.path, {unseen: true});
+		const status = await this.pool.use(null, (client) =>
+			client.status(folder.path, {unseen: true}),
+		);
 		return status && status.unseen ? status.unseen : 0;
 	}
 
 	async discard(id: string): Promise<void> {
 		const [path, uid] = decodeId(id);
-		const client = await this.connect();
-		const lock = await client.getMailboxLock(path);
-		try {
-			await client.messageDelete(String(uid), {uid: true});
-		} finally {
-			lock.release();
-		}
+		await this.pool.use(
+			path,
+			(client) => client.messageDelete(String(uid), {uid: true}),
+			{write: true},
+		);
 
 		const cache = await this.cache();
 		await cache?.remove([id]);
@@ -857,16 +810,14 @@ export class IMAPStore implements Store {
 
 	async close(): Promise<void> {
 		this.closed = true;
+		clearInterval(this.health);
 		clearTimeout(this.retry);
 		this.retry = undefined;
 		const opening = this.opening;
 		this.opening = null;
 		const cache = opening ? await opening.catch(() => null) : null;
 		await cache?.close();
-		const reader = this.reader;
-		this.reader = null;
-		void reader?.then((client) =>
-			client.logout().catch(() => client.close()), () => undefined);
+		void this.pool.close();
 		const connecting = this.connecting;
 		const client = this.client;
 		this.client = null;
@@ -883,11 +834,11 @@ export class IMAPStore implements Store {
 		folder: Folder,
 		limit = PAGE,
 	): Promise<SearchResult> {
-		const client = await this.connect();
-		const gmail = client.capabilities.has("X-GM-EXT-1");
+		const gmail = await this.pool.use(null, async (client) =>
+			client.capabilities.has("X-GM-EXT-1"),
+		);
 		const target = gmail ? await this.folderFor("archive") ?? folder : folder;
-		const lock = await client.getMailboxLock(target.path);
-		try {
+		return this.pool.use(target.path, async (client) => {
 			const uids =
 				await client.search(
 					gmail
@@ -902,9 +853,7 @@ export class IMAPStore implements Store {
 			results.sort((a, b) =>
 				(b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0) || b.uid - a.uid);
 			return {folder: target, results: hideNotes(target, results)};
-		} finally {
-			lock.release();
-		}
+		});
 	}
 
 	async folderFor(role: Role): Promise<Folder | undefined> {
