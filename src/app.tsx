@@ -103,7 +103,7 @@ export const APP_STYLE = `
 	.row.unread { font-weight: bold; }
 	.row.selected { background-color: #d0d0d0; color: #000000; }
 	.row .flag { width: 2ch; color: #ffaf00; }
-	.row .date { width: 10ch; color: #8a8a8a; }
+	.row .date { flex: none; width: 8ch; margin-left: 2ch; text-align: right; color: #8a8a8a; }
 	.row.selected .flag { color: #af5f00; }
 	.row.selected .date { color: #444444; }
 	.row .from { width: 22ch; display: flex; margin-right: 2ch; }
@@ -2987,7 +2987,6 @@ function Row({row, selected}: {row: RowData; selected: boolean}): Element {
 	return (
 		<div class={classes.join(" ")}>
 			<span class="flag">{row.unread ? "●" : ""}</span>
-			<span class="date">{formatDate(row.date)}</span>
 			<span class="from">
 				<span class="name">{marked(row.names, row.terms?.from)}</span>
 				{row.count > 1 && <span class="count">{`(${row.count})`}</span>}
@@ -2998,6 +2997,7 @@ function Row({row, selected}: {row: RowData; selected: boolean}): Element {
 				{summary.draft && <span class="draft">Draft </span>}
 				{marked(summary.subject, row.terms?.subject)}
 			</span>
+			<span class="date">{formatDate(row.date)}</span>
 		</div>
 	);
 }

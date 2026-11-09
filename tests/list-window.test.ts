@@ -71,7 +71,8 @@ test(
 
 			const rows = Array.from(document.querySelectorAll(".list > .row"));
 			const target = rows.find((row: any) =>
-				/Loom 3$/.test(row.textContent.trim())) as any;
+				/Loom 3$/.test(row.querySelector(".subject").textContent.trim()),
+			) as any;
 			await click(terminal, session.term, target);
 			await until(() => status().includes(`${COUNT - 3}/${COUNT}`));
 
