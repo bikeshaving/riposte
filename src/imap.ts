@@ -344,10 +344,13 @@ export class IMAPStore implements Store {
 			return false;
 		}
 
-		const client = await this.connect();
-		const lock = await client.getMailboxLock(folder.path);
+		const client = await this.answering(this.connect());
+		const lock = await this.answering(
+			client.getMailboxLock(folder.path),
+			(late) => late.release(),
+		);
 		try {
-			await client.noop();
+			await this.answering(client.noop());
 			const box = client.mailbox;
 			if (!box) {
 				return false;
@@ -622,6 +625,29 @@ export class IMAPStore implements Store {
 			void cache?.keepSource(id, decodeId(id)[0], source)
 				.catch(() => undefined);
 			return source;
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	async answering<T>(
+		work: Promise<T>,
+		late?: (value: T) => unknown,
+	): Promise<T> {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let stalled = false;
+		const timeout = new Promise<never>((_, reject) => {
+			timer = setTimeout(() => {
+				stalled = true;
+				void this.drop();
+				reject(
+					new Error("The server stopped answering. Reconnecting; try again."),
+				);
+			}, this.readTimeout);
+		});
+		work.then((value) => stalled && late?.(value), () => undefined);
+		try {
+			return await Promise.race([work, timeout]);
 		} finally {
 			clearTimeout(timer);
 		}

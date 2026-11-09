@@ -25,6 +25,7 @@ function raw(n: number): string {
 
 interface Server {
 	port: number;
+	raw: any;
 	close(): Promise<void>;
 }
 
@@ -50,6 +51,7 @@ async function serve(count: number): Promise<Server> {
 	const port = (server.server ?? server).address().port as number;
 	return {
 		port,
+		raw: server,
 		close: () => new Promise<void>((resolve) => server.close(() => resolve())),
 	};
 }
@@ -323,4 +325,24 @@ test("old copies of a draft go even when the server's search misses them", async
 	} finally {
 		await server.close();
 	}
+});
+
+test("a mail check that stalls gives up, and the next one reconnects", async () => {
+	const server = await serve(3);
+	await withCache(async (path) => {
+		const store = storeFor(server.port, path);
+		store.readTimeout = 200;
+		try {
+			const inbox = (await store.folders()).find((f) => f.role === "inbox")!;
+			expect((await store.list(inbox)).length).toBe(3);
+			const handler = server.raw.getCommandHandler("NOOP");
+			server.raw.setCommandHandler("NOOP", () => undefined);
+			await expect(store.sync(inbox, 200)).rejects.toThrow("stopped answering");
+			server.raw.setCommandHandler("NOOP", handler);
+			expect(await store.sync(inbox, 200)).toBe(false);
+		} finally {
+			await store.close();
+		}
+	});
+	await server.close();
 });
