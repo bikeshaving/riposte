@@ -201,3 +201,30 @@ test("g ! goes to Spam, and the folders show ! beside it", async () => {
 		await session.closed;
 	}
 });
+
+test("Ctrl+N lays the folders over the list without moving it", async () => {
+	const terminal = new FakeTerminal({cols: 60, rows: 8});
+	const session = await openApp(store, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	try {
+		for (let i = 0; i < 200 && !document.querySelector(".list"); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		const before = document.querySelector(".list").getBoundingClientRect();
+		await press("\x0e");
+		expect(document.querySelector(".side")).not.toBe(null);
+		const after = document.querySelector(".list").getBoundingClientRect();
+		expect(after.left).toBe(before.left);
+		expect(after.width).toBe(before.width);
+		await press("\x0e");
+		expect(document.querySelector(".side")).toBe(null);
+	} finally {
+		terminal.send("\x11");
+		await session.closed;
+	}
+});

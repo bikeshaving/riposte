@@ -510,6 +510,43 @@ test("? shows the keys and Esc hides them", async () => {
 	expect(document.querySelector(".help")).toBe(null);
 });
 
+test("! in Spam moves an email back to the Inbox", async () => {
+	await press("gi");
+	await until(() => rows().length === 10);
+	await press("j");
+	expect(selected()).toBe("Your receipt from Product Name");
+	await press("!");
+	await until(() =>
+		rows().length === 9 && notice() === "Marked as spam. z undoes.");
+	await press("g!");
+	await until(() =>
+		document.querySelector(".titlebar .where").textContent === "Junk");
+	await until(() =>
+		rows().some(
+			(row: any) =>
+				row.querySelector(".subject").textContent ===
+			"Your receipt from Product Name",
+		),
+	);
+	while (selected() !== "Your receipt from Product Name") {
+		await press("j");
+	}
+
+	const count = rows().length;
+	await press("!");
+	await until(() =>
+		rows().length === count - 1 && notice() === "Moved to Inbox. z undoes.");
+	await press("z");
+	await until(() =>
+		rows().length === count && notice() === "Moved back to Junk.");
+	await press("z");
+	await until(() => notice() === "Moved back to Inbox.");
+	await press("gi");
+	await until(() => rows().length === 10);
+	await press("\x1b[H");
+	expect(selected()).toBe("Notes on the Analytical Engine");
+});
+
 test("z undoes archive, delete, move and unread in the list", async () => {
 	await press("j");
 	expect(selected()).toBe("Your receipt from Product Name");

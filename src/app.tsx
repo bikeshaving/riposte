@@ -88,8 +88,18 @@ export const APP_STYLE = `
 	.titlebar .mode { margin-left: auto; padding-left: 2ch; color: #ffd75f; white-space: nowrap; }
 	.titlebar .mode + .count { margin-left: 0; }
 	.titlebar .count { margin-left: auto; padding-left: 2ch; white-space: nowrap; }
-	.main { display: flex; flex: 1; min-height: 0; }
-	.side { width: 22ch; flex: none; overflow: auto; border-right: 1px solid #444444; }
+	.main { position: relative; display: flex; flex: 1; min-height: 0; }
+	.side {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 1;
+		width: 22ch;
+		overflow: auto;
+		border-right: 1px solid #444444;
+		background-color: Canvas;
+	}
 	.side .item { display: flex; padding: 0 1ch; white-space: nowrap; color: #bcbcbc; }
 	.side .item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.side .item kbd { width: 2ch; flex: none; color: #5fafd7; }
@@ -173,14 +183,14 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	list: [
 		"j k  down, up   Ctrl+E Ctrl+Y  scroll   Ctrl+D Ctrl+U  half page",
-		"h g  folders   l Enter o  open",
-		"In folders: j k  choose   l Enter g Esc  back to the list",
+		"h g Ctrl+N  folders   l Enter o  open",
+		"In folders: j k  choose   l Enter g Ctrl+N Esc  back to the list",
 		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   !  spam",
 		"  /  go to a folder by name",
 		"c  compose",
 		"r  reply   a  reply all   f  forward",
 		"Each row is a conversation, and these act on all of its emails here:",
-		"  e  archive   d #  delete (asks first)   !  spam   v  move to",
+		"  e  archive   d #  delete (asks first)   !  spam, or not spam in Spam   v  move to",
 		"  U  mark unread   I  mark read",
 		"z  undo, including a send in its first 10 seconds",
 		"R Ctrl+R  check for new mail",
@@ -200,7 +210,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"gh  headers   gr  delivery route   gm  parts   gs  source",
 		"gc  sender checks (or click the mark after From)",
 		"r  reply   a  reply all   f  forward",
-		"e  archive   d #  delete (asks first)   !  spam   v  move to   U  mark unread",
+		"e  archive   d #  delete (asks first)   !  spam or not spam   v  move to   U  mark unread",
 		"z  undo   Your reply draft sits on top: Enter or r continues it, d deletes it",
 		"X  unsubscribe from a mailing list (asks first)",
 		"R Ctrl+R  check for new mail",
@@ -1607,6 +1617,17 @@ export function *App(
 		void updateCount(from);
 		if (typeof target !== "string") {
 			void updateCount(target);
+		} else {
+			const path = here()?.path;
+			const fresh = await store.folders();
+			refresh(() => {
+				folders = fresh;
+				const at = fresh.findIndex((f) => f.path === path);
+				if (at >= 0) {
+					folder = at;
+					cursor = at;
+				}
+			});
 		}
 
 		refresh(() => move(selected));
@@ -1647,6 +1668,15 @@ export function *App(
 
 			void updateCount(here());
 			say(seen ? "Marked read." : "Marked unread.");
+			return;
+		}
+
+		if (action === "spam" && originOf(chosen[0]).role === "junk") {
+			await moveTo(
+				chosen,
+				folders.find((f) => f.role === "inbox") ?? "inbox",
+				"move",
+			);
 			return;
 		}
 
