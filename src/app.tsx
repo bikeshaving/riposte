@@ -117,6 +117,9 @@ export const APP_STYLE = `
 	.row .match { background-color: #5f5f00; color: #ffffd7; }
 	.row.selected .match { background-color: #5f5f00; color: #ffffd7; }
 	.row .where { color: #8a8a8a; margin-right: 1ch; }
+	.day { display: flex; padding: 0 1ch; white-space: nowrap; color: #5f5f5f; }
+	.day .label { flex: none; }
+	.day .rule { flex: 1; min-width: 0; margin-left: 1ch; overflow: hidden; }
 	.row.selected .where { color: #444444; }
 	.empty { padding: 1lh 2ch; color: #808080; }
 	.list-status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
@@ -464,6 +467,58 @@ export function *App(
 	let line = 0;
 	let windowStart = 0;
 	let windowEnd = 0;
+	let laidOut = {
+		list: null as Summary[] | null,
+		today: "",
+		starts: [] as number[],
+		labels: [] as Array<string | null>,
+		total: 0,
+	};
+	const layout = (list: Summary[]) => {
+		const now = new Date();
+		const today = now.toDateString();
+		if (laidOut.list === list && laidOut.today === today) {
+			return laidOut;
+		}
+
+		const starts: number[] = [];
+		const labels: Array<string | null> = [];
+		let at = 0;
+		let previous: string | null = null;
+		for (const row of list) {
+			const date = threadOf(row).latest.date;
+			const day = date ? date.toDateString() : "";
+			const label = day === previous || (previous === null && day === today)
+				? null
+				: dayLabel(date, now);
+			previous = day;
+			starts.push(at);
+			labels.push(label);
+			at += label ? 2 : 1;
+		}
+
+		laidOut = {list, today, starts, labels, total: at};
+		return laidOut;
+	};
+	const lineOf = (index: number) => {
+		const {starts, labels} = layout(visible());
+		return (starts[index] ?? 0) + (labels[index] ? 1 : 0);
+	};
+	const indexAtLine = (at: number) => {
+		const {starts} = layout(visible());
+		let low = 0;
+		let high = starts.length - 1;
+		while (low < high) {
+			const middle = Math.ceil((low + high) / 2);
+			if (starts[middle] <= at) {
+				low = middle;
+			} else {
+				high = middle - 1;
+			}
+		}
+
+		return Math.max(0, low);
+	};
 	const rows = () => {
 		line ||= lineHeight(document.body);
 		return Math.max(1, Math.floor(window.innerHeight / line) - 2);
@@ -483,8 +538,18 @@ export function *App(
 
 	const keepInView = (list: HTMLElement) => {
 		line ||= lineHeight(document.body);
-		const first = Math.ceil(list.scrollTop / line);
-		const last = Math.floor((list.scrollTop + list.clientHeight) / line) - 1;
+		const top = Math.ceil(list.scrollTop / line);
+		const bottom = Math.floor((list.scrollTop + list.clientHeight) / line) - 1;
+		let first = indexAtLine(top);
+		if (lineOf(first) < top) {
+			first++;
+		}
+
+		let last = indexAtLine(bottom);
+		if (lineOf(last) > bottom) {
+			last--;
+		}
+
 		move(Math.max(first, Math.min(last, selected)));
 	};
 
@@ -519,10 +584,11 @@ export function *App(
 		line ||= lineHeight(document.body);
 		const first = Math.round(list.scrollTop / line);
 		const count = Math.max(1, Math.floor(list.clientHeight / line));
-		if (selected < first) {
-			list.scrollTop = selected * line;
-		} else if (selected >= first + count) {
-			list.scrollTop = (selected - count + 1) * line;
+		const at = lineOf(selected);
+		if (at < first) {
+			list.scrollTop = layout(visible()).starts[selected] * line;
+		} else if (at >= first + count) {
+			list.scrollTop = (at - count + 1) * line;
 		}
 	};
 
@@ -2090,7 +2156,7 @@ export function *App(
 	const onlistscroll = (ev: Event) => {
 		const list = ev.currentTarget as HTMLElement;
 		line ||= lineHeight(document.body);
-		const top = Math.floor(list.scrollTop / line);
+		const top = indexAtLine(Math.floor(list.scrollTop / line));
 		if (top < windowStart || top + rows() > windowEnd) {
 			refresh();
 		}
@@ -2640,7 +2706,10 @@ export function *App(
 		const unread = summaries.filter((summary) => !summary.seen).length;
 		line ||= lineHeight(document.body);
 		const listElement = document.querySelector<HTMLElement>(".list");
-		const top = listElement ? Math.floor(listElement.scrollTop / line) : 0;
+		const top = listElement
+			? indexAtLine(Math.floor(listElement.scrollTop / line))
+			: 0;
+		const {starts, labels, total} = layout(list);
 		const chunks = chunksOf(list);
 		const firstChunk = Math.max(
 			0,
@@ -2761,17 +2830,18 @@ export function *App(
 									{windowStart > 0 && (
 										<div
 											class="spacer"
-											style={`height: ${windowStart * line}px`}
+											style={`height: ${starts[windowStart] * line}px`}
 										/>
 									)}
 									{chunks.slice(firstChunk, lastChunk).map((rows, i) => {
 										const start = (firstChunk + i) * CHUNK;
 										const at = selected - start;
 										const data = rows.map(describe);
+										const days = labels.slice(start, start + rows.length);
 										const shape =
 											data
 												.map((row, i) =>
-													`${row.summary.id}${row.unread ? "*" : ""}${
+													`${days[i] ?? ""}|${row.summary.id}${row.unread ? "*" : ""}${
 														row.summary.draft ? "d" : ""
 													}${row.replyDraft ? "r" : ""}${row.count}${row.names}${
 														row.date?.getTime() ?? ""
@@ -2782,13 +2852,19 @@ export function *App(
 										const same = drawn.get(key) === shape;
 										drawn.set(key, shape);
 										return (
-											<Rows key={key} copy={same} rows={data} selected={at} />
+											<Rows
+												key={key}
+												copy={same}
+												rows={data}
+												days={days}
+												selected={at}
+											/>
 										);
 									})}
 									{windowEnd < list.length && (
 										<div
 											class="spacer"
-											style={`height: ${(list.length - windowEnd) * line}px`}
+											style={`height: ${(total - starts[windowEnd]) * line}px`}
 										/>
 									)}
 								</div>
@@ -2963,11 +3039,25 @@ function marked(text: string, terms: string[] | undefined): Children {
 		part.match ? <span class="match">{part.text}</span> : part.text);
 }
 
-function Rows({rows, selected}: {rows: RowData[]; selected: number}): Element {
+function Rows(
+	{rows, days, selected}: {
+		rows: RowData[];
+		days: Array<string | null>;
+		selected: number;
+	},
+): Element {
 	return (
 		<>
 			{rows.map((row, i) => (
-				<Row key={row.summary.id} row={row} selected={i === selected} />
+				<>
+					{days[i] && (
+						<div key={`day ${row.summary.id}`} class="day">
+							<span class="label">{`── ${days[i]}`}</span>
+							<span class="rule">{"─".repeat(400)}</span>
+						</div>
+					)}
+					<Row key={row.summary.id} row={row} selected={i === selected} />
+				</>
 			))}
 		</>
 	);
@@ -3000,6 +3090,38 @@ function Row({row, selected}: {row: RowData; selected: boolean}): Element {
 			<span class="date">{formatDate(row.date)}</span>
 		</div>
 	);
+}
+
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat("en-US", {
+	weekday: "long",
+	month: "short",
+	day: "numeric",
+});
+const WEEKDAY_YEAR_FORMAT = new Intl.DateTimeFormat("en-US", {
+	weekday: "long",
+	month: "short",
+	day: "numeric",
+	year: "numeric",
+});
+
+export function dayLabel(date: Date | null, now = new Date()): string {
+	if (!date) {
+		return "No date";
+	}
+
+	const yesterday = new Date(now);
+	yesterday.setDate(now.getDate() - 1);
+	if (date.toDateString() === now.toDateString()) {
+		return "Today";
+	}
+
+	if (date.toDateString() === yesterday.toDateString()) {
+		return "Yesterday";
+	}
+
+	return date.getFullYear() === now.getFullYear()
+		? WEEKDAY_FORMAT.format(date)
+		: WEEKDAY_YEAR_FORMAT.format(date);
 }
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-US", {

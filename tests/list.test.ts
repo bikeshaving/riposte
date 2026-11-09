@@ -5,13 +5,15 @@ import {openApp} from "../src/start.tsx";
 import type {Folder, Store, Summary} from "../src/store.ts";
 import {CELL, click, FakeTerminal, type} from "./terminal.ts";
 
+const noon = new Date();
+noon.setHours(12, 0, 0, 0);
 const summaries: Summary[] = Array.from(
 	{length: 60},
 	(_, i) => ({
 		id: String(i),
 		from: "Ada",
 		subject: `Message ${i}`,
-		date: new Date(Date.UTC(2026, 8, 29) - i * 3_600_000),
+		date: new Date(noon.getTime() - i * 60_000),
 		seen: true,
 	}),
 );
@@ -259,5 +261,85 @@ test("coming back from a message leaves the list where it was", async () => {
 		expect(first()).toBe(before);
 	} finally {
 		await session.term.dispose();
+	}
+});
+
+test("a line names each day, and the selection keeps clear of it", async () => {
+	const terminal = new FakeTerminal({cols: 60, rows: 10});
+	const today = new Date();
+	today.setHours(12, 0, 0, 0);
+	const day = 86_400_000;
+	const dated: Store = {
+		...store,
+		list: async () =>
+			Array.from(
+				{length: 12},
+				(_, i) => ({
+					id: String(i),
+					from: "Ada",
+					subject: `Message ${i}`,
+					date: new Date(
+						today.getTime() - Math.floor(i / 4) * day - i * 60_000,
+					),
+					seen: true,
+				}),
+			),
+	};
+	const session = await openApp(dated, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const list = () => document.querySelector(".list");
+	const selected = () =>
+		document.querySelector(".row.selected .subject").textContent;
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 200 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	try {
+		await until(() => document.querySelectorAll(".row").length === 12);
+		const days = Array.from(
+			document.querySelectorAll(".list > .day"),
+			(element: any) => element.querySelector(".label").textContent.trim(),
+		);
+		expect(days[0]).toBe("── Yesterday");
+		expect(days.length).toBe(2);
+		const rows = document.querySelectorAll(".list > .row");
+		const top = (element: any) =>
+			Math.round(element.getBoundingClientRect().top / CELL.height);
+		expect(top(rows[4]) - top(rows[3])).toBe(2);
+		expect(top(rows[8]) - top(rows[7])).toBe(2);
+
+		await click(terminal, session.term, rows[5]);
+		expect(selected()).toBe("Message 5");
+		await press("\x1b[H");
+		await until(() => list().scrollTop === 0);
+		await press("\x1b[F");
+		expect(selected()).toBe("Message 11");
+		await until(() => {
+			const outer = list().getBoundingClientRect();
+			const row = document.querySelector(".row.selected")
+				.getBoundingClientRect();
+			return row.bottom <= outer.bottom && row.top >= outer.top;
+		});
+		await press("\x1b[H");
+		await until(() => list().scrollTop === 0);
+		await press("8j");
+		expect(selected()).toBe("Message 8");
+		await press("\x1b[H");
+		expect(selected()).toBe("Message 0");
+		await press("4j");
+		expect(selected()).toBe("Message 4");
+		const label = document.querySelectorAll(".list > .day")[0];
+		expect(label.getBoundingClientRect().top)
+			.toBeGreaterThanOrEqual(list().getBoundingClientRect().top);
+	} finally {
+		terminal.send("\x11");
+		await session.closed;
 	}
 });
