@@ -7,7 +7,7 @@ import {SMTPServer} from "smtp-server";
 
 import {type Config, readState} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
-import {LocalStore} from "../src/mailbox.ts";
+import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, FakeTerminal, frame, type} from "./terminal.ts";
 
@@ -30,39 +30,8 @@ const server = new SMTPServer({
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 const port = (server.server.address() as {port: number}).port;
 
-const aliasDelivered: Array<{user: string; pass: string; raw: string}> = [];
-const aliasServer = new SMTPServer({
-	secure: false,
-	disableReverseLookup: true,
-	closeTimeout: 100,
-	allowInsecureAuth: true,
-	disabledCommands: ["STARTTLS"],
-	onAuth(auth, session, callback) {
-		(session as unknown as {login: [string, string]}).login = [
-			auth.username ?? "",
-			auth.password ?? "",
-		];
-		callback(null, {user: auth.username});
-	},
-	onData(stream, session, callback) {
-		const chunks: Buffer[] = [];
-		stream.on("data", (chunk: Buffer) => chunks.push(chunk));
-		stream.on("end", () => {
-			const [user, pass] =
-				(session as unknown as {login: [string, string]}).login;
-			aliasDelivered.push({user, pass, raw: Buffer.concat(chunks).toString()});
-			callback();
-		});
-	},
-});
-await new Promise<void>((resolve) =>
-	aliasServer.listen(0, "127.0.0.1", resolve));
-const aliasPort = (aliasServer.server.address() as {port: number}).port;
-const checked: Array<{host: string; user?: string; secret: string}> = [];
-const secrets: Array<[string, string]> = [];
-
 const root = await mkdtemp(join(tmpdir(), "riposte-app-"));
-const store = new LocalStore(root);
+const store = await FakeIMAPStore.start();
 await writeDemo(store, Date.parse("2026-09-29T12:00:00Z"));
 const config: Config = {
 	from: "You <you@example.com>",
@@ -76,16 +45,6 @@ const copied: string[] = [];
 const session = await openApp(store, config, {
 	transport: terminal.transport,
 	cellSize: CELL,
-	sending: {
-		check: (smtp, secret) => {
-			checked.push({host: smtp.host, user: smtp.user, secret});
-			return Promise.resolve();
-		},
-		storeSecret: (account, secret) => {
-			secrets.push([account, secret]);
-			return Promise.resolve();
-		},
-	},
 	clipboard: {
 		env: {},
 		platform: "darwin",
@@ -495,7 +454,14 @@ test("Ctrl+S delivers over SMTP, and g t shows it in Sent", async () => {
 	const names = [...document.querySelectorAll(".side .item .name")].map(
 		(el: any) => el.textContent,
 	);
-	expect(names).toEqual(["Inbox", "Drafts", "Sent"]);
+	expect(names).toEqual([
+		"Inbox",
+		"Drafts",
+		"Sent",
+		"Archive",
+		"Junk",
+		"Trash",
+	]);
 	await press("l");
 });
 
@@ -698,73 +664,6 @@ test(":from add lets you send as another address, and replies use it", async () 
 	await until(() => rows().length === 10);
 });
 
-test(":from server sends one address through its own server, with the password asked for and kept", async () => {
-	config.smtp = {host: "127.0.0.1", port, secure: false};
-	delivered.length = 0;
-	await press(
-		`:from server brian@bikeshaving.example 127.0.0.1:${aliasPort} relay-user`,
-	);
-	await press("\r");
-	await until(() => document.querySelector(".prompt input[type=password]"));
-	expect(document.querySelector(".prompt span").textContent).toBe(
-		"Password for relay-user at 127.0.0.1: ",
-	);
-	await press("s3cret");
-	await press("\r");
-	await until(
-		() =>
-			notice() ===
-		"Mail from brian@bikeshaving.example now goes through 127.0.0.1.",
-	);
-	expect(checked).toEqual([
-		{host: "127.0.0.1", user: "relay-user", secret: "s3cret"},
-	]);
-	expect(secrets).toEqual([["relay-user@127.0.0.1", "s3cret"]]);
-	const kept = (await readState(config.statePath!)).senders!;
-	expect(kept["brian@bikeshaving.example"].host).toBe("127.0.0.1");
-	expect(kept["brian@bikeshaving.example"].port).toBe(aliasPort);
-	expect(kept["brian@bikeshaving.example"].passwordCommand).toContain(
-		"relay-user@127.0.0.1",
-	);
-	config.senders!["brian@bikeshaving.example"].passwordCommand = "printf s3cret";
-
-	await press("c");
-	await until(() => document.querySelector(".compose"));
-	await press("\x1b[Z");
-	await until(() => document.activeElement.className === "field from");
-	for (let i = 0;
-		i < 3 &&
-		!document
-			.querySelector(".field.from .value")
-			.textContent.includes("bikeshaving");
-		i++) {
-		await press("j");
-	}
-
-	expect(document.querySelector(".field.from .value").textContent).toBe(
-		"Brian <brian@bikeshaving.example>",
-	);
-	await press("\t");
-	await press("ada@example.com");
-	await press("\t\t\t");
-	await press("Through the relay");
-	await press("\x13");
-	await until(() => aliasDelivered.length === 1);
-	expect(delivered).toEqual([]);
-	expect(aliasDelivered[0].user).toBe("relay-user");
-	expect(aliasDelivered[0].pass).toBe("s3cret");
-	expect(aliasDelivered[0].raw).toContain(
-		"From: Brian <brian@bikeshaving.example>",
-	);
-	await until(() => notice().startsWith("Sent"));
-
-	await press(":from server brian@bikeshaving.example none");
-	await press("\r");
-	await until(() =>
-		notice() === "Mail from brian@bikeshaving.example goes through 127.0.0.1.");
-	expect((await readState(config.statePath!)).senders).toEqual({});
-});
-
 test("X unsubscribes from a list by email, after asking", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};
 	delivered.length = 0;
@@ -844,7 +743,8 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 	await press("\r");
 	await until(() => lines().length === 3);
 	expect(lines()[2].startsWith(">")).toBe(true);
-	expect(document.querySelectorAll(".pager .email mail-view").length).toBe(3);
+	await until(() =>
+		document.querySelectorAll(".pager .email mail-view").length === 3);
 	expect(headers()).toContain("Re: Re: Hinges");
 	expect(shown()).toContain("Brass it is.");
 	await press("K");

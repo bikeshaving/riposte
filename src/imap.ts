@@ -18,6 +18,7 @@ export interface IMAPConfig {
 	port?: number;
 	secure?: boolean;
 	user: string;
+	password?: string;
 	passwordCommand?: string;
 }
 
@@ -139,7 +140,8 @@ export class IMAPStore implements Store {
 	}
 
 	async newClient(): Promise<ImapFlow> {
-		const {host, port, secure = true, user, passwordCommand} = this.config;
+		const {host, port, secure = true, user, password: given, passwordCommand} =
+			this.config;
 		if (passwordCommand && !this.secret) {
 			const secret = password(passwordCommand);
 			secret.catch(() => {
@@ -154,7 +156,7 @@ export class IMAPStore implements Store {
 			host,
 			port: port ?? (secure ? 993 : 143),
 			secure,
-			auth: {user, pass: this.secret ? await this.secret : ""},
+			auth: {user, pass: given ?? (this.secret ? await this.secret : "")},
 			logger: false,
 			autoIdleDelay: 2000,
 		});
@@ -698,10 +700,9 @@ export class IMAPStore implements Store {
 		role: "sent" | "drafts",
 		raw: Uint8Array,
 		messageId?: string,
-		always = false,
 	): Promise<string | null> {
 		const client = await this.connect();
-		if (role === "sent" && !always && savesSentItself(client.capabilities)) {
+		if (role === "sent" && savesSentItself(client.capabilities)) {
 			return null;
 		}
 

@@ -9,7 +9,6 @@ import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
 import {createDraftBook} from "./drafts.ts";
 import {identitiesOf, pickIdentity} from "./identities.ts";
 import type {MailLoads} from "./inline.ts";
-import {passwordCommand, storeSecret} from "./keychain.ts";
 import {
 	FOLDER_BINDINGS,
 	isTyping,
@@ -39,7 +38,7 @@ import {
 	prepareMail,
 	preparePlain,
 } from "./render.ts";
-import {checkSMTP, deliver, type SMTPConfig} from "./smtp.ts";
+import {deliver} from "./smtp.ts";
 import type {Folder, Role, Sighting, Store, Summary} from "./store.ts";
 import {messageKey, type Thread, threadsOf} from "./threads.ts";
 import {htmlToMarkdown} from "./tomarkdown.ts";
@@ -167,9 +166,8 @@ export const APP_STYLE = `
 type View = "list" | "opening" | "message";
 
 interface Prompt {
-	kind: ":" | "/" | "move" | "go" | "password";
+	kind: ":" | "/" | "move" | "go";
 	value: string;
-	sender?: {address: string; smtp: SMTPConfig};
 }
 
 const PROMPT_LABELS: Record<Prompt["kind"], string> = {
@@ -177,7 +175,6 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 	"/": "/",
 	move: "Move to: ",
 	go: "Go to: ",
-	password: "Password: ",
 };
 
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
@@ -258,16 +255,10 @@ export interface AppProps {
 	config: Config;
 	window: ParserWindow & Window;
 	clipboard?: Partial<ClipboardOptions>;
-	sending?: Partial<SenderSteps>;
 	document: Document;
 	onshown?(loads: MailLoads): unknown;
 	onquit(): unknown;
 	beforequit?(flush: () => Promise<void>): unknown;
-}
-
-export interface SenderSteps {
-	check(smtp: SMTPConfig, secret: string): Promise<unknown>;
-	storeSecret(account: string, secret: string): Promise<unknown>;
 }
 
 const CHUNK = 64;
@@ -1062,75 +1053,11 @@ export function *App(
 		}
 	};
 
-	const steps: SenderSteps = {check: checkSMTP, storeSecret, ...props.sending};
-	const smtpFor = (from: string) =>
-		config.senders?.[addressOf(from)] ?? config.smtp;
-	const saveSender = async (
-		{address, smtp}: {address: string; smtp: SMTPConfig},
-		secret: string,
-	) => {
-		begin("server", `Checking ${smtp.host}`);
-		try {
-			await steps.check(smtp, secret);
-			const account = `${smtp.user}@${smtp.host}`;
-			await steps.storeSecret(account, secret);
-			config.senders = {
-				...config.senders,
-				[address]: {...smtp, passwordCommand: passwordCommand(account)},
-			};
-			if (config.statePath) {
-				await saveState(config.statePath, {senders: config.senders});
-			}
-
-			say(`Mail from ${address} now goes through ${smtp.host}.`);
-		} catch (error) {
-			say(
-				`Not saved: ${error instanceof Error ? error.message : String(error)}`,
-			);
-		} finally {
-			end("server");
-		}
-	};
-	const serverCommand = (args: string[]) => {
-		const [address = "", where = "", user = ""] = args;
-		const key = addressOf(address);
-		if (config.offline) {
-			say("The demo doesn't connect to mail servers.");
-		} else if (key.includes("@") && where === "none") {
-			const {[key]: _, ...rest} = config.senders ?? {};
-			config.senders = rest;
-			if (config.statePath) {
-				void saveState(config.statePath, {senders: rest}).catch(fail);
-			}
-
-			say(`Mail from ${key} goes through ${config.smtp?.host ?? "nowhere"}.`);
-		} else if (key.includes("@") && where && user) {
-			const [host, portText] = where.split(":");
-			const port = Number(portText) || 465;
-			refresh(
-				() => prompt = {
-					kind: "password",
-					value: "",
-					sender: {
-						address: key,
-						smtp: {host, port, secure: port === 465, user},
-					},
-				},
-			);
-		} else {
-			say(
-				"Use :from server address host[:port] username, or :from server address none.",
-			);
-		}
-	};
-
 	const fromCommand = (arg: string) => {
 		const [verb, ...rest] = arg.trim().split(/\s+/);
 		const entry = rest.join(" ");
 		const saved = config.identities ?? [];
-		if (verb === "server") {
-			serverCommand(rest);
-		} else if (verb === "add" && addressOf(entry).includes("@")) {
+		if (verb === "add" && addressOf(entry).includes("@")) {
 			saveIdentities([
 				...saved.filter((each) => addressOf(each) !== addressOf(entry)),
 				entry,
@@ -1142,14 +1069,7 @@ export function *App(
 			);
 			say(`Removed ${entry}.`);
 		} else if (!verb) {
-			say(
-				`You send as ${
-					identities.map((each) => {
-						const server = config.senders?.[addressOf(each)];
-						return server ? `${each} through ${server.host}` : each;
-					}).join(", ")
-				}.`,
-			);
+			say(`You send as ${identities.join(", ")}.`);
 		} else {
 			say("Use :from add Name <address>, or :from remove address.");
 		}
@@ -1836,7 +1756,7 @@ export function *App(
 		forgetSend(id);
 		const to = outgoing.recipients.join(", ");
 		begin("send", "Sending");
-		const smtp = config.offline ? null : smtpFor(outgoing.from);
+		const smtp = config.offline ? null : config.smtp;
 		try {
 			if (!smtp) {
 				throw new Error("No SMTP server set up.");
@@ -1890,12 +1810,7 @@ export function *App(
 		justSent = [mine, ...justSent];
 		try {
 			await saving;
-			await store.save(
-				"sent",
-				outgoing.raw,
-				outgoing.messageId,
-				smtp !== config.smtp,
-			);
+			await store.save("sent", outgoing.raw, outgoing.messageId);
 			if (sent.saved) {
 				await store.discard(sent.saved).catch(() => undefined);
 				summaries = summaries.filter((summary) => summary.id !== sent.saved);
@@ -1932,7 +1847,7 @@ export function *App(
 			return;
 		}
 
-		if (!smtpFor(draft.from || config.from)) {
+		if (!config.smtp) {
 			say("No SMTP server set up. Use :w to save a draft.");
 			return;
 		}
@@ -1975,6 +1890,24 @@ export function *App(
 		say("Not sent.");
 	};
 
+	const retarget = async (
+		entries: Undo[],
+		from: string,
+		to: string,
+	): Promise<void> => {
+		for (const each of entries) {
+			if (each.kind === "group") {
+				await retarget(each.entries, from, to);
+			} else if (
+				each.kind === "move" && await each.moved.catch(() => undefined) === from
+			) {
+				each.moved = Promise.resolve(to);
+			} else if (each.kind === "seen" && each.summary.id === from) {
+				each.summary.id = to;
+			}
+		}
+	};
+
 	const undoOne = async (
 		entry: Exclude<Undo, {kind: "group"} | {kind: "send"} | {kind: "discard"}>,
 	): Promise<{text: string; restored?: Summary | null}> => {
@@ -1996,6 +1929,10 @@ export function *App(
 		}
 
 		const id = await store.move(movedTo, entry.from);
+		if (id) {
+			await retarget(undos, entry.summary.id, id);
+		}
+
 		const text = entry.action === "archive"
 			? "Unarchived."
 			: entry.action === "delete"
@@ -2522,7 +2459,7 @@ export function *App(
 
 		if (key === "<CR>") {
 			ev.preventDefault();
-			const {kind, value, sender} = prompt;
+			const {kind, value} = prompt;
 			refresh(() => {
 				prompt = null;
 				if (kind === "/" && !value.trim()) {
@@ -2539,8 +2476,6 @@ export function *App(
 				void moveCurrent(value).catch(fail);
 			} else if (kind === "go") {
 				goTo(value);
-			} else if (kind === "password" && sender) {
-				void saveSender(sender, value).catch(fail);
 			}
 		} else if (key === "<Esc>" || (key === "<BS>" && !input.value)) {
 			ev.preventDefault();
@@ -3028,13 +2963,8 @@ export function *App(
 				)}
 				{prompt && (
 					<div class="prompt">
-						<span>
-							{prompt.sender
-								? `Password for ${prompt.sender.smtp.user} at ${prompt.sender.smtp.host}: `
-								: PROMPT_LABELS[prompt.kind]}
-						</span>
+						<span>{PROMPT_LABELS[prompt.kind]}</span>
 						<input
-							type={prompt.kind === "password" ? "password" : "text"}
 							value={prompt.value}
 							onkeydown={onpromptkeydown}
 							oninput={onpromptinput}

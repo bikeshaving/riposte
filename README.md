@@ -10,16 +10,14 @@ interface and [Revise](https://github.com/bikeshaving/revise) for editing.
 ![A newsletter from the demo with its product pictures drawn in half blocks](docs/screenshots/newsletter.svg)
 
 ```sh
-riposte --demo      # a sample mailbox in a temporary folder
+riposte --demo      # a sample mailbox, kept in memory and offline
 riposte             # your own account, set up on first run
-riposte ~/Mail      # or a Maildir
 ```
 
 ## What works
 
 - **Gmail and iCloud** over IMAP and SMTP, signed in with an app password
-  kept in your system keychain. Other providers aren't set up yet, but
-  riposte can open a Maildir that another tool keeps in sync.
+  kept in your system keychain. Other providers aren't supported yet.
 - **HTML mail as designed,** with layout, colors and images drawn in the
   terminal. Scripts never run, and nothing loads from the web until you ask.
 - **Conversations,** Gmail-style, with quoted history folded away.
@@ -62,8 +60,7 @@ Service on Linux), remembers the account, and opens your inbox.
 There is no settings file to edit. Your account and the choices you make as
 you go are kept in `~/.local/state/riposte/riposte.db`; the password stays
 in your keychain. Message lists cached from the server live under
-`~/.cache/riposte` and are safe to delete. Without an account, `riposte`
-opens a Maildir at `~/Mail` if there is one, or any Maildir you name.
+`~/.cache/riposte` and are safe to delete.
 
 `?` shows every key wherever you are. The keys follow Gmail's, with
 `h`/`j`/`k`/`l` for moving around.
@@ -212,19 +209,6 @@ in your Sent folder, and any you add with `:from add Name <address>`
 (`:from remove address` drops one, `:from` lists them). A reply goes out
 from the address the email was sent to. To change it, go up to From and use
 `j`/`k`.
-
-If an alias's domain only accepts mail sent through its own server (a strict
-DMARC policy), send that address through the same server Gmail's "Send mail
-as" setting names:
-
-```
-:from server brian@example.org smtp.example.org:465 username
-```
-
-riposte asks for the password, checks it with the server, and keeps it in
-your keychain. Mail from that address then goes straight to that server,
-and riposte files a copy in Sent itself. `:from server brian@example.org
-none` goes back to the account's server.
 
 ## Reading one file
 

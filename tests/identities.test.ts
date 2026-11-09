@@ -4,8 +4,8 @@ import {join} from "node:path";
 
 import {expect, test} from "@b9g/libuild/test";
 
+import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {identitiesOf, pickIdentity} from "../src/identities.ts";
-import {LocalStore} from "../src/mailbox.ts";
 import type {Message} from "../src/message.ts";
 
 const message = (fields: Partial<Message>): Message => ({
@@ -71,7 +71,7 @@ test("a reply is sent from the address the email was sent to", () => {
 test("Sent mail tells which addresses are yours", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-identities-"));
 	try {
-		const store = new LocalStore(root);
+		const store = await FakeIMAPStore.start();
 		await store.saveTo(
 			"Sent",
 			new TextEncoder().encode(

@@ -1,12 +1,10 @@
-import {mkdtemp, readdir, readFile} from "node:fs/promises";
-import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {readdir, readFile} from "node:fs/promises";
 
 import {expect, test} from "@b9g/libuild/test";
 import {TermDOM} from "@b9g/termdom";
 
 import {writeDemo} from "../src/demo.ts";
-import {LocalStore} from "../src/mailbox.ts";
+import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {readMessage} from "../src/message.ts";
 import {type ParserWindow, prepare} from "../src/render.ts";
 import {FakeTerminal} from "./terminal.ts";
@@ -15,8 +13,7 @@ const wild = new URL("../fixtures/wild/", import.meta.url);
 const mail = new URL("../fixtures/mail/", import.meta.url);
 
 test("Ada's demo files her mail, spam and replies in the right folders", async () => {
-	const root = await mkdtemp(join(tmpdir(), "riposte-ada-"));
-	const store = new LocalStore(root);
+	const store = await FakeIMAPStore.start();
 	await writeDemo(store, Date.parse("2026-10-05T12:00:00Z"), {ada: true});
 	const folders = await store.folders();
 	const count = async (role: string) => {
@@ -35,10 +32,11 @@ test("Ada's demo files her mail, spam and replies in the right folders", async (
 		m.subject === "Does the engine originate nothing?",
 	);
 	expect(answered?.seen).toBe(true);
+	await store.close();
 });
 
 test("Ada's demo can be set in 1843", async () => {
-	const store = new LocalStore(await mkdtemp(join(tmpdir(), "riposte-ada-")));
+	const store = await FakeIMAPStore.start();
 	await writeDemo(store, Date.parse("2026-10-05T12:00:00Z"), {
 		ada: true,
 		year: 1843,
@@ -48,6 +46,8 @@ test("Ada's demo can be set in 1843", async () => {
 			expect(message.date!.getFullYear()).toBeLessThanOrEqual(1843);
 		}
 	}
+
+	await store.close();
 });
 
 test("the wild emails load nothing remote and name nobody real", async () => {

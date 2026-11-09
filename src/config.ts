@@ -15,7 +15,6 @@ export interface Config {
 	imap: IMAPConfig | null;
 	plain?: boolean;
 	identities?: string[];
-	senders?: Record<string, SMTPConfig>;
 	statePath?: string | null;
 	sendDelay?: number;
 	offline?: boolean;
@@ -31,7 +30,6 @@ export interface State {
 	account?: AccountConfig;
 	plain?: boolean;
 	identities?: string[];
-	senders?: Record<string, SMTPConfig>;
 }
 
 const VERSION = 2;
@@ -105,8 +103,6 @@ export function readState(path: string): Promise<State> {
 				state.plain = row.value === "true";
 			} else if (row.key === "identities") {
 				state.identities = JSON.parse(row.value) as string[];
-			} else if (row.key === "senders") {
-				state.senders = JSON.parse(row.value) as Record<string, SMTPConfig>;
 			}
 		}
 
@@ -125,9 +121,6 @@ export function saveState(path: string, state: State): Promise<void> {
 				: [{key: "plain", value: String(state.plain)}],
 			...state.identities
 				? [{key: "identities", value: JSON.stringify(state.identities)}]
-				: [],
-			...state.senders
-				? [{key: "senders", value: JSON.stringify(state.senders)}]
 				: [],
 		];
 		if (settings.length) {
@@ -182,7 +175,6 @@ export async function loadConfig(
 		smtp: account ? account.smtp : null,
 		plain: state.plain ?? false,
 		identities: state.identities ?? [],
-		senders: state.senders ?? {},
 		statePath: path,
 	};
 }

@@ -40,7 +40,6 @@ export interface AppOptions {
 	setup?: Partial<SetupSteps>;
 	createStore?(account: AccountConfig): Store;
 	clipboard?: Partial<ClipboardOptions>;
-	sending?: AppProps["sending"];
 }
 
 export async function openApp(
@@ -121,7 +120,6 @@ export async function openApp(
 					document={document}
 					onshown={(loads: MailLoads) => shown = loads}
 					clipboard={options.clipboard}
-					sending={options.sending}
 					onquit={onquit}
 					beforequit={(flush: () => Promise<void>) => beforeQuit = flush}
 				/>

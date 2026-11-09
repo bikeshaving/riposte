@@ -1,12 +1,8 @@
-import {mkdtemp} from "node:fs/promises";
-import {tmpdir} from "node:os";
-import {join} from "node:path";
-
 import {expect, test} from "@b9g/libuild/test";
 
 import type {AccountConfig, Config} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
-import {LocalStore} from "../src/mailbox.ts";
+import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {openApp} from "../src/start.tsx";
 import type {AccountSettings} from "../src/verify.ts";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
@@ -14,8 +10,7 @@ import {CELL, FakeTerminal, type} from "./terminal.ts";
 const config: Config = {from: "", smtp: null, imap: null};
 
 test("setting up a Gmail account signs in, stores the secret and opens the inbox", async () => {
-	const root = await mkdtemp(join(tmpdir(), "riposte-onboarding-"));
-	const store = new LocalStore(root);
+	const store = await FakeIMAPStore.start();
 	await writeDemo(store);
 	const checks: Array<{account: AccountSettings; password: string}> = [];
 	const secrets: string[][] = [];

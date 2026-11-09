@@ -1,11 +1,7 @@
-import {mkdtemp} from "node:fs/promises";
-import {tmpdir} from "node:os";
-import {join} from "node:path";
-
 import {expect, test} from "@b9g/libuild/test";
 
 import type {Config} from "../src/config.ts";
-import {LocalStore} from "../src/mailbox.ts";
+import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, click, FakeTerminal, frame, type} from "./terminal.ts";
 
@@ -32,8 +28,7 @@ function mail(n: number): Uint8Array {
 test(
 	"a long list draws only the rows near the screen and still reaches every row",
 	async () => {
-		const root = await mkdtemp(join(tmpdir(), "riposte-window-"));
-		const store = new LocalStore(root);
+		const store = await FakeIMAPStore.start();
 		for (let n = 0; n < COUNT; n++) {
 			await store.saveTo(".", mail(n), {seen: true});
 		}
@@ -57,11 +52,13 @@ test(
 		const screen = () =>
 			session.term.renderANSI().replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
 		try {
-			await until(() => status().includes(`1/${COUNT}`));
+			await until(() => status().includes("1/200"));
 			expect(document.querySelectorAll(".list > .row").length)
 				.toBeLessThan(COUNT / 2);
 			expect(screen()).toContain(`Loom ${COUNT - 1}`);
 
+			await type(terminal, session.term, "\x1b[F");
+			await until(() => status().includes(`200/${COUNT}`));
 			await type(terminal, session.term, "\x1b[F");
 			await until(() => status().includes(`${COUNT}/${COUNT}`));
 			await frame(session.term);

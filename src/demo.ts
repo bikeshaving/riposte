@@ -1,7 +1,6 @@
 import MailComposer from "nodemailer/lib/mail-composer";
 
 import {listFixtures, readFixture, readFixtureText} from "./fixtures.ts";
-import type {LocalStore} from "./mailbox.ts";
 import {renderMarkdown} from "./outgoing.ts";
 
 interface DemoMessage {
@@ -106,8 +105,16 @@ Grace
 	},
 ];
 
+export interface DemoTarget {
+	saveTo(
+		folder: string,
+		raw: Uint8Array,
+		options?: {seen?: boolean},
+	): Promise<unknown>;
+}
+
 export async function writeDemo(
-	store: LocalStore,
+	store: DemoTarget,
 	now = Date.now(),
 	{ada = false, year}: {ada?: boolean; year?: number} = {},
 ): Promise<void> {

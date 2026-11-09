@@ -1,11 +1,7 @@
-import {mkdtemp} from "node:fs/promises";
-import {tmpdir} from "node:os";
-import {join} from "node:path";
-
 import {expect, test} from "@b9g/libuild/test";
 
 import type {Config} from "../src/config.ts";
-import {LocalStore} from "../src/mailbox.ts";
+import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, click, FakeTerminal, type} from "./terminal.ts";
 
@@ -31,8 +27,7 @@ function mail(n: number, body: string, inReplyTo = ""): Uint8Array {
 test(
 	"an email opened or focused in a conversation scrolls fully into view",
 	async () => {
-		const root = await mkdtemp(join(tmpdir(), "riposte-reveal-"));
-		const store = new LocalStore(root);
+		const store = await FakeIMAPStore.start();
 		await store.saveTo(".", mail(1, "Short note."), {seen: true});
 		await store.saveTo(
 			".",
@@ -84,8 +79,7 @@ test(
 test(
 	"every email starts open, and each one's header stays on top, even the short last one",
 	async () => {
-		const root = await mkdtemp(join(tmpdir(), "riposte-click-"));
-		const store = new LocalStore(root);
+		const store = await FakeIMAPStore.start();
 		await store.saveTo(".", mail(1, "Short note."), {seen: true});
 		await store.saveTo(".", mail(
 			2,
@@ -147,8 +141,7 @@ test(
 test(
 	"what an email lifts with z-index stays under its header",
 	async () => {
-		const root = await mkdtemp(join(tmpdir(), "riposte-reveal-"));
-		const store = new LocalStore(root);
+		const store = await FakeIMAPStore.start();
 		const lines = Array.from({length: 30}, (_, i) => `<p>Line ${i + 1}.</p>`)
 			.join("");
 		await store.saveTo(

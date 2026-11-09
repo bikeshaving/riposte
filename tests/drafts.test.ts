@@ -7,7 +7,7 @@ import MailComposer from "nodemailer/lib/mail-composer";
 
 import {newestCopies} from "../src/app.tsx";
 import type {Config} from "../src/config.ts";
-import {LocalStore} from "../src/mailbox.ts";
+import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {openApp} from "../src/start.tsx";
 import type {Folder, Store} from "../src/store.ts";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
@@ -128,7 +128,7 @@ test("a draft that fails to save comes back in the composer", async () => {
 
 test("a reply drafted to your own email marks its conversation, and Drafts marks every draft", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-drafts-"));
-	const store = new LocalStore(root);
+	const store = await FakeIMAPStore.start();
 	const mail = async (fields: Record<string, string>) =>
 		new MailComposer({text: "Hello.", ...fields}).compile().build();
 	await store.saveTo(

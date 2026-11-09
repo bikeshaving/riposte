@@ -1,11 +1,7 @@
-import {mkdtemp} from "node:fs/promises";
-import {tmpdir} from "node:os";
-import {join} from "node:path";
-
 import {expect, test} from "@b9g/libuild/test";
 
 import type {Config} from "../src/config.ts";
-import {LocalStore} from "../src/mailbox.ts";
+import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, FakeTerminal, frame} from "./terminal.ts";
 
@@ -29,8 +25,7 @@ function mail(n: number, body: string, inReplyTo = ""): Uint8Array {
 test(
 	"focus inside an email draws no outline around it",
 	async () => {
-		const root = await mkdtemp(join(tmpdir(), "riposte-focus-"));
-		const store = new LocalStore(root);
+		const store = await FakeIMAPStore.start();
 		await store.saveTo(".", mail(1, "First.\r\n\r\n> Quoted."), {seen: true});
 		await store.saveTo(
 			".",
@@ -85,8 +80,7 @@ test(
 test(
 	"J brings the next email to the top, and the header stays on it",
 	async () => {
-		const root = await mkdtemp(join(tmpdir(), "riposte-focus-"));
-		const store = new LocalStore(root);
+		const store = await FakeIMAPStore.start();
 		const long = (n: number, lines = 20) =>
 			Array.from({length: lines}, (_, i) => `<p>Email ${n}, line ${i}.</p>`)
 				.join("");

@@ -12,7 +12,7 @@ import {
 	matchContacts,
 	rankContacts,
 } from "../src/contacts.ts";
-import {LocalStore} from "../src/mailbox.ts";
+import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {openApp} from "../src/start.tsx";
 import type {Sighting} from "../src/store.ts";
 import {CELL, click, FakeTerminal, type} from "./terminal.ts";
@@ -113,7 +113,7 @@ test("matching looks at the start of each word of the name and address", () => {
 
 test("typing in To suggests people from the mail, and Tab picks one", async () => {
 	const root = await mkdtemp(join(tmpdir(), "riposte-contacts-"));
-	const store = new LocalStore(root);
+	const store = await FakeIMAPStore.start();
 	const mail = async (fields: Record<string, string>) =>
 		new MailComposer({text: "Hello.", ...fields}).compile().build();
 	await store.saveTo(

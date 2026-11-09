@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {expect, test} from "@b9g/libuild/test";
 
 import type {Config} from "../src/config.ts";
-import {LocalStore} from "../src/mailbox.ts";
+import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, click, FakeTerminal, frame, type} from "./terminal.ts";
 
@@ -29,7 +29,7 @@ test(
 	"a reply is written inside the conversation, which keeps working around it",
 	async () => {
 		const root = await mkdtemp(join(tmpdir(), "riposte-inline-"));
-		const store = new LocalStore(root);
+		const store = await FakeIMAPStore.start();
 		await store.saveTo(".", mail(1, "The first card."), {seen: true});
 		await store.saveTo(
 			".",
@@ -124,7 +124,7 @@ test(
 	"d on the draft bar deletes the draft after asking, and z brings it back",
 	async () => {
 		const root = await mkdtemp(join(tmpdir(), "riposte-discard-"));
-		const store = new LocalStore(root);
+		const store = await FakeIMAPStore.start();
 		await store.saveTo(".", mail(1, "The first card."), {seen: true});
 		const config: Config = {
 			from: "you@example.com",
@@ -179,7 +179,7 @@ test(
 	"dragging the line above a reply resizes it",
 	async () => {
 		const root = await mkdtemp(join(tmpdir(), "riposte-split-"));
-		const store = new LocalStore(root);
+		const store = await FakeIMAPStore.start();
 		await store.saveTo(".", mail(1, "The first card."), {seen: true});
 		const config: Config = {
 			from: "you@example.com",

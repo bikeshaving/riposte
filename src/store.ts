@@ -49,7 +49,6 @@ export interface Store {
 		role: "sent" | "drafts",
 		raw: Uint8Array,
 		messageId?: string,
-		always?: boolean,
 	): Promise<string | null>;
 	discard(id: string): Promise<void>;
 	discardDraft?(messageId: string): Promise<void>;
