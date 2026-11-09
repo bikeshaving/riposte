@@ -1,9 +1,9 @@
 Return-Path: <noreply@ticketoffice.example>
 Received: from mail.ticketoffice.example (mail.ticketoffice.example [192.0.2.55])
-	by lace.love with ESMTPS id 66e1f0b3
-	for <ada@lace.love>; Sun, 15 Oct 1843 18:02:11 +0000 (GMT)
+	by example.com with ESMTPS id 66e1f0b3
+	for <ada@example.com>; Sun, 15 Oct 1843 18:02:11 +0000 (GMT)
 From: Ticket Office <noreply@ticketoffice.example>
-To: Ada Lovelace <ada@lace.love>
+To: Ada Lovelace <ada@example.com>
 Subject: =?UTF-8?B?8J+OqyBUSy00ODIxIGFzc2lnbmVkIHRvIHlvdTogQ2FyZCByZWFkZXIgamFtcyBvbiBjYXJkIDc=?=
 Message-ID: <notif.4821.1843101518@ticketoffice.example>
 Date: Sun, 15 Oct 1843 18:02:00 +0000

@@ -1,9 +1,9 @@
 Return-Path: <secure@countessbank.example>
 Received: from mail.countessbank.example (mail.countessbank.example [192.0.2.90])
-	by lace.love with ESMTPS id 2f77aa10
-	for <ada@lace.love>; Fri, 13 Oct 1843 09:30:21 +0000 (GMT)
+	by example.com with ESMTPS id 2f77aa10
+	for <ada@example.com>; Fri, 13 Oct 1843 09:30:21 +0000 (GMT)
 From: Countess Bank <secure@countessbank.example>
-To: Ada Lovelace <ada@lace.love>
+To: Ada Lovelace <ada@example.com>
 Subject: Your statement is ready
 Thread-Topic: Your statement is ready
 Thread-Index: AQHaT2mQ4Xk9u0aqSEqL1c3PzO0R0A==

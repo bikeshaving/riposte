@@ -25,7 +25,7 @@ interface DemoMail {
 	folder?: "inbox" | "spam";
 }
 
-const ADA = "Ada Lovelace <ada@lace.love>";
+const ADA = "Ada Lovelace <ada@example.com>";
 const ADA_SETS = [
 	"correspondence.json",
 	"engine.json",
@@ -127,7 +127,7 @@ export async function writeDemo(
 	);
 	const answered = new Set(
 		messages
-			.filter((m) => ada && m.from.includes("ada@lace.love"))
+			.filter((m) => ada && m.from.includes("ada@example.com"))
 			.map((m) => m.inReplyTo),
 	);
 	const referencesOf = (id: string | undefined): string[] => {
@@ -142,7 +142,7 @@ export async function writeDemo(
 		const html = message.fixture
 			? await readFixtureText(message.fixture)
 			: message.markdown ? renderMarkdown(message.markdown) : undefined;
-		const fromAda = ada && message.from.includes("ada@lace.love");
+		const fromAda = ada && message.from.includes("ada@example.com");
 		const images = new Set(
 			Array.from(html?.matchAll(/src="cid:([^"]+)"/g) ?? [], (m) => m[1]),
 		);

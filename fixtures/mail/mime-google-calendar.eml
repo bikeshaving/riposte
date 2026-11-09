@@ -1,14 +1,14 @@
-Return-Path: <mary@lace.love>
-Received: from lace.love (mail.lace.love [192.0.2.11])
-	by lace.love with ESMTPS id b19e2d6a
-	for <ada@lace.love>; Mon, 16 Oct 1843 09:15:02 +0000 (GMT)
+Return-Path: <mary@example.com>
+Received: from example.com (mail.example.com [192.0.2.11])
+	by example.com with ESMTPS id b19e2d6a
+	for <ada@example.com>; Mon, 16 Oct 1843 09:15:02 +0000 (GMT)
 MIME-Version: 1.0
 Date: Mon, 16 Oct 1843 09:15:00 +0000
-Message-ID: <000000000000c4e1a80606b2gcal@lace.love>
-Subject: Invitation: Lecture on the Connexion of the Physical Sciences @ Thu Oct 19, 1843 7pm - 8:30pm (GMT) (ada@lace.love)
-From: Mary Somerville <mary@lace.love>
-To: ada@lace.love
-Reply-To: Mary Somerville <mary@lace.love>
+Message-ID: <000000000000c4e1a80606b2gcal@example.com>
+Subject: Invitation: Lecture on the Connexion of the Physical Sciences @ Thu Oct 19, 1843 7pm - 8:30pm (GMT) (ada@example.com)
+From: Mary Somerville <mary@example.com>
+To: ada@example.com
+Reply-To: Mary Somerville <mary@example.com>
 Content-Type: multipart/mixed; boundary="000000000000c4e1a80606b2gcal1"
 
 --000000000000c4e1a80606b2gcal1
@@ -65,7 +65,7 @@ e)</td></tr>
 e</td><td>Great Hall, Marylebone Institution of Natural Philosophy, Portman=
  Square, London</td></tr>
 <tr><td style=3D"color:#5f6368;vertical-align:top;white-space:nowrap;">Who<=
-/td><td>Mary Somerville &ndash; organizer<br>ada@lace.love</td></tr>
+/td><td>Mary Somerville &ndash; organizer<br>ada@example.com</td></tr>
 </table>
 </td></tr>
 <tr><td style=3D"padding:12px 16px 4px 16px;">
@@ -75,7 +75,7 @@ on:none;padding:8px 16px;border-radius:4px;">View all event details</a>
 </td></tr>
 <tr><td style=3D"padding:12px 16px 16px 16px;">
 <div style=3D"color:#5f6368;font-size:12px;margin-bottom:6px;">Reply for ad=
-a@lace.love</div>
+a@example.com</div>
 <table border=3D"0" cellspacing=3D"0" cellpadding=3D"0"><tr>
 <td style=3D"padding-right:8px;"><a href=3D"https://example.com/calendar/rs=
 vp?r=3D1" style=3D"color:#1a73e8;text-decoration:none;border:1px solid #dad=
@@ -127,14 +127,14 @@ BEGIN:VEVENT
 DTSTART;TZID=3DEurope/London:18431019T190000
 DTEND;TZID=3DEurope/London:18431019T203000
 DTSTAMP:18431016T091500Z
-ORGANIZER;CN=3DMary Somerville:mailto:mary@lace.love
+ORGANIZER;CN=3DMary Somerville:mailto:mary@example.com
 UID:4k2f9a0c7d1e3b5a6f8h@example.com
 ATTENDEE;CUTYPE=3DINDIVIDUAL;ROLE=3DREQ-PARTICIPANT;PARTSTAT=3DACCEPTED;RSV=
 P=3DTRUE
- ;CN=3DMary Somerville;X-NUM-GUESTS=3D0:mailto:mary@lace.love
+ ;CN=3DMary Somerville;X-NUM-GUESTS=3D0:mailto:mary@example.com
 ATTENDEE;CUTYPE=3DINDIVIDUAL;ROLE=3DREQ-PARTICIPANT;PARTSTAT=3DNEEDS-ACTION=
 ;RSVP=3D
- TRUE;CN=3DAda Lovelace;X-NUM-GUESTS=3D0:mailto:ada@lace.love
+ TRUE;CN=3DAda Lovelace;X-NUM-GUESTS=3D0:mailto:ada@example.com
 X-MICROSOFT-CDO-OWNERAPPTID:1843101601
 CREATED:18431016T091400Z
 DESCRIPTION:An evening lecture on how the sciences lean on one another\, wi

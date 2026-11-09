@@ -1,6 +1,6 @@
 [
   {
-    "from": "Charles Babbage <babbage@lace.love>",
+    "from": "Charles Babbage <babbage@example.com>",
     "subject": "The card reader jams on card 7",
     "hoursAgo": 280,
     "seen": true,
@@ -8,7 +8,7 @@
     "markdown": "Ada,\n\nThe reader has jammed again, and always on **card 7**. Cards 1 to 6 go through like a dream. Card 7 gets chewed like a toffee.\n\nI have ruled out the following:\n\n- the cards (I cut a fresh set)\n- the weather (it is dry, and I am merely cross)\n- the cat\n\nDo you have any theory? I suspect the loop logic, but I would like you to say so first, so I can disagree.\n\nYours in mechanical despair,\nC.B.\n"
   },
   {
-    "from": "Ada Lovelace <ada@lace.love>",
+    "from": "Ada Lovelace <ada@example.com>",
     "subject": "Re: The card reader jams on card 7",
     "hoursAgo": 270,
     "seen": true,
@@ -17,7 +17,7 @@
     "markdown": "Charles,\n\nI don't think it is the cards. I think it is the **loop**. Card 7 is the first card that asks the reader to go *backwards*, and your reader only knows how to go forwards. Here is my sketch of what it is being asked to do:\n\n```\ncard 5: LOAD  r1, 10\ncard 6: SUB   r1, 1\ncard 7: JUMP-BACK 2 IF r1 > 0\n```\n\nOn the design: you want the reader to be simple and the cards to be clever. I want the reverse. A reader that can step back two cards is a small thing to build, and it saves us hundreds of repeated cards.\n\nPlease do disagree. It is the part I enjoy.\n\nAda\n"
   },
   {
-    "from": "Charles Babbage <babbage@lace.love>",
+    "from": "Charles Babbage <babbage@example.com>",
     "subject": "Re: The card reader jams on card 7",
     "hoursAgo": 120,
     "seen": true,
@@ -26,7 +26,7 @@
     "markdown": "On Thursday, Ada Lovelace wrote:\n\n> I don't think it is the cards. I think it is the **loop**. Card 7 is the\n> first card that asks the reader to go *backwards*, and your reader only\n> knows how to go forwards.\n\nAnnoyingly, you are right. I put a mark on the card, ran it again, and the reader tried to go back and tore the corner off. A tidy sort of disaster.\n\n> A reader that can step back two cards is a small thing to build.\n\n\"Small\" is doing a great deal of work in that sentence. But I will build it, as long as you promise that nobody ever asks it to step back *three*.\n\nC.B.\n"
   },
   {
-    "from": "Charles Babbage <babbage@lace.love>",
+    "from": "Charles Babbage <babbage@example.com>",
     "subject": "Re: The card reader jams on card 7",
     "hoursAgo": 4,
     "seen": false,
@@ -35,7 +35,7 @@
     "markdown": "Ada,\n\nThe backward reader works. Card 7 sails through. I am told I should be pleased.\n\nI am not, because the funders have written. They would like to know \"what the engine is *for*\", and whether it could be \"made smaller and cheaper, perhaps in a shed\". A **shed**. I have spent a lifetime on this and they wish to put it in a shed.\n\nI need a paragraph from you that explains, in words a committee can follow, why this is worth the money. Keep it short; committees read the way cats walk.\n\nC.B.\n"
   },
   {
-    "from": "Mary Somerville <mary@lace.love>",
+    "from": "Mary Somerville <mary@example.com>",
     "subject": "Your notes on the engine",
     "hoursAgo": 200,
     "seen": true,
@@ -43,7 +43,7 @@
     "markdown": "My dear Ada,\n\nI have read your notes twice, once for pleasure and once with a pencil. Three thoughts:\n\n1. Your best passage is the one on **what the engine could do beyond arithmetic**. Move it to the front. Do not make readers wait.\n2. You apologise too often. \"I merely suggest\" appears four times. Cut three.\n3. The note on the Bernoulli numbers is *excellent*. Leave it exactly as it is.\n\nYou are a better writer than you think, and a far better mathematician than you let on.\n\nAffectionately,\nMary\n"
   },
   {
-    "from": "Ada Lovelace <ada@lace.love>",
+    "from": "Ada Lovelace <ada@example.com>",
     "subject": "Re: Your notes on the engine",
     "hoursAgo": 190,
     "seen": true,
@@ -52,7 +52,7 @@
     "markdown": "Dear Mary,\n\nDone. The passage is at the front, and I have cut the apologies down to one. I kept the last, as a treat.\n\nThank you for the pencil.\n\nAda\n"
   },
   {
-    "from": "Mary Somerville <mary@lace.love>",
+    "from": "Mary Somerville <mary@example.com>",
     "subject": "Come to my talk on Thursday?",
     "hoursAgo": 40,
     "seen": false,
@@ -60,7 +60,7 @@
     "markdown": "Dear Ada,\n\nI am giving a short talk next week on *how science is written about*, and I would be glad to have a friendly face in the third row. [Details and tickets](https://example.com/somerville-talk).\n\n| Day | Time | Place |\n|-----|------|-------|\n| Thursday | 18:30 | The Wren Room |\n| Questions | 19:30 | The Wren Room |\n| Supper | 20:00 | The pub next door |\n\nSupper is the real reason to come. Do bring Charles if he is speaking to anyone.\n\nMary\n"
   },
   {
-    "from": "Augustus De Morgan <demorgan@lace.love>",
+    "from": "Augustus De Morgan <demorgan@example.com>",
     "subject": "A little problem for your Tuesday",
     "hoursAgo": 100,
     "seen": true,
@@ -68,7 +68,7 @@
     "markdown": "Ada,\n\nHere is a puzzle to spoil your Tuesday. Take any whole number, and:\n\n- if it is even, halve it\n- if it is odd, triple it and add 1\n\nRepeat. Write the first few steps for 6:\n\n```\n6 -> 3 -> 10 -> 5 -> 16 -> 8 -> 4 -> 2 -> 1\n```\n\nDoes *every* starting number end at 1? I have tried the numbers up to `100` by hand and my wrist has filed a complaint.\n\nI want a proof, or a counter-example, or at the very least a good excuse.\n\nYours,\nAugustus\n"
   },
   {
-    "from": "Augustus De Morgan <demorgan@lace.love>",
+    "from": "Augustus De Morgan <demorgan@example.com>",
     "subject": "Re: A little problem for your Tuesday",
     "hoursAgo": 9,
     "seen": false,
@@ -77,7 +77,7 @@
     "markdown": "Ada,\n\nI have heard from you only by rumour, and the rumour says you have written a program to check it up to `10,000,000`. Magnificent, but a program that finds no counter-example is not a **proof**. It is only a very long afternoon.\n\nStill, send me the program. I will admire it and then find fault.\n\nAugustus\n"
   },
   {
-    "from": "Michael Faraday <faraday@lace.love>",
+    "from": "Michael Faraday <faraday@example.com>",
     "subject": "Could you help with a demonstration?",
     "hoursAgo": 14,
     "seen": false,
@@ -85,7 +85,7 @@
     "markdown": "Dear Ada,\n\nI am giving the Friday evening lecture at the Royal Institution, on **electricity and magnetism**, and I would like a second pair of hands. And a second brain.\n\nWhat I need:\n\n- someone to run the *small* demonstration with the coil and the compass\n- someone to explain to the audience, in plain words, what they are looking at\n- someone to keep me from wandering off into a story about candles\n\nI am told you explain things very well. [Here are the lecture details](https://example.com/ri-friday).\n\nWith thanks,\nMichael\n"
   },
   {
-    "from": "Charles Dickens <dickens@lace.love>",
+    "from": "Charles Dickens <dickens@example.com>",
     "subject": "Dinner on Saturday (do come)",
     "hoursAgo": 75,
     "seen": true,
@@ -93,7 +93,7 @@
     "markdown": "My dear Ada,\n\nI am holding a dinner party on Saturday and I need *a guest who can count*. The last one ended with a bill for eleven when there were nine of us, and a goose that nobody ordered.\n\nThe guest list so far:\n\n1. Myself, naturally\n2. My wife, who is the sensible one\n3. Two publishers, who are not\n4. A man who says he is a magician (he is, at least, a very good one with soup)\n\nCome at seven. Dress warmly; the dining room has a draught and an opinion.\n\nYours with great affection,\nCharles\n"
   },
   {
-    "from": "Charles Dickens <dickens@lace.love>",
+    "from": "Charles Dickens <dickens@example.com>",
     "subject": "Re: Dinner on Saturday (do come)",
     "hoursAgo": 2,
     "seen": false,
@@ -102,7 +102,7 @@
     "markdown": "Ada,\n\nWonderful news that you are coming. A small update: the goose has been *cancelled*, and replaced by a very large pie of uncertain contents. I am told it is \"mostly pheasant\". I choose to believe it.\n\nThe magician has asked if he may bring a **friend**. I said yes, as long as the friend is not another goose.\n\nSee you at seven.\n\nC.D.\n"
   },
   {
-    "from": "Grace Hopper <grace@lace.love>",
+    "from": "Grace Hopper <grace@example.com>",
     "subject": "Greetings from your future (a note on compilers)",
     "hoursAgo": 26,
     "seen": false,
@@ -110,7 +110,7 @@
     "markdown": "Dear Ada,\n\nI am writing from some way ahead of you. I wanted you to know that your notes were right, and that people in my time built the thing you described. The part I worked on was the **compiler**: a program that turns words people can read into numbers machines can follow.\n\nMany people told me that machines could only understand numbers, and that this was impossible. I did it anyway. It is, as I often said, much easier to ask for forgiveness than permission.\n\nI have enclosed a short example:\n\n```\nADD hours TO total.\n```\n\nReads like English, runs like arithmetic. I think you would approve.\n\nGrace\n"
   },
   {
-    "from": "Grace Hopper <grace@lace.love>",
+    "from": "Grace Hopper <grace@example.com>",
     "subject": "Re: Greetings from your future (the moth)",
     "hoursAgo": 6,
     "seen": false,

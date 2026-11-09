@@ -1,11 +1,11 @@
-Return-Path: <babbage@lace.love>
-Received: from lace.love (mail.lace.love [192.0.2.11])
-	by lace.love with ESMTPS id 7b02de19
-	for <ada@lace.love>; Thu, 12 Oct 1843 21:05:12 +0000 (GMT)
-From: Charles Babbage <babbage@lace.love>
-To: Ada Lovelace <ada@lace.love>
+Return-Path: <babbage@example.com>
+Received: from example.com (mail.example.com [192.0.2.11])
+	by example.com with ESMTPS id 7b02de19
+	for <ada@example.com>; Thu, 12 Oct 1843 21:05:12 +0000 (GMT)
+From: Charles Babbage <babbage@example.com>
+To: Ada Lovelace <ada@example.com>
 Subject: For your eyes only
-Message-ID: <babbage-encrypted-1@lace.love>
+Message-ID: <babbage-encrypted-1@example.com>
 Date: Thu, 12 Oct 1843 21:05:00 +0000
 User-Agent: Mutt/2.2.9 (1843-09-30)
 MIME-Version: 1.0

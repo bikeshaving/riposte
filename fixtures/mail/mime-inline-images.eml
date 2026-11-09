@@ -1,11 +1,11 @@
-Return-Path: <william@lace.love>
-Received: from lace.love (mail.lace.love [192.0.2.11])
-	by lace.love with ESMTPS id 3a90cc47
-	for <ada@lace.love>; Mon, 16 Oct 1843 12:10:55 +0000 (GMT)
-From: William, Earl of Lovelace <william@lace.love>
-To: Ada Lovelace <ada@lace.love>
+Return-Path: <william@example.com>
+Received: from example.com (mail.example.com [192.0.2.11])
+	by example.com with ESMTPS id 3a90cc47
+	for <ada@example.com>; Mon, 16 Oct 1843 12:10:55 +0000 (GMT)
+From: William, Earl of Lovelace <william@example.com>
+To: Ada Lovelace <ada@example.com>
 Subject: Pictures from Ockham
-Message-ID: <william-ockham-pictures@lace.love>
+Message-ID: <william-ockham-pictures@example.com>
 Date: Mon, 16 Oct 1843 12:10:00 +0000
 MIME-Version: 1.0
 Content-Type: multipart/mixed; boundary="_000_LO2P265MB0042A1_"

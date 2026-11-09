@@ -1,11 +1,11 @@
-Return-Path: <demorgan@lace.love>
-Received: from lace.love (mail.lace.love [192.0.2.11])
-	by lace.love with ESMTPS id 5e8a21c0
-	for <ada@lace.love>; Wed, 11 Oct 1843 16:20:44 +0000 (GMT)
-From: Augustus De Morgan <demorgan@lace.love>
-To: Ada Lovelace <ada@lace.love>
+Return-Path: <demorgan@example.com>
+Received: from example.com (mail.example.com [192.0.2.11])
+	by example.com with ESMTPS id 5e8a21c0
+	for <ada@example.com>; Wed, 11 Oct 1843 16:20:44 +0000 (GMT)
+From: Augustus De Morgan <demorgan@example.com>
+To: Ada Lovelace <ada@example.com>
 Subject: Your proof of the loop rule, signed
-Message-ID: <demorgan-signed-1@lace.love>
+Message-ID: <demorgan-signed-1@example.com>
 Date: Wed, 11 Oct 1843 16:20:00 +0000
 User-Agent: Mutt/2.2.9 (1843-09-30)
 MIME-Version: 1.0

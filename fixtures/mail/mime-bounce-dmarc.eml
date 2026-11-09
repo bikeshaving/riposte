@@ -1,11 +1,11 @@
 Return-Path: <>
 Received: from post.example (mx.post.example [192.0.2.80])
-	by lace.love with ESMTPS id d7a1b2c3
-	for <ada@lace.love>; Mon, 09 Oct 1843 08:41:10 +0000 (GMT)
+	by example.com with ESMTPS id d7a1b2c3
+	for <ada@example.com>; Mon, 09 Oct 1843 08:41:10 +0000 (GMT)
 X-Failed-Recipients: hugh@fairweather.example
 Auto-Submitted: auto-replied
 From: Mail Delivery Subsystem <mailer-daemon@post.example>
-To: ada@lace.love
+To: ada@example.com
 Message-ID: <0000000000009f3c1d0606e1a0b2@post.example>
 Date: Mon, 09 Oct 1843 08:41:00 +0000
 Subject: Delivery Status Notification (Failure)

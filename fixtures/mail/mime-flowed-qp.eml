@@ -1,11 +1,11 @@
-Return-Path: <menabrea@lace.love>
-Received: from lace.love (mail.lace.love [192.0.2.11])
-	by lace.love with ESMTP id 8d3b7c01
-	for <ada@lace.love>; Sun, 15 Oct 1843 10:44:30 +0000 (GMT)
-From: Luigi Menabrea <menabrea@lace.love>
-To: Ada Lovelace <ada@lace.love>
+Return-Path: <menabrea@example.com>
+Received: from example.com (mail.example.com [192.0.2.11])
+	by example.com with ESMTP id 8d3b7c01
+	for <ada@example.com>; Sun, 15 Oct 1843 10:44:30 +0000 (GMT)
+From: Luigi Menabrea <menabrea@example.com>
+To: Ada Lovelace <ada@example.com>
 Subject: Re: The translation, and a fee
-Message-ID: <menabrea-flowed-1@lace.love>
+Message-ID: <menabrea-flowed-1@example.com>
 Date: Sun, 15 Oct 1843 10:44:00 +0000
 User-Agent: Mozilla Thunderbird 1.8
 MIME-Version: 1.0

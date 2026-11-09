@@ -1,9 +1,9 @@
 Return-Path: <bookings@quietfolio.example>
 Received: from mail.quietfolio.example (mail.quietfolio.example [192.0.2.71])
-	by lace.love with ESMTPS id 41cc9ab2
-	for <ada@lace.love>; Sat, 14 Oct 1843 07:15:09 +0000 (GMT)
+	by example.com with ESMTPS id 41cc9ab2
+	for <ada@example.com>; Sat, 14 Oct 1843 07:15:09 +0000 (GMT)
 From: Quiet Folio Reading Room <bookings@quietfolio.example>
-To: Ada Lovelace <ada@lace.love>
+To: Ada Lovelace <ada@example.com>
 Subject: Pick a seat for Thursday
 Message-ID: <amp-seat-18431014@quietfolio.example>
 Date: Sat, 14 Oct 1843 07:15:00 +0000

@@ -1,14 +1,14 @@
-Return-Path: <babbage@lace.love>
-Received: from lace.love (mail.lace.love [192.0.2.11])
-	by lace.love with ESMTPS id c07d5e92
-	for <ada@lace.love>; Tue, 17 Oct 1843 08:12:30 +0000 (GMT)
-From: Charles Babbage <babbage@lace.love>
-To: Ada Lovelace <ada@lace.love>
+Return-Path: <babbage@example.com>
+Received: from example.com (mail.example.com [192.0.2.11])
+	by example.com with ESMTPS id c07d5e92
+	for <ada@example.com>; Tue, 17 Oct 1843 08:12:30 +0000 (GMT)
+From: Charles Babbage <babbage@example.com>
+To: Ada Lovelace <ada@example.com>
 Subject: First run of the small engine
 Thread-Topic: First run of the small engine
 Thread-Index: AdmeUmddRsKHLNC9ZtbPhhxwrblJRA==
 Date: Tue, 17 Oct 1843 08:12:00 +0000
-Message-ID: <LO2P265MB0050B1C2D3E4F5@lace.love>
+Message-ID: <LO2P265MB0050B1C2D3E4F5@example.com>
 Accept-Language: en-GB, en-US
 Content-Language: en-US
 X-MS-Has-Attach:

@@ -1,11 +1,11 @@
 MIME-Version: 1.0
-References: <CAi39RJeCPQgFR25v+NBwgljoUhpyvdq2Tc3txabeh72M@mail.lace.love> <CAnKtigzDa__FkE0hkhlgx_ETil2Ae5QuVjtaextjXSZE@mail.lace.love> <CACijS0Yz9TZZSY0NDmI2ruV1MH51qZV_ZjvMiB3Y2B1k@mail.lace.love>
-In-Reply-To: <CACijS0Yz9TZZSY0NDmI2ruV1MH51qZV_ZjvMiB3Y2B1k@mail.lace.love>
-From: Michael Faraday <faraday@lace.love>
+References: <CAi39RJeCPQgFR25v+NBwgljoUhpyvdq2Tc3txabeh72M@mail.example.com> <CAnKtigzDa__FkE0hkhlgx_ETil2Ae5QuVjtaextjXSZE@mail.example.com> <CACijS0Yz9TZZSY0NDmI2ruV1MH51qZV_ZjvMiB3Y2B1k@mail.example.com>
+In-Reply-To: <CACijS0Yz9TZZSY0NDmI2ruV1MH51qZV_ZjvMiB3Y2B1k@mail.example.com>
+From: Michael Faraday <faraday@example.com>
 Date: Tue, 10 Oct 1843 15:40:12 +0000
-Message-ID: <CAeV0pMz7JEHqQv_NW3a08kb2P+q6PvILfGuGMnHTDiug@mail.lace.love>
+Message-ID: <CAeV0pMz7JEHqQv_NW3a08kb2P+q6PvILfGuGMnHTDiug@mail.example.com>
 Subject: Re: Lines of force around a bar magnet
-To: Ada Lovelace <ada@lace.love>
+To: Ada Lovelace <ada@example.com>
 Content-Type: multipart/alternative; boundary="000000000000c4e1f20607a8b3d1"
 
 --000000000000c4e1f20607a8b3d1
@@ -26,7 +26,7 @@ The other six are on the far side and are the same, near enough. I am almost ash
 
 M.F.
 
-On Tue, 10 Oct 1843 at 09:12, Ada Lovelace <ada@lace.love> wrote:
+On Tue, 10 Oct 1843 at 09:12, Ada Lovelace <ada@example.com> wrote:
 
 > Michael,
 >
@@ -36,7 +36,7 @@ On Tue, 10 Oct 1843 at 09:12, Ada Lovelace <ada@lace.love> wrote:
 >
 > Ada
 >
-> On Mon, 9 Oct 1843 at 17:40, Michael Faraday <faraday@lace.love> wrote:
+> On Mon, 9 Oct 1843 at 17:40, Michael Faraday <faraday@example.com> wrote:
 >
 > > Dear Ada,
 > >
@@ -46,7 +46,7 @@ On Tue, 10 Oct 1843 at 09:12, Ada Lovelace <ada@lace.love> wrote:
 > >
 > > M. Faraday
 > >
-> > On Sun, 8 Oct 1843 at 20:15, Ada Lovelace <ada@lace.love> wrote:
+> > On Sun, 8 Oct 1843 at 20:15, Ada Lovelace <ada@example.com> wrote:
 > >
 > > > Dear Michael,
 > > >
@@ -57,5 +57,5 @@ On Tue, 10 Oct 1843 at 09:12, Ada Lovelace <ada@lace.love> wrote:
 --000000000000c4e1f20607a8b3d1
 Content-Type: text/html; charset="UTF-8"
 
-<div dir="ltr">Dear Ada,<div><br></div><div>Twelve readings, then. Bar magnet, six inches long, compass held level with the middle of the bar. Distance from the centre in inches, then the deflection in degrees:</div><div><br></div><div>3: 74<br>4: 52<br>5: 38<br>6: 27<br>8: 15<br>10: 9</div><div><br></div><div>The other six are on the far side and are the same, near enough. I am almost ashamed to say how pleased I shall be if your curve agrees with my eye.</div><div><br></div><div>M.F.</div></div><br><div class="gmail_quote gmail_quote_container"><div dir="ltr" class="gmail_attr">On Tue, 10 Oct 1843 at 09:12, Ada Lovelace &lt;<a href="mailto:ada@lace.love">ada@lace.love</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex"><div dir="ltr">Michael,<div><br></div><div>Between the points it can interpolate, which means drawing the smoothest curve through them by arithmetic alone. It will not tell you whether that curve is true. Only your filings can do that.</div><div><br></div><div>Send me the twelve readings and I will work out a table by Friday.</div><div><br></div><div>Ada</div></div><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Mon, 9 Oct 1843 at 17:40, Michael Faraday &lt;<a href="mailto:faraday@lace.love">faraday@lace.love</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex"><div dir="ltr">Dear Ada,<div><br></div><div>Yes, please. I can give you readings from twelve positions around the bar magnet, taken with iron filings and the small compass. The difficulty is what lies between the points. At present I draw it by eye.</div><div><br></div><div>Could the engine do it by rule instead of by eye?</div><div><br></div><div>M. Faraday</div></div><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Sun, 8 Oct 1843 at 20:15, Ada Lovelace &lt;<a href="mailto:ada@lace.love">ada@lace.love</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex"><div dir="ltr">Dear Michael,<div><br></div><div>I have been thinking about your lines of force. Could the engine tabulate the shape of the field around a magnet, if you gave it measurements at a few points?</div><div><br></div><div>Yours,<br>Ada</div></div></blockquote></div></blockquote></div></blockquote></div>
+<div dir="ltr">Dear Ada,<div><br></div><div>Twelve readings, then. Bar magnet, six inches long, compass held level with the middle of the bar. Distance from the centre in inches, then the deflection in degrees:</div><div><br></div><div>3: 74<br>4: 52<br>5: 38<br>6: 27<br>8: 15<br>10: 9</div><div><br></div><div>The other six are on the far side and are the same, near enough. I am almost ashamed to say how pleased I shall be if your curve agrees with my eye.</div><div><br></div><div>M.F.</div></div><br><div class="gmail_quote gmail_quote_container"><div dir="ltr" class="gmail_attr">On Tue, 10 Oct 1843 at 09:12, Ada Lovelace &lt;<a href="mailto:ada@example.com">ada@example.com</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex"><div dir="ltr">Michael,<div><br></div><div>Between the points it can interpolate, which means drawing the smoothest curve through them by arithmetic alone. It will not tell you whether that curve is true. Only your filings can do that.</div><div><br></div><div>Send me the twelve readings and I will work out a table by Friday.</div><div><br></div><div>Ada</div></div><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Mon, 9 Oct 1843 at 17:40, Michael Faraday &lt;<a href="mailto:faraday@example.com">faraday@example.com</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex"><div dir="ltr">Dear Ada,<div><br></div><div>Yes, please. I can give you readings from twelve positions around the bar magnet, taken with iron filings and the small compass. The difficulty is what lies between the points. At present I draw it by eye.</div><div><br></div><div>Could the engine do it by rule instead of by eye?</div><div><br></div><div>M. Faraday</div></div><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Sun, 8 Oct 1843 at 20:15, Ada Lovelace &lt;<a href="mailto:ada@example.com">ada@example.com</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex"><div dir="ltr">Dear Michael,<div><br></div><div>I have been thinking about your lines of force. Could the engine tabulate the shape of the field around a magnet, if you gave it measurements at a few points?</div><div><br></div><div>Yours,<br>Ada</div></div></blockquote></div></blockquote></div></blockquote></div>
 --000000000000c4e1f20607a8b3d1--

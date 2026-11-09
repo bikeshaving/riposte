@@ -1,7 +1,7 @@
 Return-Path: <engine-users-bounces@lists.engine.example>
 Received: from lists.engine.example (lists.engine.example [192.0.2.60])
-	by lace.love with ESMTP id 9c1e44aa
-	for <ada@lace.love>; Tue, 10 Oct 1843 06:00:03 +0000 (GMT)
+	by example.com with ESMTP id 9c1e44aa
+	for <ada@example.com>; Tue, 10 Oct 1843 06:00:03 +0000 (GMT)
 From: engine-users-request@lists.engine.example
 Subject: Engine-Users Digest, Vol 12, Issue 7
 To: engine-users@lists.engine.example
@@ -86,11 +86,11 @@ MIME-Version: 1.0
 Content-Transfer-Encoding: 7bit
 Content-Description: Re: Card 7 jams on damp days
 
-From: Charles Babbage <babbage@lace.love>
+From: Charles Babbage <babbage@example.com>
 To: engine-users@lists.engine.example
 Subject: Re: Card 7 jams on damp days
 Date: Sun, 08 Oct 1843 14:03:00 +0000
-Message-ID: <cb-card7-002@lace.love>
+Message-ID: <cb-card7-002@example.com>
 In-Reply-To: <hq-card7-001@quill.example>
 References: <hq-card7-001@quill.example>
 MIME-Version: 1.0

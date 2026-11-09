@@ -175,15 +175,15 @@
 <rect x="527" y="620" width="135" height="18" fill="#3a2410"/>
 <rect x="14" y="674" width="981" height="18" fill="#262626"/>
 <text x="23" y="56.96" fill="#ffffff" textLength="63" lengthAdjust="spacingAndGlyphs" font-weight="bold">riposte</text>
-<text x="104" y="56.96" fill="#afd7ff" textLength="117" lengthAdjust="spacingAndGlyphs">ada@lace.love</text>
-<text x="239" y="56.96" fill="#ffffff" textLength="45" lengthAdjust="spacingAndGlyphs">Inbox</text>
-<text x="302" y="56.96" fill="#ffd75f" textLength="162" lengthAdjust="spacingAndGlyphs">“hartley” in Inbox</text>
+<text x="104" y="56.96" fill="#afd7ff" textLength="135" lengthAdjust="spacingAndGlyphs">ada@example.com</text>
+<text x="257" y="56.96" fill="#ffffff" textLength="45" lengthAdjust="spacingAndGlyphs">Inbox</text>
+<text x="320" y="56.96" fill="#ffd75f" textLength="162" lengthAdjust="spacingAndGlyphs">“hartley” in Inbox</text>
 <text x="932" y="56.96" fill="#ffffff" textLength="63" lengthAdjust="spacingAndGlyphs">1 found</text>
 <text x="23" y="74.96" fill="#1f2328" textLength="513" lengthAdjust="spacingAndGlyphs" font-weight="bold">Autumn sale: 20% off every mouthpiece, mute and valve oil</text>
 <text x="23" y="92.96" fill="#1f2328" textLength="441" lengthAdjust="spacingAndGlyphs">Hartley &amp; Voss Brass &lt;offers@hartleyvoss.example&gt;</text>
 <text x="734" y="92.96" fill="#8a8a8a" textLength="261" lengthAdjust="spacingAndGlyphs">Wed, Oct 25, 1843 at 11:27 AM</text>
 <text x="23" y="110.96" fill="#808080" textLength="18" lengthAdjust="spacingAndGlyphs">to</text>
-<text x="50" y="110.96" fill="#1f2328" textLength="252" lengthAdjust="spacingAndGlyphs">Ada Lovelace &lt;ada@lace.love&gt;</text>
+<text x="50" y="110.96" fill="#1f2328" textLength="270" lengthAdjust="spacingAndGlyphs">Ada Lovelace &lt;ada@example.com&gt;</text>
 <rect x="14" y="124.5" width="9" height="1" fill="#005f87"/>
 <rect x="23" y="124.5" width="9" height="1" fill="#005f87"/>
 <rect x="32" y="124.5" width="9" height="1" fill="#005f87"/>
