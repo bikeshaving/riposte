@@ -103,7 +103,7 @@ export const APP_STYLE = `
 	.row.unread { font-weight: bold; }
 	.row.selected { background-color: #d0d0d0; color: #000000; }
 	.row .flag { width: 2ch; color: #ffaf00; }
-	.row .date { flex: none; width: 8ch; margin-left: 2ch; text-align: right; color: #8a8a8a; }
+	.row .date { display: block; flex: none; width: 8ch; margin-left: 2ch; text-align: right; color: #8a8a8a; }
 	.row.selected .flag { color: #af5f00; }
 	.row.selected .date { color: #444444; }
 	.row .from { width: 22ch; display: flex; margin-right: 2ch; }
