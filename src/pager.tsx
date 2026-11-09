@@ -101,7 +101,7 @@ export const PAGER_STYLE = `
 		color: #9e9e9e;
 		padding: 0 1ch;
 	}
-	.status .notice { color: #ffaf00; }
+	.status .notice { color: #ffaf00; margin-right: 1ch; }
 	.status .link { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .confirm { color: #ffffff; background-color: #005f87; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .warning { color: #ff5f5f; flex: none; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 2ch; }
