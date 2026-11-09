@@ -627,7 +627,7 @@ export function *App(
 		blocked = seen;
 		props.onshown?.({
 			parts: message.inline ?? [],
-			remote,
+			remote: remote && !config.offline,
 			onblocked: (url: string) => {
 				if (!seen.has(url)) {
 					seen.add(url);
@@ -1094,7 +1094,9 @@ export function *App(
 	const serverCommand = (args: string[]) => {
 		const [address = "", where = "", user = ""] = args;
 		const key = addressOf(address);
-		if (key.includes("@") && where === "none") {
+		if (config.offline) {
+			say("The demo doesn't connect to mail servers.");
+		} else if (key.includes("@") && where === "none") {
 			const {[key]: _, ...rest} = config.senders ?? {};
 			config.senders = rest;
 			if (config.statePath) {
@@ -1263,6 +1265,11 @@ export function *App(
 
 	const toggleImages = () => {
 		if (!opened) {
+			return;
+		}
+
+		if (config.offline) {
+			say("The demo doesn't load images from the web.");
 			return;
 		}
 
@@ -1738,6 +1745,11 @@ export function *App(
 			return;
 		}
 
+		if (config.offline) {
+			say("The demo doesn't unsubscribe.");
+			return;
+		}
+
 		const message = view === "message" && opened
 			? opened.message
 			: await readMessage(await source(summary.id));
@@ -1824,7 +1836,7 @@ export function *App(
 		forgetSend(id);
 		const to = outgoing.recipients.join(", ");
 		begin("send", "Sending");
-		const smtp = smtpFor(outgoing.from);
+		const smtp = config.offline ? null : smtpFor(outgoing.from);
 		try {
 			if (!smtp) {
 				throw new Error("No SMTP server set up.");
@@ -1912,6 +1924,11 @@ export function *App(
 
 		if (!draft.to.trim()) {
 			say("E: add a recipient in To: before sending");
+			return;
+		}
+
+		if (config.offline) {
+			say("The demo doesn't send mail. Use :w to save a draft.");
 			return;
 		}
 

@@ -18,6 +18,7 @@ export interface Config {
 	senders?: Record<string, SMTPConfig>;
 	statePath?: string | null;
 	sendDelay?: number;
+	offline?: boolean;
 }
 
 export interface AccountConfig {

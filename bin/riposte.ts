@@ -7,7 +7,7 @@ import {parseArgs} from "node:util";
 
 import pkg from "../package.json" with {type: "json"};
 import {cachePath} from "../src/cache.ts";
-import {loadConfig} from "../src/config.ts";
+import {type Config, loadConfig} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
 import {errorLogPath, logStrayErrors} from "../src/errors.ts";
 import {IMAPStore} from "../src/imap.ts";
@@ -76,14 +76,24 @@ async function main(argv: string[]): Promise<number> {
 		return 0;
 	}
 
-	let path = positionals[0] ?? maildir;
 	if (values.demo) {
-		path = await mkdtemp(join(tmpdir(), "riposte-demo-"));
+		const path = await mkdtemp(join(tmpdir(), "riposte-demo-"));
 		await writeDemo(new LocalStore(path), Date.now(), {ada: true, year: 1843});
-		config.from = "Ada Lovelace <ada@example.com>";
-		config.smtp = null;
-		config.imap = null;
-	} else if (!existsSync(path)) {
+		const demo: Config = {
+			from: "Ada Lovelace <ada@example.com>",
+			smtp: null,
+			imap: null,
+			plain: config.plain,
+			statePath: null,
+			offline: true,
+		};
+		const session = await openApp(new LocalStore(path), demo);
+		await session.closed;
+		return 0;
+	}
+
+	const path = positionals[0] ?? maildir;
+	if (!existsSync(path)) {
 		process.stderr.write(
 			`riposte: ${path} does not exist. Pass a Maildir or a message, or try riposte --demo.\n`,
 		);
