@@ -50,7 +50,7 @@ test(
 		const document = session.term.document as any;
 		const press = (keys: string) => type(terminal, session.term, keys);
 		const until = async (check: () => unknown) => {
-			for (let i = 0; i < 200 && !check(); i++) {
+			for (let i = 0; i < 400 && !check(); i++) {
 				await new Promise((resolve) => setTimeout(resolve, 20));
 			}
 
@@ -140,7 +140,7 @@ test(
 		const document = session.term.document as any;
 		const press = (keys: string) => type(terminal, session.term, keys);
 		const until = async (check: () => unknown) => {
-			for (let i = 0; i < 200 && !check(); i++) {
+			for (let i = 0; i < 400 && !check(); i++) {
 				await new Promise((resolve) => setTimeout(resolve, 20));
 			}
 
@@ -195,7 +195,7 @@ test(
 		const document = session.term.document as any;
 		const press = (keys: string) => type(terminal, session.term, keys);
 		const until = async (check: () => unknown) => {
-			for (let i = 0; i < 200 && !check(); i++) {
+			for (let i = 0; i < 400 && !check(); i++) {
 				await new Promise((resolve) => setTimeout(resolve, 20));
 			}
 

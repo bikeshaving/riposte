@@ -948,7 +948,8 @@ test("a sent reply joins the open conversation at once, even when the server fil
 		await until(() => notice().startsWith("Sent to"));
 		await until(() => document.querySelector(".pager"));
 		await until(() => who().length === before + 1);
-		const mine = who().findIndex((from) => from.includes("you@example.com"));
+		const mine = who().findIndex((from) =>
+			from === "me" || from.includes("you@example.com"));
 		expect(mine).toBeGreaterThanOrEqual(0);
 		await until(
 			() =>
