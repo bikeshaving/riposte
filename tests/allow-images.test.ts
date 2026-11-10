@@ -131,7 +131,7 @@ test("images from an allowed sender load on their own, but only when the sender 
 		await press("I");
 		await until(() => hits.includes("/a.png"));
 		expect(notice()).toBe(
-			"Images on for news@shop.example from now on. I again stops this.",
+			"Images from news@shop.example will always show now. Press I to turn that off.",
 		);
 		expect((await readState(config.statePath!)).allowImages).toEqual([
 			"news@shop.example",
@@ -141,7 +141,7 @@ test("images from an allowed sender load on their own, but only when the sender 
 		await openRow("Second sale");
 		await until(() => hits.includes("/b.png"));
 		await until(() =>
-			status().includes("Images on · news@shop.example is allowed"));
+			status().includes("Images on because you allowed news@shop.example"));
 		await back();
 
 		await openRow("Spoofed");
@@ -151,7 +151,7 @@ test("images from an allowed sender load on their own, but only when the sender 
 		await until(
 			() =>
 				notice() ===
-				"Images from news@shop.example won't load on their own now.",
+				"Images from news@shop.example won't show on their own now.",
 		);
 		expect((await readState(config.statePath!)).allowImages).toEqual([]);
 		await press("I");

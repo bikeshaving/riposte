@@ -1262,8 +1262,8 @@ export function *App(
 		refresh(() => updateActive({mail, images: allowing, allowed: false}));
 		say(
 			allowing
-				? `Images on for ${sender} from now on. I again stops this.`
-				: `Images from ${sender} won't load on their own now.`,
+				? `Images from ${sender} will always show now. Press I to turn that off.`
+				: `Images from ${sender} won't show on their own now.`,
 		);
 	};
 

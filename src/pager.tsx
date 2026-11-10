@@ -1345,7 +1345,7 @@ export function *Pager(
 						props.allowed &&
 						(
 							<span class="allowed">
-								{`Images on · ${props.allowed} is allowed · I stops this`}
+								{`Images on because you allowed ${props.allowed} · I turns that off`}
 							</span>
 						)}
 					<span class="spacer" />
