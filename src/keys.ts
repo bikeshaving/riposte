@@ -142,6 +142,7 @@ export const PAGER_BINDINGS: Bindings = {
 	t: "toggle-plain",
 	A: "attachments",
 	i: "images",
+	I: "allow-images",
 	X: "unsubscribe",
 	gh: "raw-headers",
 	gr: "raw-route",

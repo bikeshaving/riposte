@@ -202,7 +202,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"Enter  open the focused one   o  open the picture in a focused link",
 		"/  find   n N  next, previous match   Esc  stop finding",
 		"t  switch between HTML and plain text for this email",
-		"i  show or hide images in this email",
+		"i  show or hide images in this email   I  always show images from this sender",
 		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
 		"gh  headers   gr  delivery route   gm  parts   gs  source",
 		"gc  sender checks (or click the mark after From)",
@@ -233,6 +233,7 @@ interface Shown {
 	mail: Document;
 	plainMail(): Document | null;
 	images?: boolean;
+	allowed?: boolean;
 	plain?: boolean;
 }
 
@@ -612,22 +613,39 @@ export function *App(
 		}
 	};
 	let blocked = new Set<string>();
+	let loaded = new Set<string>();
 	let blockedTimer: ReturnType<typeof setTimeout> | undefined;
 	const showLoads = (message: Message, remote = false) => {
 		const seen = new Set<string>();
+		const fetched = new Set<string>();
 		blocked = seen;
+		loaded = fetched;
+		const note = (urls: Set<string>, url: string) => {
+			if (!urls.has(url)) {
+				urls.add(url);
+				clearTimeout(blockedTimer);
+				blockedTimer = setTimeout(() => refresh(), 50);
+			}
+		};
 		props.onshown?.({
 			parts: message.inline ?? [],
 			remote: remote && !config.offline,
-			onblocked: (url: string) => {
-				if (!seen.has(url)) {
-					seen.add(url);
-					clearTimeout(blockedTimer);
-					blockedTimer = setTimeout(() => refresh(), 50);
-				}
-			},
+			onblocked: (url: string) => note(seen, url),
+			onloaded: (url: string) => note(fetched, url),
 		});
 	};
+	const showActive = (shown: Shown) => showLoads(shown.message, !!shown.images);
+	let allowList = new Set(config.allowImages ?? []);
+	const checkedSender = (message: Message) => {
+		const trusted = trustedServers(config.imap?.host);
+		const verdict = authVerdict(message.headers ?? [], trusted, message.from);
+		return verdict !== null && verdict.level === "good";
+	};
+	const allowsImages = (message: Message) =>
+		!config.offline &&
+		here()?.role !== "junk" &&
+		allowList.has(addressOf(message.from)) &&
+		checkedSender(message);
 	const togglePlain = () => {
 		refresh(() => plain = !plain);
 		remember();
@@ -938,12 +956,12 @@ export function *App(
 	const readShown = async (summary: Summary): Promise<Shown> => {
 		const id = summary.id;
 		const message = await readMessage(await source(id));
-		showLoads(message);
 		const {document: mail} = prepareMail(window, message, {remote: true});
 		let made: Document | null | undefined;
 		const plainMail = () =>
 			made === undefined ? (made = preparePlain(window, message)) : made;
-		return {id, summary, message, mail, plainMail};
+		const allowed = allowsImages(message);
+		return {id, summary, message, mail, plainMail, images: allowed, allowed};
 	};
 
 	const markRead = (thread: Thread) => {
@@ -1146,6 +1164,7 @@ export function *App(
 			throw error;
 		});
 		if (opening === row && view === "opening") {
+			showActive(next);
 			refresh(() => {
 				opening = null;
 				opened = next;
@@ -1168,6 +1187,7 @@ export function *App(
 			return;
 		}
 
+		showActive(email.shown);
 		refresh(() => {
 			opened = {
 				...opened!,
@@ -1197,8 +1217,54 @@ export function *App(
 		const images = !opened.images;
 		showLoads(message, images);
 		const {document: mail} = prepareMail(window, message, {remote: true});
-		refresh(() => updateActive({mail, images}));
+		refresh(() => updateActive({mail, images, allowed: false}));
 		say(images ? "Images on for this email." : "Images off.");
+	};
+
+	const saveAllowList = () => {
+		config.allowImages = [...allowList];
+		if (config.statePath) {
+			void saveState(config.statePath, {allowImages: config.allowImages})
+				.catch(fail);
+		}
+	};
+
+	const toggleAllowImages = () => {
+		if (!opened) {
+			return;
+		}
+
+		if (config.offline) {
+			say("The demo doesn't load images from the web.");
+			return;
+		}
+
+		const {message} = opened;
+		const sender = addressOf(message.from);
+		const allowing = !allowList.has(sender);
+		if (allowing && !checkedSender(message)) {
+			say(
+				`riposte can't confirm this email came from ${sender}, so it won't load its images on its own. i shows them for this email.`,
+			);
+			return;
+		}
+
+		allowList = new Set(allowList);
+		if (allowing) {
+			allowList.add(sender);
+		} else {
+			allowList.delete(sender);
+		}
+
+		saveAllowList();
+		showLoads(message, allowing);
+		const {document: mail} = prepareMail(window, message, {remote: true});
+		refresh(() => updateActive({mail, images: allowing, allowed: false}));
+		say(
+			allowing
+				? `Images on for ${sender} from now on. I again stops this.`
+				: `Images from ${sender} won't load on their own now.`,
+		);
 	};
 
 	const readDraft = async (summary: Summary): Promise<Draft> =>
@@ -1221,6 +1287,7 @@ export function *App(
 			}
 
 			const conversation = await readConversation(row);
+			showActive(conversation);
 			refresh(() => {
 				opened = conversation;
 				opening = null;
@@ -2521,6 +2588,8 @@ export function *App(
 			refresh(() => prompt = {kind: "move", value: ""});
 		} else if (name === "images") {
 			toggleImages();
+		} else if (name === "allow-images") {
+			toggleAllowImages();
 		} else if (name === "refresh") {
 			void checkMail().catch(fail);
 		} else if (name === "help") {
@@ -2936,6 +3005,9 @@ export function *App(
 								trusted={trustedServers(config.imap?.host)}
 								ontoggleplain={toggleShown}
 								blocked={blocked.size}
+								allowed={opened.allowed && opened.images && loaded.size
+									? addressOf(opened.message.from)
+									: undefined}
 								keys={document}
 								onquit={() => draft ? closeEditor() : back()}
 								oncommand={onpagercommand}

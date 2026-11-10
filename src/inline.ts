@@ -9,6 +9,7 @@ export interface MailLoads {
 	parts: InlinePart[];
 	remote: boolean;
 	onblocked?(url: string): unknown;
+	onloaded?(url: string): unknown;
 }
 
 export function findPart(
@@ -44,6 +45,8 @@ export function serveMail(term: TermDOM, current: () => MailLoads): void {
 		} else if (!loads.remote) {
 			loads.onblocked?.(url);
 			event.respondWith(Response.error());
+		} else {
+			loads.onloaded?.(url);
 		}
 	});
 }

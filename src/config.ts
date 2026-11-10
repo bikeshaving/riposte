@@ -15,6 +15,7 @@ export interface Config {
 	imap: IMAPConfig | null;
 	plain?: boolean;
 	identities?: string[];
+	allowImages?: string[];
 	statePath?: string | null;
 	sendDelay?: number;
 	offline?: boolean;
@@ -30,6 +31,7 @@ export interface State {
 	account?: AccountConfig;
 	plain?: boolean;
 	identities?: string[];
+	allowImages?: string[];
 }
 
 const VERSION = 2;
@@ -103,6 +105,8 @@ export function readState(path: string): Promise<State> {
 				state.plain = row.value === "true";
 			} else if (row.key === "identities") {
 				state.identities = JSON.parse(row.value) as string[];
+			} else if (row.key === "allowImages") {
+				state.allowImages = JSON.parse(row.value) as string[];
 			}
 		}
 
@@ -121,6 +125,9 @@ export function saveState(path: string, state: State): Promise<void> {
 				: [{key: "plain", value: String(state.plain)}],
 			...state.identities
 				? [{key: "identities", value: JSON.stringify(state.identities)}]
+				: [],
+			...state.allowImages
+				? [{key: "allowImages", value: JSON.stringify(state.allowImages)}]
 				: [],
 		];
 		if (settings.length) {
@@ -175,6 +182,7 @@ export async function loadConfig(
 		smtp: account ? account.smtp : null,
 		plain: state.plain ?? false,
 		identities: state.identities ?? [],
+		allowImages: state.allowImages ?? [],
 		statePath: path,
 	};
 }

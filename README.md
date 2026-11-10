@@ -131,6 +131,10 @@ text".
   Mail sent as plain text only is shown the same way.
 - `i` shows the email's remote images, and `i` again hides them. Images sent
   inside the message are always shown.
+- `I` always shows images from this sender's address, and `I` again stops
+  that. riposte only does this when the sender checks pass for the
+  address's domain, and never in Junk, since remote images tell the sender
+  when you opened the email.
 - `h`, `u`, `Esc` or `q` go back
 
 **Links.** The status line shows where the focused link goes, and riposte

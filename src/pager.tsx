@@ -107,6 +107,7 @@ export const PAGER_STYLE = `
 		padding: 0 1ch;
 	}
 	.status .notice { color: #ffaf00; margin-right: 1ch; }
+	.status .allowed { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .link { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .confirm { color: #ffffff; background-color: #005f87; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .warning { color: #ff5f5f; flex: none; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 2ch; }
@@ -319,6 +320,7 @@ export interface PagerProps {
 	ontoggleplain?(): unknown;
 	trusted?: string[] | null;
 	blocked: number;
+	allowed?: string;
 	bindings?: Bindings;
 	keys: EventTarget;
 	clipboard?: Partial<ClipboardOptions>;
@@ -1330,6 +1332,20 @@ export function *Pager(
 						(
 							<span class="notice">
 								{`${blocked} ${blocked === 1 ? "image" : "images"} blocked · i shows them`}
+							</span>
+						)}
+					{!finding &&
+						!needle &&
+						!pending &&
+						!notice &&
+						!focusedLink &&
+						!checking &&
+						!showPlain &&
+						!blocked &&
+						props.allowed &&
+						(
+							<span class="allowed">
+								{`Images on · ${props.allowed} is allowed · I stops this`}
 							</span>
 						)}
 					<span class="spacer" />
