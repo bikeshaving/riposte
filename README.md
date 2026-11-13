@@ -238,9 +238,22 @@ bun scripts/compile.ts all  # binaries for every platform
 bun scripts/release.ts 0.1.0  # archives, Homebrew formula, npm packages
 ```
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`: it tests, builds
-everything, makes the GitHub release, publishes to npm (with an `NPM_TOKEN`
-secret) and updates the Homebrew tap (with a `TAP_TOKEN` secret).
+### Releasing
+
+1. Push a `v*` tag. `.github/workflows/release.yml` tests, builds the Linux
+   binaries, attests them and drafts a GitHub release. A tag with a suffix
+   (`v0.1.0-rc.1`) makes a prerelease.
+2. On a Mac at that tag, `bun scripts/macos.ts 0.1.0` builds the macOS
+   binaries, signs them with your Developer ID, has Apple notarize them and
+   adds them to the draft. It takes a notary profile's name as a second
+   argument (`riposte-notary` if you leave it out).
+3. Publish the draft. `.github/workflows/publish.yml` checks that every
+   archive is there, attested or notarized, then publishes to npm (with an
+   `NPM_TOKEN` secret) and updates the Homebrew tap (with a `TAP_TOKEN`
+   secret). A prerelease goes to npm's `next` tag and leaves the tap alone.
+
+`gh attestation verify riposte-0.1.0-linux-x64.tar.gz --repo bikeshaving/riposte`
+checks a Linux download against the commit and workflow that built it.
 
 The roadmap, and the reasons behind it, is in [`docs/plan.md`](./docs/plan.md).
 Problems found in TermDOM along the way are written up in

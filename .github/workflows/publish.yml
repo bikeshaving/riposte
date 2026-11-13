@@ -1,0 +1,70 @@
+name: Publish
+
+# Publishing a release sends it to npm and the Homebrew tap, built from the
+# archives the release holds. Nothing goes out unless every archive is there,
+# the Linux ones carry this repository's attestation, and the macOS ones are
+# signed and notarized. A prerelease goes to npm's `next` tag and leaves the
+# tap alone.
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  publish:
+    # A Mac, so that codesign can check the macOS binaries.
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+      PRERELEASE: ${{ github.event.release.prerelease }}
+      TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: bun install --frozen-lockfile
+      - name: Fetch the release's archives
+        run: gh release download "$TAG" --repo "$REPO" --pattern '*.tar.gz' --dir dist/release
+      - name: Every Linux archive carries this repository's attestation
+        run: |
+          for archive in dist/release/*-linux-*.tar.gz; do
+            gh attestation verify "$archive" --repo "$REPO"
+          done
+      # This fails if an archive is missing.
+      - name: Write the formula and the npm packages
+        run: bun scripts/release.ts "${TAG#v}" packages
+      - name: Every macOS binary is signed and notarized
+        run: |
+          for binary in dist/darwin-*/riposte; do
+            codesign --verify --strict --test-requirement="=notarized" "$binary"
+          done
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ "$PRERELEASE" = true ]; then DIST_TAG=next; else DIST_TAG=latest; fi
+          for directory in dist/npm/riposte-*/ dist/npm/riposte/; do
+            npm publish --access public --tag "$DIST_TAG" "$directory"
+          done
+      - name: Update the Homebrew tap
+        if: ${{ env.TAP_TOKEN != '' && env.PRERELEASE != 'true' }}
+        run: |
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/bikeshaving/homebrew-tap.git" tap
+          mkdir -p tap/Formula
+          cp dist/release/riposte.rb tap/Formula/riposte.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/riposte.rb
+          git commit -m "riposte ${TAG#v}"
+          git push
