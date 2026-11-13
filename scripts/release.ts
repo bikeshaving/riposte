@@ -3,12 +3,10 @@ import {createHash} from "node:crypto";
 import {mkdir, readFile, rm, writeFile} from "node:fs/promises";
 import {dirname, join} from "node:path";
 
-import {binaryPath, compile, PLATFORMS} from "./compile.ts";
+import {binaryPath, compile, PLATFORMS, REPOSITORY, root} from "./compile.ts";
 import {writePackages} from "./package.ts";
 
-const root = new URL("..", import.meta.url).pathname;
 export const out = join(root, "dist", "release");
-const REPOSITORY = "https://github.com/bikeshaving/riposte";
 
 export function archiveName(version: string, platform: string): string {
 	return `riposte-${version}-${platform}.tar.gz`;

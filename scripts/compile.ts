@@ -10,7 +10,8 @@ export const PLATFORMS = [
 	"linux-x64",
 ];
 
-const root = new URL("..", import.meta.url).pathname;
+export const root = new URL("..", import.meta.url).pathname;
+export const REPOSITORY = "https://github.com/bikeshaving/riposte";
 const fixtures = join(root, "fixtures");
 const dist = join(root, "dist");
 

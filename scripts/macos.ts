@@ -2,7 +2,7 @@ import {spawnSync} from "node:child_process";
 import {mkdir, rm} from "node:fs/promises";
 import {join} from "node:path";
 
-import {binaryPath, compile} from "./compile.ts";
+import {binaryPath, compile, root} from "./compile.ts";
 import {archive, archiveName, out} from "./release.ts";
 
 // Signs and notarizes the macOS binaries on this Mac and adds them to the
@@ -11,7 +11,6 @@ import {archive, archiveName, out} from "./release.ts";
 //   xcrun notarytool store-credentials riposte-notary \
 //     --apple-id you@example.com --team-id TEAMID --password <app-specific-pw>
 
-const root = new URL("..", import.meta.url).pathname;
 const MAC = ["darwin-arm64", "darwin-x64"];
 
 function run(command: string, args: string[], quiet = false): string {

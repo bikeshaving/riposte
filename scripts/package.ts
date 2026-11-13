@@ -8,12 +8,10 @@ import {
 } from "node:fs/promises";
 import {join} from "node:path";
 
-import {binaryPath, compile, PLATFORMS} from "./compile.ts";
+import {binaryPath, compile, PLATFORMS, REPOSITORY, root} from "./compile.ts";
 
-const root = new URL("..", import.meta.url).pathname;
 const out = join(root, "dist", "npm");
 const SCOPE = "@b9g";
-const REPOSITORY = "https://github.com/bikeshaving/riposte";
 
 const LOOKUP = `const PACKAGES = ${
 	JSON.stringify(Object.fromEntries(PLATFORMS.map((platform) => [platform.replace("-", " "), `${SCOPE}/riposte-${platform}`])), null, "\t")
