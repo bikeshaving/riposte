@@ -72,9 +72,13 @@ the raw headers, how it was authenticated, and where its links really go.
   `gpg`. The status line lives in riposte's interface, outside the message's
   shadow root, so no message can fake it. Decrypted mail never loads remote
   content.
-- **Notarizing the macOS binaries** (needs an Apple Developer ID), so a
-  binary downloaded in a browser isn't stopped by Gatekeeper. Homebrew and
-  npm installs are not affected.
+- **A first notarized release.** `scripts/macos.ts` signs the macOS binaries
+  with a Developer ID and has Apple notarize them, so a binary downloaded in
+  a browser isn't stopped by Gatekeeper, but it hasn't been run on a Mac
+  that holds the certificate yet.
+- **Windows.** A signed build, once the tests pass there: the keychain,
+  clipboard and state folders need Windows equivalents, and TermDOM is
+  untested on the Windows console.
 
 ## Decided, not built
 
