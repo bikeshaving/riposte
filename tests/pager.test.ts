@@ -283,7 +283,7 @@ test("Tab focuses a link, marks it clearly and shows where it goes", async () =>
 			const link = view.shadowRoot.activeElement;
 			expect(link.textContent).toBe("this");
 			const style = session.term.window.getComputedStyle(link);
-			expect(style.backgroundColor).toBe("rgb(0, 95, 135)");
+			expect(style.backgroundColor).toBe("rgb(49, 135, 152)");
 			expect(style.color).toBe("rgb(255, 255, 255)");
 			expect(document.querySelector(".status .link").textContent)
 				.toBe("https://example.com/real");
@@ -302,10 +302,10 @@ test("Tab moves between links and the status line follows", async () => {
 			expect(document.querySelector(".status .link").textContent)
 				.toBe("https://example.com/second");
 			await type("\r");
-			expect(document.querySelector(".status .confirm").textContent)
-				.toBe("Open https://example.com/second ? y/n");
+			expect(document.querySelector(".link-dialog .href").textContent)
+				.toBe("https://example.com/second");
 			await type("n");
-			expect(document.querySelector(".status .confirm")).toBe(null);
+			expect(document.querySelector(".link-dialog")).toBe(null);
 		},
 	);
 });
@@ -317,11 +317,11 @@ test("a link asks before opening, and opens only on y", async () => {
 		async ({document, type}) => {
 			await type("\t");
 			await type("\r");
-			expect(document.querySelector(".status .confirm").textContent)
-				.toBe("Open https://example.com/real?x=1 ? y/n");
+			expect(document.querySelector(".link-dialog .href").textContent)
+				.toBe("https://example.com/real?x=1");
 			expect(opened).toEqual([]);
 			await type("n");
-			expect(document.querySelector(".status .confirm")).toBe(null);
+			expect(document.querySelector(".link-dialog")).toBe(null);
 			await type("\r");
 			await type("y");
 			expect(opened).toEqual(["https://example.com/real?x=1"]);
@@ -329,6 +329,33 @@ test("a link asks before opening, and opens only on y", async () => {
 				.toBe("Opened example.com");
 		},
 		{onopen: (url: URL) => opened.push(url.href)},
+	);
+});
+
+test("the link dialog shows the whole link, where a redirect ends up and what to doubt", async () => {
+	const long = `https://example.com/${"a".repeat(300)}`;
+	const redirect =
+		"https://www.google.com/url?q=https%3A%2F%2Fevil.example%2Flogin";
+	await withPager(
+		`<p><a href="${long}">long</a> <a href="${redirect}">paypal.com</a></p>`,
+		async ({document, type}) => {
+			const lines = () =>
+				[...document.querySelectorAll(".link-dialog > div")].map((line: any) =>
+					line.textContent);
+			await type("\t");
+			await type("\r");
+			expect(lines()).toEqual(["Open this link?", long, "y open · n cancel"]);
+			await type("n");
+			await type("\t");
+			await type("\r");
+			expect(lines()).toEqual([
+				"Open this link?",
+				"https://evil.example/login",
+				`It goes through www.google.com: ${redirect}`,
+				"⚠ The text says paypal.com, but the link goes to evil.example",
+				"y open · n cancel",
+			]);
+		},
 	);
 });
 
@@ -341,7 +368,7 @@ test("links to other schemes are refused", async () => {
 			await type("\r");
 			expect(document.querySelector(".status .notice").textContent)
 				.toBe("Riposte does not open file: links");
-			expect(document.querySelector(".status .confirm")).toBe(null);
+			expect(document.querySelector(".link-dialog")).toBe(null);
 		},
 		{onopen: (url: URL) => opened.push(url.href)},
 	);

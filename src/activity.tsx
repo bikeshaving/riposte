@@ -1,8 +1,8 @@
-import type {Context, Element} from "@b9g/crank";
+import type {Children, Context, Element} from "@b9g/crank";
 
 export const ACTIVITY_STYLE = `
-	.titlebar .activity { margin-left: auto; padding-left: 2ch; color: #d7d7af; white-space: nowrap; }
-	.titlebar .activity + .mode, .titlebar .activity + .count { margin-left: 0; }
+	.activity { flex: none; margin-right: 2ch; color: #d7d7af; white-space: nowrap; }
+	.activity .bar { display: inline-block; width: 8ch; margin-left: 1ch; background-color: #444444; color: #ffd75f; white-space: pre; }
 `;
 
 export const FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
@@ -35,5 +35,97 @@ export function *Activity(this: Context<
 		timer ??= setInterval(() =>
 			this.refresh(() => frame = (frame + 1) % FRAMES.length), TICK);
 		yield (<span class="activity">{`${FRAMES[frame]} ${label}`}</span>);
+	}
+}
+
+const BAR = 8;
+const EIGHTHS = " ▏▎▍▌▋▊▉";
+
+export function drain(left: number, total: number): string {
+	const eighths = total > 0
+		? Math.round(Math.min(1, Math.max(0, left / total)) * BAR * 8)
+		: 0;
+	return "█".repeat(Math.floor(eighths / 8)) +
+		(eighths % 8 ? EIGHTHS[eighths % 8] : "");
+}
+
+export interface CountdownProps {
+	label: string;
+	until: number;
+	total: number;
+}
+
+export function *Countdown(this: Context<CountdownProps>, {
+	label,
+	until,
+	total,
+}: CountdownProps): Generator<Element> {
+	const timer = setInterval(() => this.refresh(), TICK);
+	this.cleanup(() => clearInterval(timer));
+	for ({label, until, total} of this) {
+		const left = Math.max(0, until - Date.now());
+		yield (
+			<span class="activity">
+				{`${label} in ${Math.ceil(left / 1000)}s`}
+				<span class="bar">{drain(left, total)}</span>
+			</span>
+		);
+	}
+}
+
+const CALM = [49, 135, 152];
+const BRIGHT = [109, 197, 213];
+const BAND = 0.3;
+const SWEEP = 1600;
+const GLOW_TICK = 50;
+const STOPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+
+/** A bright band at `phase` of its way across, as a background gradient. */
+export function glow(phase: number): string {
+	const center = phase * (1 + 2 * BAND) - BAND;
+	const stops = STOPS.map((x) => {
+		const near = Math.max(0, 1 - Math.abs(x - center) / BAND);
+		const eased = near * near * (3 - 2 * near);
+		const channels = CALM.map((low, i) =>
+			Math.round(low + (BRIGHT[i] - low) * eased));
+		return `rgb(${channels.join(", ")}) ${x * 100}%`;
+	});
+	return `background-image: linear-gradient(90deg, ${stops.join(", ")})`;
+}
+
+export interface GlowProps {
+	class: string;
+	busy: boolean;
+	children?: Children;
+}
+
+/** A bar whose background a bright band crosses for as long as it's busy. */
+export function *Glow(
+	this: Context<GlowProps>,
+	props: GlowProps,
+): Generator<Element> {
+	let started = 0;
+	let timer: ReturnType<typeof setInterval> | undefined;
+	this.cleanup(() => clearInterval(timer));
+	for (props of this) {
+		if (props.busy) {
+			started ||= Date.now();
+			timer ??= setInterval(() => this.refresh(), GLOW_TICK);
+		} else {
+			clearInterval(timer);
+			timer = undefined;
+			started = 0;
+		}
+
+		yield (
+			<div
+				class={props.class}
+				style={props.busy
+					? glow(((Date.now() - started) % SWEEP) / SWEEP)
+					: undefined}
+			>
+				{props.children}
+			</div>
+		);
 	}
 }

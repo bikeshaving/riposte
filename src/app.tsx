@@ -1,6 +1,6 @@
 import type {Children, Context, Element} from "@b9g/crank";
 
-import {Activity, ACTIVITY_STYLE} from "./activity.tsx";
+import {Activity, ACTIVITY_STYLE, Countdown, Glow} from "./activity.tsx";
 import {readAddressBook} from "./addressbook.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
 import {Compose, COMPOSE_STYLE, writtenPart} from "./compose.tsx";
@@ -9,6 +9,7 @@ import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
 import {createDraftBook} from "./drafts.ts";
 import {identitiesOf, pickIdentity} from "./identities.ts";
 import type {MailLoads} from "./inline.ts";
+import {markKeys, showKeys} from "./kbd.tsx";
 import {
 	FOLDER_BINDINGS,
 	isTyping,
@@ -81,7 +82,7 @@ export const APP_STYLE = `
 	.app { display: flex; flex-direction: column; height: 100%; }
 	.titlebar { display: flex; background-color: #318798; color: #ffffff; padding: 0 1ch; }
 	.titlebar .name { font-weight: bold; margin-right: 2ch; }
-	.titlebar .account { color: #afd7ff; margin-right: 2ch; white-space: nowrap; }
+	.titlebar .account { color: #c4e7ee; margin-right: 2ch; white-space: nowrap; }
 	.titlebar .where { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.titlebar .search { flex: 0 1 auto; min-width: 0; margin-left: 2ch; color: #ffd75f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.titlebar .mode { margin-left: auto; padding-left: 2ch; color: #ffd75f; white-space: nowrap; }
@@ -101,7 +102,7 @@ export const APP_STYLE = `
 	}
 	.side .item { display: flex; padding: 0 1ch; white-space: nowrap; color: #bcbcbc; }
 	.side .item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-	.side .item kbd { width: 2ch; flex: none; color: #5fafd7; }
+	.side .item kbd { width: 2ch; flex: none; color: #6dc5d5; }
 	.side .item .unread { margin-left: 1ch; color: #ffaf00; }
 	.side .item.current { color: #ffffff; font-weight: bold; }
 	.side .item.cursor { background-color: #303030; color: #ffffff; }
@@ -131,7 +132,8 @@ export const APP_STYLE = `
 	.day .rule { flex: 1; min-width: 0; margin-left: 1ch; overflow: hidden; }
 	.row.selected .where { color: #444444; }
 	.empty { padding: 1lh 2ch; color: #808080; }
-	.list-status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
+	.list-status { display: flex; flex: none; background-color: #262626; color: #9e9e9e; padding: 0 1ch; white-space: nowrap; overflow: hidden; }
+	.list-status .notice { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.list-status .spacer { flex: 1; }
 	.list-status .pending { color: #ffd700; margin-right: 2ch; }
 	.notice { color: #ffaf00; }
@@ -141,13 +143,13 @@ export const APP_STYLE = `
 		right: 2ch;
 		bottom: 2lh;
 		padding: 0 1ch;
-		border: 1px solid #5f87af;
+		border: 1px solid #318798;
 		background-color: #1c1c1c;
 		color: #d0d0d0;
 		white-space: pre;
 	}
 	.help-title { color: #ffaf00; font-weight: bold; }
-	.prompt.confirm { background-color: #005f87; color: #ffffff; }
+	.prompt.confirm { background-color: #318798; color: #ffffff; }
 	.prompt {
 		position: fixed;
 		left: 0;
@@ -170,6 +172,9 @@ interface Prompt {
 	value: string;
 }
 
+const UNDOES = markKeys(" `z` undoes.");
+const YES_NO = markKeys("`y`/`n`");
+
 const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 	":": ":",
 	"/": "/",
@@ -179,50 +184,50 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	list: [
-		"j k  down, up   Ctrl+E Ctrl+Y  scroll   Ctrl+D Ctrl+U  half page",
-		"h g Ctrl+N  folders   l Enter o  open",
-		"In folders: j k  choose   l Enter g Ctrl+N Esc  back to the list",
-		"  i  inbox   s  starred   d  drafts   t  sent   a  all mail   !  spam",
-		"  /  go to a folder by name",
-		"c  compose",
-		"r  reply   a  reply all   f  forward",
+		"`j` `k`  down, up   `Ctrl+E` `Ctrl+Y`  scroll   `Ctrl+D` `Ctrl+U`  half page",
+		"`h` `g` `Ctrl+N`  folders   `l` `Enter` `o`  open",
+		"In folders: `j` `k`  choose   `l` `Enter` `g` `Ctrl+N` `Esc`  back to the list",
+		"  `i`  inbox   `s`  starred   `d`  drafts   `t`  sent   `a`  all mail   `!`  spam",
+		"  `/`  go to a folder by name",
+		"`c`  compose",
+		"`r`  reply   `a`  reply all   `f`  forward",
 		"Each row is a conversation, and these act on all of its emails here:",
-		"  e  archive   d #  delete (asks first)   !  spam, or not spam in Spam   v  move to",
-		"  U  mark unread   I  mark read",
-		"z  undo, including a send in its first 10 seconds",
-		"R Ctrl+R  check for new mail",
-		"X  unsubscribe from a mailing list (asks first)",
-		"/  search: filters as you type, then adds matches from the server   Esc  clear",
-		":  command   Ctrl+Q  quit   Ctrl+C  copy the selected text   ?  close this",
+		"  `e`  archive   `d` `#`  delete (asks first)   `!`  spam, or not spam in Spam   `v`  move to",
+		"  `U`  mark unread   `I`  mark read",
+		"`z`  undo, including a send in its first 10 seconds",
+		"`R` `Ctrl+R`  check for new mail",
+		"`X`  unsubscribe from a mailing list (asks first)",
+		"`/`  search: filters as you type, then adds matches from the server   `Esc`  clear",
+		"`:`  command   `Ctrl+Q`  quit   `Ctrl+C`  copy the selected text   `?`  close this",
 	],
 	message: [
-		"j k  scroll   J K  newer, older email in the conversation",
-		"n p  next, previous conversation   Tab  links, images, emails and quotes",
-		"Space PageDown  page   Ctrl+D Ctrl+U  half page   Ctrl+E Ctrl+Y  line",
-		"Enter  open the focused one   o  open the picture in a focused link",
-		"/  find   n N  next, previous match   Esc  stop finding",
-		"t  switch between HTML and plain text for this email",
-		"i  show or hide images in this email   I  always show images from this sender",
-		"A  attachments: j k choose, o open, s save to Downloads, Esc back",
-		"gh  headers   gr  delivery route   gm  parts   gs  source",
-		"gc  sender checks (or click the mark after From)",
-		"r  reply   a  reply all   f  forward",
-		"e  archive   d #  delete (asks first)   !  spam or not spam   v  move to   U  mark unread",
-		"z  undo   Your reply draft sits on top: Enter or r continues it, d deletes it",
-		"X  unsubscribe from a mailing list (asks first)",
-		"R Ctrl+R  check for new mail",
-		"Ctrl+C  copy the selected text   Ctrl+Q  quit",
-		"h u Esc q  back to the list   ?  close this",
+		"`j` `k`  scroll   `J` `K`  newer, older email in the conversation",
+		"`n` `p`  next, previous conversation   `Tab`  links, images, emails and quotes",
+		"`Space` `PageDown`  page   `Ctrl+D` `Ctrl+U`  half page   `Ctrl+E` `Ctrl+Y`  line",
+		"`Enter`  open the focused one   `o`  open the picture in a focused link",
+		"`/`  find   `n` `N`  next, previous match   `Esc`  stop finding",
+		"`t`  switch between HTML and plain text for this email",
+		"`i`  show or hide images in this email   `I`  always show images from this sender",
+		"`A`  attachments: `j` `k` choose, `o` open, `s` save to Downloads, `Esc` back",
+		"`gh`  headers   `gr`  delivery route   `gm`  parts   `gs`  source",
+		"`gc`  sender checks (or click the mark after From)",
+		"`r`  reply   `a`  reply all   `f`  forward",
+		"`e`  archive   `d` `#`  delete (asks first)   `!`  spam or not spam   `v`  move to   `U`  mark unread",
+		"`z`  undo   Your reply draft sits on top: `Enter` or `r` continues it, `d` deletes it",
+		"`X`  unsubscribe from a mailing list (asks first)",
+		"`R` `Ctrl+R`  check for new mail",
+		"`Ctrl+C`  copy the selected text   `Ctrl+Q`  quit",
+		"`h` `u` `Esc` `q`  back to the list   `?`  close this",
 	],
 	compose: [
-		"Ctrl+S  send (Ctrl+Enter too, where the terminal reports it)",
-		"  It goes after 10 seconds; z takes it back",
-		"Esc  done, keeping the draft   Ctrl+P  switch to the preview and back",
-		"Ctrl+W  move between the draft and the list or conversation above it",
-		"Ctrl+O  show or fold the quoted reply   Shift+Tab  to the recipients",
-		"Ctrl+Z  undo   Ctrl+Y  redo   Tab  next field",
-		"In To and Cc: Ctrl+N Ctrl+P  choose a suggestion   Tab Enter  take it   Esc  hide",
-		"  Backspace  select the address before, again to remove   Enter or a click  edit it",
+		"`Ctrl+S`  send (`Ctrl+Enter` too, where the terminal reports it)",
+		"  It goes after 10 seconds; `z` takes it back, and `Ctrl+S` again sends it now",
+		"`Esc`  done, keeping the draft   `Ctrl+P`  switch to the preview and back",
+		"`Ctrl+W`  move between the draft and the list or conversation above it",
+		"`Ctrl+O`  show or fold the quoted reply   `Shift+Tab`  to the recipients",
+		"`Ctrl+Z`  undo   `Ctrl+Y`  redo   `Tab`  next field",
+		"In To and Cc: `Ctrl+N` `Ctrl+P`  choose a suggestion   `Tab` `Enter`  take it   `Esc`  hide",
+		"  `Backspace`  select the address before, again to remove   `Enter` or a click  edit it",
 	],
 };
 
@@ -1244,7 +1249,7 @@ export function *App(
 		const allowing = !allowList.has(sender);
 		if (allowing && !checkedSender(message)) {
 			say(
-				`riposte can't confirm this email came from ${sender}, so it won't load its images on its own. i shows them for this email.`,
+				`riposte can't confirm this email came from ${sender}, so it won't load its images on its own. ${markKeys("`i` shows them for this email.")}`,
 			);
 			return;
 		}
@@ -1262,7 +1267,7 @@ export function *App(
 		refresh(() => updateActive({mail, images: allowing, allowed: false}));
 		say(
 			allowing
-				? `Images from ${sender} will always show now. Press I to turn that off.`
+				? `Images from ${sender} will always show now. ${markKeys("Press `I` to turn that off.")}`
 				: `Images from ${sender} won't show on their own now.`,
 		);
 	};
@@ -1386,7 +1391,7 @@ export function *App(
 				undos.push({kind: "discard", draft: removed});
 			}
 
-			say(`Draft ${verb}.${removed ? " z undoes." : ""}`);
+			say(`Draft ${verb}.${removed ? UNDOES : ""}`);
 			return;
 		}
 
@@ -1410,7 +1415,7 @@ export function *App(
 		void moved
 			.then(() => store.discardDraft?.(`<${key}>`))
 			.catch(() => undefined);
-		say(`Draft ${verb}. z undoes.`);
+		say(`Draft ${verb}.${UNDOES}`);
 	};
 
 	const deleteDraft = async () => {
@@ -1441,7 +1446,7 @@ export function *App(
 	const askDeleteDraft = () => {
 		refresh(
 			() => confirming = {
-				text: "Delete this draft? y/n",
+				text: `Delete this draft? ${YES_NO}`,
 				yes: () => deleteDraft().catch(fail),
 			},
 		);
@@ -1628,7 +1633,7 @@ export function *App(
 		say(
 			`${
 				action === "archive" ? "Archived." : action === "delete" ? "Moved to Trash." : action === "spam" ? "Marked as spam." : `Moved to ${typeof target === "string" ? target : target.name}.`
-			} z undoes.`,
+			}${UNDOES}`,
 		);
 	};
 
@@ -1687,7 +1692,7 @@ export function *App(
 			const count = chosen.length > 1 ? ` (${chosen.length} emails)` : "";
 			refresh(
 				() => confirming = {
-					text: `Move “${subject}”${count} to Trash? y/n`,
+					text: `Move “${subject}”${count} to Trash? ${YES_NO}`,
 					yes: () => act("delete", chosen),
 				},
 			);
@@ -1763,7 +1768,7 @@ export function *App(
 			: "";
 		refresh(
 			() => confirming = {
-				text: `${warning}Unsubscribe from ${name}? ${describeUnsubscribe(plan)} y/n`,
+				text: `${warning}Unsubscribe from ${name}? ${describeUnsubscribe(plan)} ${YES_NO}`,
 				yes: () => runUnsubscribe(plan, name),
 			},
 		);
@@ -1910,12 +1915,12 @@ export function *App(
 		}
 
 		if (config.offline) {
-			say("The demo doesn't send mail. Use :w to save a draft.");
+			say(markKeys("The demo doesn't send mail. Use `:w` to save a draft."));
 			return;
 		}
 
 		if (!config.smtp) {
-			say("No SMTP server set up. Use :w to save a draft.");
+			say(markKeys("No SMTP server set up. Use `:w` to save a draft."));
 			return;
 		}
 
@@ -1941,7 +1946,9 @@ export function *App(
 			undos.push({kind: "send", id: entry.id});
 			const seconds = sendDelay === 1 ? "1 second" : `${sendDelay} seconds`;
 			say(
-				`Sending to ${outgoing.recipients.join(", ")} in ${seconds}. z undoes.`,
+				`Sending to ${
+					outgoing.recipients.join(", ")
+				} in ${seconds}. ${markKeys("`z` undoes, `Ctrl+S` sends now.")}`,
 			);
 		}
 	};
@@ -2133,7 +2140,7 @@ export function *App(
 			if (view === "list") {
 				props.onquit();
 			} else if (draft && !bang && !draftIsUnchanged()) {
-				say("E37: No write since last change (add ! to discard)");
+				say(markKeys("E37: No write since last change (add `!` to discard)"));
 			} else if (draft) {
 				closeCompose(!bang);
 			} else {
@@ -2444,6 +2451,12 @@ export function *App(
 		}
 
 		const key = keyName(ev as KeyboardEvent);
+		if (key === "<C-s>" && !draft && outbox.waiting.length) {
+			ev.preventDefault();
+			outbox.sendNow();
+			return;
+		}
+
 		if (key === "<C-w>" && (draft || view === "message")) {
 			ev.preventDefault();
 			if (draft) {
@@ -2712,7 +2725,9 @@ export function *App(
 		} else {
 			refresh(() => {
 				loading = false;
-				notice = `No mail in ${store.name}. Press c to write some.`;
+				notice = `No mail in ${store.name}. ${
+					markKeys("Press `c` to write some.")
+				}`;
 			});
 		}
 	})().catch(fail);
@@ -2789,9 +2804,27 @@ export function *App(
 			);
 		}
 
+		const activity = outbox.waiting.length
+			? (
+				<Countdown
+					label="Sending"
+					until={outbox.waiting[0].sendAt}
+					total={(config.sendDelay ?? 10) * 1000}
+				/>
+			)
+			: (
+				<Activity
+					label={loading
+						? `Loading ${here()?.name ?? "mail"}`
+						: [...busy.values()].at(-1) ?? ""}
+				/>
+			);
 		yield (
 			<div class="app">
-				<div class="titlebar">
+				<Glow
+					class="titlebar"
+					busy={loading || busy.size > 0 || view === "opening"}
+				>
 					<span class="name">riposte</span>
 					<span class="account">{addressOf(config.from)}</span>
 					<span class="where" onclick={ontitleclick}>
@@ -2800,11 +2833,6 @@ export function *App(
 					{filter.trim() && view === "list" && (
 						<span class="search">{`“${filter.trim()}”`}</span>
 					)}
-					<Activity
-						label={loading
-							? `Loading ${here()?.name ?? "mail"}`
-							: [...busy.values()].at(-1) ?? ""}
-					/>
 					{(view === "message" && opened ? plainFor(opened) : plain) && (
 						<span class="mode">plain text</span>
 					)}
@@ -2821,7 +2849,7 @@ export function *App(
 								folders[folder] ? counts.get(folders[folder].path) ?? unread : unread
 							} unread`}
 					</span>
-				</div>
+				</Glow>
 				<div class="main">
 					{view === "list" && focus === "folders" && (
 						<div
@@ -2920,8 +2948,9 @@ export function *App(
 									)}
 								</div>
 								<div class="list-status">
-									<span class="notice">{notice}</span>
+									<span class="notice">{showKeys(notice)}</span>
 									<span class="spacer" />
+									{activity}
 									{filter && (<span class="pending">/{filter}</span>)}
 									{reader.buffer &&
 									(<span class="pending">{reader.buffer}</span>)}
@@ -2955,6 +2984,7 @@ export function *App(
 									subject={latest.subject}
 									from={latest.from}
 									date={latest.date}
+									activity={activity}
 									emails={thread.messages
 										.map((summary, i) => ({
 											key: messageKey(summary.messageId) || String(i),
@@ -2982,6 +3012,7 @@ export function *App(
 								reveal={opened.reveal}
 								draft={draft ? null : draftView()}
 								notice={notice}
+								activity={activity}
 								composer={draft && (
 									<Compose
 										key={draft}
@@ -3019,9 +3050,9 @@ export function *App(
 				</div>
 				{view === "opening" &&
 					notice &&
-					(<div class="prompt notice">{notice}</div>)}
+					(<div class="prompt notice">{showKeys(notice)}</div>)}
 				{confirming && (
-					<div class="prompt confirm">{confirming.text}</div>
+					<div class="prompt confirm">{showKeys(confirming.text)}</div>
 				)}
 				{help && (
 					<div class="help">
@@ -3029,7 +3060,7 @@ export function *App(
 						{HELP[draft
 							? "compose"
 							: view === "opening" ? "message" : view].map(
-							(line) => <div>{line}</div>,
+							(line) => <div>{showKeys(markKeys(line))}</div>,
 						)}
 					</div>
 				)}

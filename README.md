@@ -138,7 +138,8 @@ text".
 - `h`, `u`, `Esc` or `q` go back
 
 **Links.** The status line shows where the focused link goes, and riposte
-asks before opening it. When a link passes through a known redirect
+asks before opening it, in a box that shows the whole link. When a link
+passes through a known redirect
 (Google, Outlook Safe Links and others), the real destination is shown
 first. riposte warns when the link's text names one site but the link goes
 to another, and when an address uses characters that can imitate another
@@ -186,7 +187,8 @@ text: `Enter`, a click or `r` carries on writing, and
 your email in its place. A new email (`c`) gets the whole screen.
 
 - `Ctrl+S` sends (`Ctrl+Enter` too, in terminals that report it). The email
-  waits 10 seconds first, and `z` in the list brings it back to the editor.
+  waits 10 seconds first, counting down in the status line. `z` in the list
+  brings it back to the editor, and `Ctrl+S` again sends it at once.
   Quitting sends anything still waiting, and an email left waiting by a
   crash is sent the next time riposte starts.
 - `Esc` closes and keeps the draft

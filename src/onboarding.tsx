@@ -14,7 +14,7 @@ import type {AccountSettings} from "./verify.ts";
 
 export const ONBOARDING_STYLE = `
 	.onboarding { display: flex; flex-direction: column; height: 100%; }
-	.onboarding .title { background-color: #005f87; color: #ffffff; padding: 0 1ch; font-weight: bold; }
+	.onboarding .title { background-color: #318798; color: #ffffff; padding: 0 1ch; font-weight: bold; }
 	.onboarding .body { flex: 1; padding: 1lh 2ch; }
 	.onboarding .field { display: flex; margin-bottom: 1lh; }
 	.onboarding .field label { width: 16ch; color: #8a8a8a; }
@@ -23,11 +23,11 @@ export const ONBOARDING_STYLE = `
 	.onboarding .hint { color: #8a8a8a; margin-bottom: 1lh; }
 	.onboarding .provider { border-top: 1px solid #444444; padding-top: 1lh; margin-bottom: 1lh; }
 	.onboarding .provider h2 { color: #ffaf00; font-weight: bold; }
-	.onboarding .link { color: #5fafff; text-decoration: underline; }
+	.onboarding .link { color: #6dc5d5; text-decoration: underline; }
 	.onboarding .error { color: #ff5f5f; margin-bottom: 1lh; }
 	.onboarding .working { color: #ffd75f; margin-bottom: 1lh; }
 	.onboarding .choices button { margin-right: 2ch; }
-	.onboarding .status { background-color: #262626; color: #9e9e9e; padding: 0 1ch; }
+	.onboarding .status { background-color: #262626; color: #9e9e9e; padding: 0 1ch; white-space: nowrap; overflow: hidden; }
 `;
 
 type Step = "address" | "password" | "checking";
@@ -233,7 +233,7 @@ export function *Onboarding(
 								</div>
 								<div class="hint">
 									{current
-										? `${current.name}. Press Enter to continue.`
+										? <>{current.name}. Press <kbd>Enter</kbd> to continue.</>
 										: "Your name is how people see you when you write to them."}
 								</div>
 							</>
@@ -286,8 +286,13 @@ export function *Onboarding(
 				</div>
 				<div class="status">
 					{step === "address"
-						? "Enter next · Esc quit"
-						: "Enter sign in · Ctrl-O open the page · Esc back"}
+						? <><kbd>Enter</kbd> next · <kbd>Esc</kbd> quit</>
+						: (
+							<>
+								<kbd>Enter</kbd> sign in · <kbd>Ctrl+O</kbd> open the page ·{" "}
+								<kbd>Esc</kbd> back
+							</>
+						)}
 				</div>
 			</div>
 		);

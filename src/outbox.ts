@@ -47,6 +47,7 @@ export interface Outbox {
 	add(outgoing: Outgoing, draft: Draft, delay: number): Waiting;
 	cancel(id: string): Waiting | null;
 	restore(): Promise<Waiting[]>;
+	sendNow(): void;
 	flush(): Promise<void>;
 	dispose(): void;
 }
@@ -101,6 +102,12 @@ export function createOutbox({path, send}: OutboxOptions): Outbox {
 		sending.set(id, {entry, done});
 	};
 
+	const sendNow = () => {
+		for (const {id} of [...waiting]) {
+			fire(id);
+		}
+	};
+
 	return {
 		waiting,
 		get pending() {
@@ -142,11 +149,9 @@ export function createOutbox({path, send}: OutboxOptions): Outbox {
 
 			return found;
 		},
+		sendNow,
 		async flush() {
-			for (const {id} of [...waiting]) {
-				fire(id);
-			}
-
+			sendNow();
 			await Promise.all([...sending.values()].map(({done}) => done));
 			await writing;
 		},

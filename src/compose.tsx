@@ -282,7 +282,8 @@ export function *Compose(
 						>
 							<label>From:</label>
 							<span class="value">{sendingAs()}</span>
-							{picking && <span class="hint">↑↓ to change</span>}
+							{picking &&
+								<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> to change</span>}
 						</div>
 						{picking && (
 							<div class="suggest">
@@ -334,15 +335,15 @@ export function *Compose(
 				</div>
 				<div class="status">
 					<span>
-						Ctrl+S send · Esc {props.inline
-							? "done · Ctrl+W switch"
+						<kbd>Ctrl+S</kbd> send · <kbd>Esc</kbd>{" "}
+						{props.inline
+							? <>done · <kbd>Ctrl+W</kbd> switch</>
 							: "close and keep"}
 					</span>
 					<span class="spacer" />
 					<span>
-						{showPreview
-							? "Ctrl+P edit"
-							: "Ctrl+P preview"} · Ctrl+O quote · Ctrl+Z undo
+						<kbd>Ctrl+P</kbd> {showPreview ? "edit" : "preview"} ·{" "}
+						<kbd>Ctrl+O</kbd> quote · <kbd>Ctrl+Z</kbd> undo
 					</span>
 				</div>
 			</div>
@@ -847,7 +848,9 @@ function foldQuote(
 			>
 				{`${who} wrote · ${quoted} ${
 					quoted === 1 ? "line" : "lines"
-				} · Ctrl+O to ${open ? "fold" : "show"}`}
+				} · `}
+				<kbd>Ctrl+O</kbd>
+				{` to ${open ? "fold" : "show"}`}
 			</summary>
 			{elements.slice(start, stop + 1)}
 		</details>,

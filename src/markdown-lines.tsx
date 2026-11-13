@@ -35,12 +35,12 @@ export const MARKDOWN_LINES_STYLE = `
 		content: "────────────────────────────────────────────────────────────────────────";
 	}
 	.text .note .label { color: #8a8a8a; }
-	.text .fence { color: #5fafff; }
+	.text .fence { color: #6dc5d5; }
 	.text strong { font-weight: bold; }
 	.text em { font-style: italic; }
 	.text del { text-decoration: line-through; }
 	.text code { color: #ff5f5f; }
-	.text a { color: #5fafff; text-decoration: underline; }
+	.text a { color: #6dc5d5; text-decoration: underline; }
 `;
 
 export interface Line {

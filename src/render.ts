@@ -38,18 +38,18 @@ export const MESSAGE_BASE_STYLE = `
 	:where(.riposte-markdown) :where(h2) { color: #ffaf00; }
 	:where(.riposte-markdown) :where(h3, h4, h5, h6) { color: #ffd700; }
 	:where(.riposte-markdown) :where(code) { color: #ff5f5f; }
-	:where(.riposte-markdown) :where(pre code) { color: #5fafff; }
-	:where(.riposte-markdown) :where(a) { color: #5fafff; text-decoration: underline; }
+	:where(.riposte-markdown) :where(pre code) { color: #6dc5d5; }
+	:where(.riposte-markdown) :where(a) { color: #6dc5d5; text-decoration: underline; }
 	:where(.riposte-markdown) :where(blockquote) { color: #8a8a8a; }
 	:where(.riposte-markdown) :where(ul, ol) { padding-inline-start: 2ch; }
 	:where(.riposte-markdown) :where(li)::marker { color: #d7d7af; }
 	:where(.riposte-markdown) :where(hr) { border: none; border-top: 1px solid #5f5f5f; }
 	:focus-visible {
 		outline: none !important;
-		background-color: #005f87 !important;
+		background-color: #318798 !important;
 		color: #ffffff !important;
 	}
-	img:focus-visible { outline: 1px solid #5fafff !important; }
+	img:focus-visible { outline: 1px solid #6dc5d5 !important; }
 `;
 
 export const LIGHT_PAGE_STYLE = `

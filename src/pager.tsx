@@ -15,6 +15,7 @@ import {
 } from "./attachments.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
 import {findText} from "./find.ts";
+import {KBD_STYLE, markKeys, showKeys} from "./kbd.tsx";
 import {
 	type Bindings,
 	isTyping,
@@ -25,6 +26,7 @@ import {
 import {
 	decideLink,
 	describeLink,
+	destinationOf,
 	type LinkReport,
 	type MailtoFields,
 	openExternal,
@@ -48,8 +50,9 @@ import {listName, unsubscribeOf} from "./unsubscribe.ts";
 
 export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
+	${KBD_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-	.headers { position: sticky; top: 0; z-index: 1; padding: 0 1ch; border-bottom: 1px solid #005f87; background-color: Canvas; outline: none; }
+	.headers { position: sticky; top: 0; z-index: 1; padding: 0 1ch; border-bottom: 1px solid #318798; background-color: Canvas; outline: none; }
 	.email + .email { margin-top: 1em; }
 	.email:not(.active) > .headers { color: #8a8a8a; border-bottom: none; }
 	.email:not(.active) + .email:not(.active) { margin-top: 0; }
@@ -61,7 +64,7 @@ export const PAGER_STYLE = `
 	.headers:focus-visible, .drawer-bar:focus-visible, .headers .check:focus-visible { outline: none; }
 	.headers .snippet { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #6c6c6c; }
 	.thread.hidden { display: none; }
-	.drawer-bar { display: flex; flex: none; padding: 0 1ch; border-top: 1px solid #005f87; white-space: nowrap; color: #d0d0d0; cursor: pointer; outline: none; }
+	.drawer-bar { display: flex; flex: none; padding: 0 1ch; border-top: 1px solid #318798; white-space: nowrap; color: #d0d0d0; cursor: pointer; outline: none; }
 	.drawer-bar .mark { width: 2ch; flex: none; color: #808080; }
 	.drawer-bar .draft { flex: none; margin-right: 2ch; color: #ff5f5f; }
 	.drawer-bar .draft-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -97,19 +100,37 @@ export const PAGER_STYLE = `
 	.headers .attachment.selected { background-color: #d0d0d0; color: #000000; }
 	.headers .attachment.selected .type, .headers .attachment.selected .size { color: #444444; }
 	.scroller { flex: 1; overflow: auto; outline: none; }
-	.dock { flex: 1 1 0; min-height: 9lh; display: flex; flex-direction: column; border-top: 1px solid #005f87; }
+	.dock { flex: 1 1 0; min-height: 9lh; display: flex; flex-direction: column; border-top: 1px solid #318798; }
 	.version { contain: layout paint; position: relative; z-index: 0; }
 	.version.hidden { display: none; }
 	.status {
 		display: flex;
+		flex: none;
 		background-color: #262626;
 		color: #9e9e9e;
 		padding: 0 1ch;
+		white-space: nowrap;
+		overflow: hidden;
 	}
-	.status .notice { color: #ffaf00; margin-right: 1ch; }
+	.status .notice { color: #ffaf00; margin-right: 1ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.link-dialog {
+		position: fixed;
+		z-index: 2;
+		left: 2ch;
+		right: 2ch;
+		bottom: 2lh;
+		padding: 0 1ch;
+		border: 1px solid #318798;
+		background-color: #1c1c1c;
+		color: #9e9e9e;
+		overflow-wrap: anywhere;
+	}
+	.link-dialog .title { color: #ffaf00; font-weight: bold; }
+	.link-dialog .href { overflow: hidden; color: #ffffff; }
+	.link-dialog .through { max-height: 3lh; overflow: hidden; }
+	.link-dialog .warning { color: #ff5f5f; }
 	.status .allowed { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .link { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-	.status .confirm { color: #ffffff; background-color: #005f87; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .warning { color: #ff5f5f; flex: none; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 2ch; }
 	.status .verdict { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 	.status .verdict.good { color: #87d787; }
@@ -203,6 +224,7 @@ export interface SkeletonProps {
 	from: string;
 	date: Date | null;
 	emails: Array<Pick<ThreadEmailView, "key" | "from" | "date">>;
+	activity?: Element;
 }
 
 const BONES = [[92, 97, 88, 58], [95, 84, 36]];
@@ -292,6 +314,7 @@ export function *Skeleton(
 						<span class="spinner">{spinner}</span> Opening…
 					</span>
 					<span class="spacer" />
+					{props.activity}
 				</div>
 			</div>
 		);
@@ -327,6 +350,7 @@ export interface PagerProps {
 	draft?: {text: string; when: Date | null} | null;
 	composer?: Element | null;
 	notice?: string;
+	activity?: Element;
 	onopendraft?(): unknown;
 	onquit(): unknown;
 	oncommand?(name: string): unknown;
@@ -763,7 +787,9 @@ export function *Pager(
 			case "raw-source": {
 				const next = name.slice(4) as RawView;
 				raw = raw === next ? null : next;
-				notice = raw ? `${RAW_TITLES[raw]} · Esc back to the message` : "";
+				notice = raw
+					? `${RAW_TITLES[raw]} · ${markKeys("`Esc` back to the message")}`
+					: "";
 				scroller.scrollTo(0, 0);
 				break;
 			}
@@ -1138,14 +1164,14 @@ export function *Pager(
 						{files.length > 0 && !(active && attaching) && (
 							<span class="attached">
 								{attachedSummary(files)}
-								{active && <span class="hint">A</span>}
+								{active && <kbd class="hint">A</kbd>}
 							</span>
 						)}
 						{list && (
 							<span class="list">
 								<span class="label">List: </span>
 								{list}
-								{active && <span class="hint">X</span>}
+								{active && <kbd class="hint">X</kbd>}
 							</span>
 						)}
 					</div>
@@ -1235,6 +1261,37 @@ export function *Pager(
 							)}
 					</div>
 				</div>
+				{pending && (() => {
+					const destination = destinationOf(pending);
+					const box = scroller as HTMLElement | null;
+					const rows = box
+						? Math.floor(
+							box.ownerDocument.documentElement.clientHeight / lineHeight(box),
+						)
+						: 0;
+					return (
+						<div class="link-dialog">
+							<div class="title">Open this link?</div>
+							<div
+								class="href"
+								style={`max-height: ${Math.max(2, rows - 14)}lh`}
+							>
+								{(destination ?? pending).href}
+							</div>
+							{destination && (
+								<div class="through">
+									{`It goes through ${pending.host}: ${pending.href}`}
+								</div>
+							)}
+							{pendingReport?.warnings.map((warning) => (
+								<div class="warning">{`⚠ ${warning}`}</div>
+							))}
+							<div>
+								<kbd>y</kbd> open · <kbd>n</kbd> cancel
+							</div>
+						</div>
+					);
+				})()}
 				<div class="status">
 					{finding && (
 						<span class="find">
@@ -1251,25 +1308,14 @@ export function *Pager(
 							{`/${needle}  ${current + 1}/${matches.length}`}
 						</span>
 					)}
-					{!finding &&
-						pending &&
-						pendingReport &&
-						pendingReport.warnings.length > 0 &&
-						(
-							<span class="warning">
-								{`⚠ ${pendingReport.warnings.join(" · ")}`}
-							</span>
-						)}
-					{!finding && pending && (
-						<span class="confirm">
-							{`Open ${pendingReport ? pendingReport.shown : pending.href} ? y/n`}
-						</span>
-					)}
 					{!finding && !pending && (notice || props.notice) && (
-						<span class="notice">{notice || props.notice}</span>
+						<span class="notice">{showKeys(notice || props.notice || "")}</span>
 					)}
 					{attaching && !notice && (
-						<span>j k choose · o open · s save to Downloads · Esc back</span>
+						<span>
+							<kbd>j</kbd> <kbd>k</kbd> choose · <kbd>o</kbd> open · <kbd>s</kbd>{" "}
+							save to Downloads · <kbd>Esc</kbd> back
+						</span>
 					)}
 					{!attaching &&
 						!finding &&
@@ -1294,7 +1340,7 @@ export function *Pager(
 						(
 							<span class="link">
 								{focusedImage.getAttribute("alt") ||
-									"An image"} · Enter opens it
+									"An image"} · <kbd>Enter</kbd> opens it
 							</span>
 						)}
 					{!attaching &&
@@ -1306,7 +1352,7 @@ export function *Pager(
 						(
 							<span class="link">
 								{focusedReport ? focusedReport.shown : focusedLink}
-								{focusedImage && " · o opens the picture"}
+								{focusedImage && <>{" · "}<kbd>o</kbd> opens the picture</>}
 							</span>
 						)}
 					{!attaching &&
@@ -1331,7 +1377,8 @@ export function *Pager(
 						blocked > 0 &&
 						(
 							<span class="notice">
-								{`${blocked} ${blocked === 1 ? "image" : "images"} blocked · i shows them`}
+								{`${blocked} ${blocked === 1 ? "image" : "images"} blocked · `}
+								<kbd>i</kbd> shows them
 							</span>
 						)}
 					{!finding &&
@@ -1345,10 +1392,12 @@ export function *Pager(
 						props.allowed &&
 						(
 							<span class="allowed">
-								{`Images on because you allowed ${props.allowed} · I turns that off`}
+								{`Images on because you allowed ${props.allowed} · `}
+								<kbd>I</kbd> turns that off
 							</span>
 						)}
 					<span class="spacer" />
+					{props.activity}
 					{reader.buffer && (<span class="pending">{reader.buffer}</span>)}
 					<span class="position">{position}</span>
 				</div>

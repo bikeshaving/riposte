@@ -1011,7 +1011,9 @@ test("Ctrl+S waits before sending, and z takes the email back", async () => {
 	delivered.length = 0;
 	try {
 		await write("ada@example.com", "Second thoughts", "Never mind.");
-		expect(notice()).toBe("Sending to ada@example.com in 1 second. z undoes.");
+		expect(notice()).toBe(
+			"Sending to ada@example.com in 1 second. z undoes, Ctrl+S sends now.",
+		);
 		await press("z");
 		await until(() => document.querySelector(".compose"));
 		expect(notice()).toBe("Not sent.");
@@ -1021,10 +1023,36 @@ test("Ctrl+S waits before sending, and z takes the email back", async () => {
 		expect(delivered.length).toBe(0);
 		await press("\x13");
 		await until(() => !document.querySelector(".compose"));
-		expect(notice()).toBe("Sending to ada@example.com in 1 second. z undoes.");
+		expect(notice()).toBe(
+			"Sending to ada@example.com in 1 second. z undoes, Ctrl+S sends now.",
+		);
 		await until(() => delivered.length === 1);
 		await until(() => notice() === "Sent to ada@example.com.");
 		expect(delivered[0]).toContain("Subject: Second thoughts");
+	} finally {
+		config.sendDelay = 0;
+	}
+});
+
+test("a waiting email counts down in the status line, and Ctrl+S sends it now", async () => {
+	config.sendDelay = 60;
+	delivered.length = 0;
+	try {
+		await write("ada@example.com", "No time to lose", "Go.");
+		await until(() =>
+			/^Sending in (60|59)s/.test(
+				document.querySelector(".list-status .activity")?.textContent ?? "",
+			));
+		expect(
+			[...document.querySelectorAll(".notice kbd")].map((key: any) =>
+				key.textContent),
+		).toEqual(["z", "Ctrl+S"]);
+		expect(delivered.length).toBe(0);
+		await press("\x13");
+		await until(() => delivered.length === 1);
+		await until(() => notice() === "Sent to ada@example.com.");
+		expect(document.querySelector(".activity .bar")).toBe(null);
+		expect(delivered[0]).toContain("Subject: No time to lose");
 	} finally {
 		config.sendDelay = 0;
 	}
@@ -1034,7 +1062,9 @@ test("q sends what is waiting before it quits", async () => {
 	config.sendDelay = 60;
 	delivered.length = 0;
 	await write("ada@example.com", "On the way out", "Bye.");
-	expect(notice()).toBe("Sending to ada@example.com in 60 seconds. z undoes.");
+	expect(notice()).toBe(
+		"Sending to ada@example.com in 60 seconds. z undoes, Ctrl+S sends now.",
+	);
 	expect(delivered.length).toBe(0);
 	terminal.send("\x11");
 	await session.closed;
