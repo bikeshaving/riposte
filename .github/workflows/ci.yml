@@ -1,0 +1,41 @@
+name: CI
+
+# Tests on every push and pull request. Windows isn't supported yet: its job
+# is here to show what breaks there, and doesn't fail the run.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun test ./tests
+
+  # Whether Bun can compile riposte for Windows at all, and whether the
+  # result starts.
+  windows-binary:
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun build --compile --compile-exec-argv=--smol bin/riposte.ts --outfile dist/riposte.exe
+      - run: dist/riposte.exe --help
