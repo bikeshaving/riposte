@@ -2,7 +2,7 @@ import {basename} from "node:path";
 
 import type {Context, Element} from "@b9g/crank";
 
-import {FRAMES, TICK} from "./activity.tsx";
+import {FRAMES, sweep, TICK} from "./activity.tsx";
 import {
 	actOnAttachment,
 	type Attachment,
@@ -235,19 +235,11 @@ const STAGGER = 0.08;
 const SWEEP = 1400;
 const SHIMMER_TICK = 50;
 
-function mix(at: number): string {
-	const glow = Math.max(0, 1 - Math.abs(at) / BAND);
-	const eased = glow * glow * (3 - 2 * glow);
-	const channels = BONE.map((low, i) =>
-		Math.round(low + (SHINE[i] - low) * eased));
-	return `rgb(${channels.join(", ")})`;
-}
-
 function shimmer(width: number, phase: number, row: number): string {
 	const center = phase * (1 + 2 * BAND + STAGGER * 8) - BAND - row * STAGGER;
-	const stops = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((x) =>
-		`${mix(x * width / 100 - center)} ${x * 100}%`);
-	return `width: ${width}%; background-image: linear-gradient(90deg, ${stops.join(", ")})`;
+	return `width: ${width}%; background-image: ${
+		sweep(BONE, SHINE, BAND, center, width / 100)
+	}`;
 }
 
 export function *Skeleton(
@@ -1203,6 +1195,10 @@ export function *Pager(
 			? props.emails!.findIndex((email) => email.active)
 			: 0;
 
+		const quiet = !finding && !needle && !pending && !notice;
+		const idle = quiet && !attaching;
+		const calm = quiet && !focusedLink && !checking && !showPlain;
+
 		yield (
 			<div class="pager">
 				{earlier > 0 && (
@@ -1317,11 +1313,7 @@ export function *Pager(
 							save to Downloads · <kbd>Esc</kbd> back
 						</span>
 					)}
-					{!attaching &&
-						!finding &&
-						!needle &&
-						!pending &&
-						!notice &&
+					{idle &&
 						focusedLink &&
 						focusedReport &&
 						focusedReport.warnings.length > 0 &&
@@ -1330,72 +1322,35 @@ export function *Pager(
 								{`⚠ ${focusedReport.warnings.join(" · ")}`}
 							</span>
 						)}
-					{!attaching &&
-						!finding &&
-						!needle &&
-						!pending &&
-						!notice &&
-						focusedImage &&
-						!focusedLink &&
-						(
-							<span class="link">
-								{focusedImage.getAttribute("alt") ||
+					{idle && focusedImage && !focusedLink && (
+						<span class="link">
+							{focusedImage.getAttribute("alt") ||
 									"An image"} · <kbd>Enter</kbd> opens it
-							</span>
-						)}
-					{!attaching &&
-						!finding &&
-						!needle &&
-						!pending &&
-						!notice &&
-						focusedLink &&
-						(
-							<span class="link">
-								{focusedReport ? focusedReport.shown : focusedLink}
-								{focusedImage && <>{" · "}<kbd>o</kbd> opens the picture</>}
-							</span>
-						)}
-					{!attaching &&
-						!finding &&
-						!needle &&
-						!pending &&
-						!notice &&
-						checking &&
-						verdictOf() &&
-						(
-							<span class={`verdict ${verdictOf()!.level}`}>
-								{describeVerdict(verdictOf()!, message.from)}
-							</span>
-						)}
-					{!finding &&
-						!needle &&
-						!pending &&
-						!notice &&
-						!focusedLink &&
-						!checking &&
-						!showPlain &&
-						blocked > 0 &&
-						(
-							<span class="notice">
-								{`${blocked} ${blocked === 1 ? "image" : "images"} blocked · `}
-								<kbd>i</kbd> shows them
-							</span>
-						)}
-					{!finding &&
-						!needle &&
-						!pending &&
-						!notice &&
-						!focusedLink &&
-						!checking &&
-						!showPlain &&
-						!blocked &&
-						props.allowed &&
-						(
-							<span class="allowed">
-								{`Images on because you allowed ${props.allowed} · `}
-								<kbd>I</kbd> turns that off
-							</span>
-						)}
+						</span>
+					)}
+					{idle && focusedLink && (
+						<span class="link">
+							{focusedReport ? focusedReport.shown : focusedLink}
+							{focusedImage && <>{" · "}<kbd>o</kbd> opens the picture</>}
+						</span>
+					)}
+					{idle && checking && verdictOf() && (
+						<span class={`verdict ${verdictOf()!.level}`}>
+							{describeVerdict(verdictOf()!, message.from)}
+						</span>
+					)}
+					{calm && blocked > 0 && (
+						<span class="notice">
+							{`${blocked} ${blocked === 1 ? "image" : "images"} blocked · `}
+							<kbd>i</kbd> shows them
+						</span>
+					)}
+					{calm && !blocked && props.allowed && (
+						<span class="allowed">
+							{`Images on because you allowed ${props.allowed} · `}
+							<kbd>I</kbd> turns that off
+						</span>
+					)}
 					<span class="spacer" />
 					{props.activity}
 					{reader.buffer && (<span class="pending">{reader.buffer}</span>)}

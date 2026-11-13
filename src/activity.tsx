@@ -73,24 +73,40 @@ export function *Countdown(this: Context<CountdownProps>, {
 	}
 }
 
+const STOPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+
+/**
+ * A linear gradient from `calm`, with a band of `bright` centered at `center`.
+ * Positions run from 0 to 1 across the screen; `scale` is the share of that
+ * the painted box covers, so boxes of different widths share one band.
+ */
+export function sweep(
+	calm: number[],
+	bright: number[],
+	band: number,
+	center: number,
+	scale = 1,
+): string {
+	const stops = STOPS.map((x) => {
+		const near = Math.max(0, 1 - Math.abs(x * scale - center) / band);
+		const eased = near * near * (3 - 2 * near);
+		const channels = calm.map((low, i) =>
+			Math.round(low + (bright[i] - low) * eased));
+		return `rgb(${channels.join(", ")}) ${x * 100}%`;
+	});
+	return `linear-gradient(90deg, ${stops.join(", ")})`;
+}
+
 const CALM = [49, 135, 152];
 const BRIGHT = [109, 197, 213];
 const BAND = 0.3;
 const SWEEP = 1600;
 const GLOW_TICK = 50;
-const STOPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 
 /** A bright band at `phase` of its way across, as a background gradient. */
 export function glow(phase: number): string {
 	const center = phase * (1 + 2 * BAND) - BAND;
-	const stops = STOPS.map((x) => {
-		const near = Math.max(0, 1 - Math.abs(x - center) / BAND);
-		const eased = near * near * (3 - 2 * near);
-		const channels = CALM.map((low, i) =>
-			Math.round(low + (BRIGHT[i] - low) * eased));
-		return `rgb(${channels.join(", ")}) ${x * 100}%`;
-	});
-	return `background-image: linear-gradient(90deg, ${stops.join(", ")})`;
+	return `background-image: ${sweep(CALM, BRIGHT, BAND, center)}`;
 }
 
 export interface GlowProps {
