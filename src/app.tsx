@@ -201,7 +201,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"`R` `Ctrl+R`  check for new mail",
 		"`X`  unsubscribe from a mailing list (asks first)",
 		"`/`  search: filters as you type, then adds matches from the server   `Esc`  clear",
-		"`:`  command   `Ctrl+Q`  quit   `Ctrl+C`  copy the selected text   `?`  close this",
+		"`:`  command   `Ctrl+Q`  quit   `Ctrl+C`  copy the selection, or take back a send   `?`  close this",
 	],
 	message: [
 		"`j` `k`  scroll   `J` `K`  newer, older email in the conversation",
@@ -219,7 +219,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"`z`  undo   Your reply draft sits on top: `Enter` or `r` continues it, `d` deletes it",
 		"`X`  unsubscribe from a mailing list (asks first)",
 		"`R` `Ctrl+R`  check for new mail",
-		"`Ctrl+C`  copy the selected text   `Ctrl+Q`  quit",
+		"`Ctrl+C`  copy the selection, or take back a send   `Ctrl+Q`  quit",
 		"`h` `u` `Esc` `q`  back to the list   `?`  close this",
 	],
 	compose: [
