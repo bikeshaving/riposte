@@ -216,6 +216,19 @@ in your Sent folder, and any you add with `:from add Name <address>`
 from the address the email was sent to. To change it, go up to From and use
 `j`/`k`.
 
+If an alias's domain only accepts mail sent through its own server (a strict
+DMARC policy), send that address through the same server Gmail's "Send mail
+as" setting names:
+
+```
+:from server brian@example.org smtp.example.org:465 username
+```
+
+riposte asks for the password, checks it with the server, and keeps it in
+your keychain. Mail from that address then goes straight to that server,
+and riposte files a copy in Sent itself. `:from server brian@example.org
+none` goes back to the account's server.
+
 ## Reading one file
 
 ```sh

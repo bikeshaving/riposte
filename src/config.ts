@@ -16,6 +16,7 @@ export interface Config {
 	plain?: boolean;
 	identities?: string[];
 	allowImages?: string[];
+	senders?: Record<string, SMTPConfig>;
 	statePath?: string | null;
 	sendDelay?: number;
 	offline?: boolean;
@@ -32,6 +33,7 @@ export interface State {
 	plain?: boolean;
 	identities?: string[];
 	allowImages?: string[];
+	senders?: Record<string, SMTPConfig>;
 }
 
 const VERSION = 2;
@@ -107,6 +109,8 @@ export function readState(path: string): Promise<State> {
 				state.identities = JSON.parse(row.value) as string[];
 			} else if (row.key === "allowImages") {
 				state.allowImages = JSON.parse(row.value) as string[];
+			} else if (row.key === "senders") {
+				state.senders = JSON.parse(row.value) as Record<string, SMTPConfig>;
 			}
 		}
 
@@ -128,6 +132,9 @@ export function saveState(path: string, state: State): Promise<void> {
 				: [],
 			...state.allowImages
 				? [{key: "allowImages", value: JSON.stringify(state.allowImages)}]
+				: [],
+			...state.senders
+				? [{key: "senders", value: JSON.stringify(state.senders)}]
 				: [],
 		];
 		if (settings.length) {
@@ -183,6 +190,7 @@ export async function loadConfig(
 		plain: state.plain ?? false,
 		identities: state.identities ?? [],
 		allowImages: state.allowImages ?? [],
+		senders: state.senders ?? {},
 		statePath: path,
 	};
 }

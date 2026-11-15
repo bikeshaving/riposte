@@ -675,11 +675,12 @@ export class IMAPStore implements Store {
 		role: "sent" | "drafts",
 		raw: Uint8Array,
 		messageId?: string,
+		always = false,
 	): Promise<string | null> {
 		const itself = await this.pool.use(null, async (client) =>
 			savesSentItself(client.capabilities),
 		);
-		if (role === "sent" && itself) {
+		if (role === "sent" && !always && itself) {
 			return null;
 		}
 
