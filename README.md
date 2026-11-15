@@ -168,7 +168,8 @@ delivery route, one server per line with the delay at each; `gm` the
 message's parts; and `gs` its source.
 
 **Copying.** Drag with the mouse to select text, and `Ctrl+C` copies it.
-With nothing selected, `Ctrl+C` quits. riposte copies with `pbcopy` (or
+With nothing selected, `Ctrl+C` takes back an email that is waiting to
+send, and otherwise quits. riposte copies with `pbcopy` (or
 `wl-copy`, `xclip` or `xsel` on Linux), and over SSH it asks the terminal
 to copy, which needs a terminal that supports OSC 52.
 
@@ -187,7 +188,7 @@ text: `Enter`, a click or `r` carries on writing, and
 your email in its place. A new email (`c`) gets the whole screen.
 
 - `Ctrl+S` sends (`Ctrl+Enter` too, in terminals that report it). The email
-  waits 10 seconds first, counting down in the status line. `z` in the list
+  waits 10 seconds first, counting down in the status line. `z` or `Ctrl+C` in the list
   brings it back to the editor, and `Ctrl+S` again sends it at once.
   Quitting sends anything still waiting, and an email left waiting by a
   crash is sent the next time riposte starts.

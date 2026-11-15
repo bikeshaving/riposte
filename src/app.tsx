@@ -2031,7 +2031,7 @@ export function *App(
 			say(
 				`Sending to ${
 					outgoing.recipients.join(", ")
-				} in ${seconds}. ${markKeys("`z` undoes, `Ctrl+S` sends now.")}`,
+				} in ${seconds}. ${markKeys("`z` or `Ctrl+C` undoes, `Ctrl+S` sends now.")}`,
 			);
 		}
 	};
@@ -2741,6 +2741,14 @@ export function *App(
 		props.clipboard,
 	);
 	const sendBeforeClosing = (ev: Event) => {
+		const last = outbox.waiting.at(-1);
+		if (!ev.defaultPrevented && !draft && last) {
+			ev.preventDefault();
+			forgetSend(last.id);
+			unsend(last.id);
+			return;
+		}
+
 		if (!ev.defaultPrevented && outbox.pending) {
 			ev.preventDefault();
 			void props.onquit();
