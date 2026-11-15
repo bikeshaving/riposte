@@ -84,4 +84,7 @@ test("quoted lines in plain text keep their own depth", () => {
 		"<p>hi</p><blockquote><p>a</p><blockquote><p>b</p></blockquote><p>c</p></blockquote><p>ok</p>",
 	);
 	expect(textToHTML("a < b\nnext")).toContain("<p>a &lt; b<br>next</p>");
+	expect(textToHTML("Ada \\<ada@example.com> wrote:")).toContain(
+		'Ada &lt;<a href="mailto:ada@example.com">ada@example.com</a>&gt; wrote:',
+	);
 });

@@ -167,10 +167,8 @@ export function isTextOnly(message: Message): boolean {
 
 export function textToHTML(text: string): string {
 	return `${TEXT_ONLY}<div style="max-width: 80ch; margin-inline: auto; overflow-wrap: anywhere">${
-		renderMarkdown(
-			keepQuoteDepths(text).replace(/<([^<>\s@]+@[^<>\s]+)>/g, "&lt;$1&gt;"),
-			{breaks: true, textOnly: true},
-		)
+		renderMarkdown(keepQuoteDepths(text)
+			.replace(/\\?<([^<>\s@]+@[^<>\s]+)>/g, "&lt;$1&gt;"), {breaks: true, textOnly: true})
 	}</div></body>`;
 }
 
