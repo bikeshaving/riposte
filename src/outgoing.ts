@@ -206,6 +206,13 @@ export function renderMarkdown(
 			checkbox({checked}: Tokens.Checkbox) {
 				return checked ? "☑ " : "☐ ";
 			},
+			// An address written <ada@example.com> keeps its angle brackets,
+			// which Markdown would otherwise drop from an autolink.
+			link({href, raw, text}: Tokens.Link) {
+				return raw.startsWith("<") && href.startsWith("mailto:")
+					? `&lt;<a href="${href}">${text}</a>&gt;`
+					: false;
+			},
 			...textOnly
 				? {html: ({text}: Tokens.HTML | Tokens.Tag) => escapeHTML(text)}
 				: {},

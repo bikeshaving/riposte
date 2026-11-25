@@ -129,6 +129,15 @@ test("tasks, tables and footnotes render for mail clients", () => {
 	expect(html).toContain("<li>The <em>note</em> goes on.</li></ol>");
 });
 
+test("an address in angle brackets keeps them in the HTML", () => {
+	expect(renderMarkdown("Ada <ada@example.com> wrote:")).toBe(
+		'<p>Ada &lt;<a href="mailto:ada@example.com">ada@example.com</a>&gt; wrote:</p>\n',
+	);
+	expect(renderMarkdown("See <https://example.com>.")).toBe(
+		'<p>See <a href="https://example.com">https://example.com</a>.</p>\n',
+	);
+});
+
 test("chipsOf splits finished addresses from the one being typed", () => {
 	expect(chipsOf("Ada <ada@example.com>, \"Babbage, C\" <c@x.org>,bo")).toEqual(
 		{
