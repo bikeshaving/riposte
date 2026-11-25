@@ -49,11 +49,13 @@ export const MESSAGE_BASE_STYLE = `
 		background-color: #318798 !important;
 		color: #ffffff !important;
 	}
+	:where(a) { color: #6dc5d5; }
 	img:focus-visible { outline: 1px solid #6dc5d5 !important; }
 `;
 
 export const LIGHT_PAGE_STYLE = `
 	:host { background-color: #ffffff; color: #000000; }
+	:where(a) { color: #0000ee; }
 `;
 
 const TINY = 32;
