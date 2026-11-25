@@ -99,10 +99,28 @@ export function *Compose(
 		return () => listeners.delete(listener);
 	};
 
+	const bodyArea = () =>
+		root && root.querySelector<ContentArea>(".editor content-area");
 	const focusBody = () => {
 		const text = root && root.querySelector<HTMLElement>(".text");
 		text?.focus();
 	};
+
+	// Where the cursor was in the body when it last had the focus. Focus
+	// alone would put it at the first text, which in a reply is the quote.
+	let bodyCursor = null as number | null;
+	const rememberCursor = () => {
+		const area = bodyArea();
+		if (area && area.ownerDocument.activeElement === area.firstElementChild) {
+			bodyCursor = area.getSelectionRange().start;
+		}
+	};
+
+	const document = globalThis.document;
+	document.addEventListener("selectionchange", rememberCursor);
+	this.cleanup(() =>
+		document.removeEventListener("selectionchange", rememberCursor),
+	);
 
 	const toggleQuote = () => {
 		const fold = root && root.querySelector(".quote-fold");
@@ -145,7 +163,12 @@ export function *Compose(
 		const next = at < 0
 			? (by > 0 ? 0 : stops.length - 1)
 			: (at + by + stops.length) % stops.length;
-		stops[next]?.focus();
+		const stop = stops[next];
+		const cursor = bodyCursor ?? writtenPart(state.value).length;
+		stop?.focus();
+		if (stop && stop.classList.contains("text")) {
+			bodyArea()?.setSelectionRange(cursor, cursor);
+		}
 	};
 
 	const onkeydown = (ev: Event) => {
@@ -259,10 +282,8 @@ export function *Compose(
 
 				if (draft.to) {
 					focusBody();
-					const area = root.querySelector(".editor content-area") as
-						HTMLElement & {setSelectionRange(start: number, end: number): void};
 					const at = writtenPart(state.value).length;
-					area.setSelectionRange(at, at);
+					bodyArea()?.setSelectionRange(at, at);
 				} else {
 					root.querySelector<HTMLElement>(".recipients")?.focus();
 				}

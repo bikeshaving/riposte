@@ -1,5 +1,6 @@
 import {expect, test} from "@b9g/libuild/test";
 
+import {writeDemo} from "../src/demo.ts";
 import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
@@ -95,3 +96,52 @@ test("Enter continues a list, Tab and Shift+Tab nest it, and Enter on an empty i
 		await session.term.dispose();
 	}
 });
+
+test(
+	"Tab into a reply's body puts the cursor above the quote, and back where it was after that",
+	async () => {
+		const terminal = new FakeTerminal({cols: 60, rows: 16});
+		const config = {from: "me@example.com", smtp: null, imap: null};
+		const store = await FakeIMAPStore.start();
+		await writeDemo(store, Date.parse("2026-09-29T12:00:00Z"));
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const press = (keys: string) => type(terminal, session.term, keys);
+		try {
+			const document = session.term.document as any;
+			const until = async (check: () => unknown) => {
+				for (let i = 0; i < 400 && !check(); i++) {
+					await new Promise((resolve) => setTimeout(resolve, 10));
+				}
+			};
+			await until(() => document.querySelector(".row"));
+			await press("\r");
+			await until(() => document.querySelector(".email.active mail-view"));
+			await press("r");
+			await until(() => document.querySelector(".editor content-area"));
+			const area = document.querySelector(".editor content-area");
+			await until(() => document.activeElement?.className === "text");
+			expect(area.value).toMatch(/^\n\nOn .+ wrote:\n>/);
+			await press("\x1b[Z");
+			await press("\x1b[Z");
+			await press("\t");
+			await press("\t");
+			expect(area.getSelectionRange().start).toBe(0);
+			await press("Hello there");
+			expect(area.value).toMatch(/^Hello there\n\nOn /);
+			area.setSelectionRange(5, 5);
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			await press("\x1b[Z");
+			await press("\x1b[Z");
+			await press("\t");
+			await press("\t");
+			await press(",");
+			expect(area.value).toMatch(/^Hello, there\n\nOn /);
+		} finally {
+			await session.term.dispose();
+		}
+	},
+	20000,
+);
