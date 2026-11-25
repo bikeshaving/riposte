@@ -2027,12 +2027,7 @@ export function *App(
 		const entry = outbox.add(outgoing, sent, sendDelay);
 		if (sendDelay > 0) {
 			undos.push({kind: "send", id: entry.id});
-			const seconds = sendDelay === 1 ? "1 second" : `${sendDelay} seconds`;
-			say(
-				`Sending to ${
-					outgoing.recipients.join(", ")
-				} in ${seconds}. ${markKeys("`z` or `Ctrl+C` undoes, `Ctrl+S` sends now.")}`,
-			);
+			say(markKeys("`z` undoes, `Ctrl+S` sends now."));
 		}
 	};
 	const unsend = (id: string) => {
