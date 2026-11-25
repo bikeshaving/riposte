@@ -53,11 +53,11 @@ export const PAGER_STYLE = `
 	${KBD_STYLE}
 	.pager { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 	.headers { position: sticky; top: 0; z-index: 1; padding: 0 1ch; border-bottom: 1px solid #318798; background-color: Canvas; outline: none; }
-	.email + .email { margin-top: 1em; }
-	.email:not(.active) > .headers { color: #8a8a8a; border-bottom: none; }
-	.email:not(.active) + .email:not(.active) { margin-top: 0; }
-	.email:not(.active) .people .from { flex: none; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
-	.email:not(.active) .people .snippet { flex: 1; min-width: 0; margin-left: 2ch; }
+	.email:has(+ .email) { padding-bottom: 1em; border-bottom: 1px solid #444444; }
+	.email:not(.active) > .headers { border-bottom-color: #444444; }
+	.headers.folded { color: #8a8a8a; border-bottom: none; }
+	.headers.folded .from { flex: none; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
+	.headers.folded .snippet { flex: 1; min-width: 0; margin-left: 2ch; }
 	.drawer-bar.earlier { border-top: none; background-color: #262626; color: #9e9e9e; }
 	.earlier .count { flex: 1; }
 	.headers:focus .from { background-color: #d0d0d0; color: #000000; }
@@ -1181,7 +1181,7 @@ export function *Pager(
 			);
 		};
 		const folded = (email: ThreadEmailView, open: boolean) => (
-			<div class="headers" tabindex="0">
+			<div class="headers folded" tabindex="0">
 				<div class="people">
 					<span class="from">{namesOnly(email.from)}</span>
 					{!open && <span class="snippet">{email.snippet}</span>}
@@ -1235,6 +1235,8 @@ export function *Pager(
 								>
 									{email.active
 										? head(message, i, true)
+										: email.message
+										? head(email.message, i, false)
 										: folded(email, email.open)}
 									{email.open &&
 										(email.active
