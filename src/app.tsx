@@ -695,6 +695,14 @@ export function *App(
 		}
 	};
 
+	// Changes the unread count at once; the server's own count follows.
+	const bumpCount = (target: Folder | undefined, by: number) => {
+		const count = target ? counts.get(target.path) : undefined;
+		if (target && count !== undefined && by) {
+			counts.set(target.path, Math.max(0, count + by));
+		}
+	};
+
 	const loadDrafts = async () => {
 		const where = folders.find((each) => each.role === "drafts");
 		if (!where) {
@@ -980,7 +988,9 @@ export function *App(
 
 	const markRead = (thread: Thread) => {
 		const where = here();
-		for (const each of thread.here.filter((candidate) => !candidate.seen)) {
+		const unseen = thread.here.filter((candidate) => !candidate.seen);
+		bumpCount(where, -unseen.length);
+		for (const each of unseen) {
 			each.seen = true;
 			void store.setSeen(each.id, true).then((next) => {
 				each.id = next;
@@ -1647,7 +1657,12 @@ export function *App(
 		}
 
 		touchDrafts();
+		const unseen = chosen.filter((summary) => !summary.seen).length;
+		const done = `${
+			action === "archive" ? "Archived." : action === "delete" ? "Moved to Trash." : action === "spam" ? "Marked as spam." : `Moved to ${typeof target === "string" ? target : target.name}.`
+		}${UNDOES}`;
 		refresh(() => {
+			bumpCount(from, -unseen);
 			summaries = summaries.filter((candidate) => !chosen.includes(candidate));
 			if (found) {
 				found = {
@@ -1672,6 +1687,7 @@ export function *App(
 		}));
 		const entry: Undo = {kind: "group", entries};
 		undos.push(entry);
+		say(done);
 		const errors = await Promise.all(
 			entries.map((each) =>
 				each.kind === "move"
@@ -1687,6 +1703,8 @@ export function *App(
 					summaries = [...summaries, ...lost].sort(byDate);
 				});
 			}
+
+			void updateCount(from);
 
 			throw failed.error;
 		}
@@ -1708,11 +1726,6 @@ export function *App(
 		}
 
 		refresh(() => move(selected));
-		say(
-			`${
-				action === "archive" ? "Archived." : action === "delete" ? "Moved to Trash." : action === "spam" ? "Marked as spam." : `Moved to ${typeof target === "string" ? target : target.name}.`
-			}${UNDOES}`,
-		);
 	};
 
 	const act = async (
@@ -1733,18 +1746,36 @@ export function *App(
 					seen: summary.seen,
 				})),
 			});
-			await Promise.all(
-				chosen.map(async (summary) => {
+			const where = here();
+			const changed = chosen.filter((summary) => summary.seen !== seen);
+			refresh(() => {
+				bumpCount(where, seen ? -changed.length : changed.length);
+				for (const summary of chosen) {
 					summary.seen = seen;
-					summary.id = await store.setSeen(summary.id, seen);
-				}),
-			);
+				}
+			});
 			if (view === "message") {
 				back();
 			}
 
-			void updateCount(here());
 			say(seen ? "Marked read." : "Marked unread.");
+			try {
+				await Promise.all(
+					chosen.map(async (summary) => {
+						summary.id = await store.setSeen(summary.id, seen);
+					}),
+				);
+			} catch (error) {
+				refresh(() => {
+					for (const summary of changed) {
+						summary.seen = !seen;
+					}
+				});
+				throw error;
+			} finally {
+				void updateCount(where);
+			}
+
 			return;
 		}
 
