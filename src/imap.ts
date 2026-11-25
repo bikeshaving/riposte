@@ -68,6 +68,10 @@ export class IMAPStore implements Store {
 	synced: Map<string, number>;
 	syncing: Map<string, Promise<boolean>>;
 	stale: Set<string>;
+	// Emails on their way out of a folder, and read marks on their way to
+	// the server. A list read meanwhile already shows them as they will be.
+	leaving: Set<string>;
+	marking: Map<string, boolean>;
 	counts: {connections: number; drops: number; syncs: number; reads: number};
 
 	constructor(
@@ -86,6 +90,8 @@ export class IMAPStore implements Store {
 			},
 		});
 		this.secret = null;
+		this.leaving = new Set();
+		this.marking = new Map();
 		this.known = [];
 		this.cachePath = cache;
 		this.opening = null;
@@ -281,7 +287,9 @@ export class IMAPStore implements Store {
 	): Promise<Summary[]> {
 		const cache = await this.cache();
 		if (!cache) {
-			return hideNotes(folder, await this.fetchNewest(folder, limit));
+			return this.pending(
+				hideNotes(folder, await this.fetchNewest(folder, limit)),
+			);
 		}
 
 		const cached = await cache.list(folder.path, limit);
@@ -299,11 +307,13 @@ export class IMAPStore implements Store {
 				}, () => undefined);
 			}
 
-			return hideNotes(folder, cached);
+			return this.pending(hideNotes(folder, cached));
 		}
 
 		await this.sync(folder, limit);
-		return hideNotes(folder, await cache.list(folder.path, limit));
+		return this.pending(
+			hideNotes(folder, await cache.list(folder.path, limit)),
+		);
 	}
 
 	async relatives(summaries: Summary[]): Promise<Summary[]> {
@@ -634,22 +644,49 @@ export class IMAPStore implements Store {
 		);
 	}
 
+	pending(list: Summary[]): Summary[] {
+		if (!this.leaving.size && !this.marking.size) {
+			return list;
+		}
+
+		return list
+			.filter((summary) => !this.leaving.has(summary.id))
+			.map((summary) => {
+				const seen = this.marking.get(summary.id);
+				return seen === undefined || seen === summary.seen
+					? summary
+					: {...summary, seen};
+			});
+	}
+
 	async setSeen(id: string, seen: boolean): Promise<string> {
 		const [path, uid] = decodeId(id);
-		await this.pool.use(
-			path,
-			async (client) => {
-				if (seen) {
-					await client.messageFlagsAdd(String(uid), ["\\Seen"], {uid: true});
-				} else {
-					await client.messageFlagsRemove(String(uid), ["\\Seen"], {uid: true});
-				}
-			},
-			{write: true},
-		);
+		this.marking.set(id, seen);
+		try {
+			await this.pool.use(
+				path,
+				async (client) => {
+					if (seen) {
+						await client.messageFlagsAdd(String(uid), ["\\Seen"], {uid: true});
+					} else {
+						await client.messageFlagsRemove(
+							String(uid),
+							["\\Seen"],
+							{uid: true},
+						);
+					}
+				},
+				{write: true},
+			);
 
-		const cache = await this.cache();
-		await cache?.setSeen(id, seen);
+			const cache = await this.cache();
+			await cache?.setSeen(id, seen);
+		} finally {
+			if (this.marking.get(id) === seen) {
+				this.marking.delete(id);
+			}
+		}
+
 		return id;
 	}
 
@@ -660,13 +697,20 @@ export class IMAPStore implements Store {
 			throw new Error(`This account has no ${to} folder`);
 		}
 
-		const result = await this.pool.use(
-			path,
-			(client) => client.messageMove(String(uid), target.path, {uid: true}),
-			{write: true},
-		);
-		const cache = await this.cache();
-		await cache?.remove([id]);
+		this.leaving.add(id);
+		let result: Awaited<ReturnType<ImapFlow["messageMove"]>>;
+		try {
+			result = await this.pool.use(
+				path,
+				(client) => client.messageMove(String(uid), target.path, {uid: true}),
+				{write: true},
+			);
+			const cache = await this.cache();
+			await cache?.remove([id]);
+		} finally {
+			this.leaving.delete(id);
+		}
+
 		const moved = result && result.uidMap ? result.uidMap.get(uid) : undefined;
 		return moved === undefined ? null : encodeId(target.path, moved);
 	}

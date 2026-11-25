@@ -180,6 +180,46 @@ test("archiving and deleting move the message on the server, and back", async ()
 	}
 });
 
+test("a list read while a move or a read mark is on its way already shows it", async () => {
+	const server = await serve();
+	const store = storeFor(server.port);
+	try {
+		const [inbox] = await store.folders();
+		const [newer, older] = await store.list(inbox);
+		let release = () => {};
+		const held = new Promise<void>((resolve) => release = resolve);
+		const use = store.pool.use.bind(store.pool);
+		store.pool.use = (async (path: any, work: any, options: any) => {
+			if (options && options.write) {
+				await held;
+			}
+
+			return use(path, work, options);
+		}) as typeof store.pool.use;
+		const moving = store.move(older.id, "archive");
+		const marking = store.setSeen(newer.id, true);
+		expect(
+			(await store.list(inbox)).map((summary) => [
+				summary.subject,
+				summary.seen,
+			]),
+		).toEqual([["Newer", true]]);
+		expect(await count(server.port, "Archive")).toBe(0);
+		release();
+		await Promise.all([moving, marking]);
+		expect(
+			(await store.list(inbox)).map((summary) => [
+				summary.subject,
+				summary.seen,
+			]),
+		).toEqual([["Newer", true]]);
+		expect(await count(server.port, "Archive")).toBe(1);
+	} finally {
+		await store.close();
+		await server.close();
+	}
+});
+
 test("drafts are saved to Drafts and can be discarded, and sent mail is filed", async () => {
 	const server = await serve();
 	const store = storeFor(server.port);
