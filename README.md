@@ -195,6 +195,13 @@ your email in its place. A new email (`c`) gets the whole screen.
 - `Esc` closes and keeps the draft
 - `Ctrl+P` switches between the editor and a preview
 - `Ctrl+Z`/`Ctrl+Y` undo and redo
+- `Ctrl+T` attaches a file. An Attach row opens under Subject: type the
+  file's path (`~/` is your home folder) and `Tab` or `Enter` takes a
+  suggestion, going into a folder or attaching a file. `Backspace` at the
+  start of the row selects the last file and a second one removes it.
+  Attachments stay with a saved draft, and a forward carries the original's.
+  riposte asks before sending an email that mentions an attachment and has
+  none.
 - `Ctrl+O` shows or folds the quoted original in a reply. It's sent in full
   either way.
 - In a list, `Enter` starts the next item, `Enter` on an empty item ends the

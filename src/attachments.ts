@@ -1,9 +1,18 @@
 import {execFile} from "node:child_process";
 import {existsSync} from "node:fs";
-import {mkdir, mkdtemp, writeFile} from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	readdir,
+	readFile,
+	stat,
+	writeFile,
+} from "node:fs/promises";
 import {homedir, tmpdir} from "node:os";
-import {extname, join} from "node:path";
+import {basename, extname, join} from "node:path";
 import {pathToFileURL} from "node:url";
+
+import {detectMimeType} from "nodemailer/lib/mime-funcs/mime-types";
 
 import {findPart} from "./inline.ts";
 import {openExternal} from "./links.ts";
@@ -207,6 +216,86 @@ export function typeOf(attachment: Attachment): string {
 
 export function tildePath(path: string, home = homedir()): string {
 	return path.startsWith(home + "/") ? `~${path.slice(home.length)}` : path;
+}
+
+export function expandPath(path: string, home = homedir()): string {
+	return path === "~" || path.startsWith("~/") ? home + path.slice(1) : path;
+}
+
+// Most servers refuse an email over 25 MB, and base64 adds a third.
+export const SEND_LIMIT = 25 * 1024 * 1024 * 3 / 4;
+
+export async function readAttachment(
+	path: string,
+	home = homedir(),
+): Promise<Attachment> {
+	const full = expandPath(path.trim(), home);
+	const info = await stat(full).catch(() => null);
+	if (!info) {
+		throw new Error(`No file at ${path.trim()}`);
+	}
+
+	if (!info.isFile()) {
+		throw new Error(`${path.trim()} is a folder, not a file`);
+	}
+
+	const content = new Uint8Array(await readFile(full));
+	const filename = basename(full);
+	return {
+		filename,
+		mimeType: detectMimeType(filename),
+		size: content.length,
+		content,
+	};
+}
+
+export interface PathChoice {
+	name: string;
+	path: string;
+	folder: boolean;
+}
+
+const CHOICES = 8;
+
+/** Files and folders that complete a path being typed, folders ending in /. */
+export async function completePath(
+	typed: string,
+	home = homedir(),
+): Promise<PathChoice[]> {
+	const at = typed.lastIndexOf("/");
+	if (at < 0) {
+		return [];
+	}
+
+	const parent = typed.slice(0, at + 1);
+	const prefix = typed.slice(at + 1).toLowerCase();
+	const entries = await readdir(expandPath(parent, home), {withFileTypes: true})
+		.catch(() => []);
+	const choices: PathChoice[] = [];
+	for (const entry of entries) {
+		const name = entry.name;
+		if (
+			!name.toLowerCase().startsWith(prefix) ||
+			(name.startsWith(".") && !prefix.startsWith("."))
+		) {
+			continue;
+		}
+
+		let folder = entry.isDirectory();
+		if (entry.isSymbolicLink()) {
+			const info = await stat(join(expandPath(parent, home), name))
+				.catch(() => null);
+			if (!info) {
+				continue;
+			}
+
+			folder = info.isDirectory();
+		}
+
+		choices.push({name, path: parent + name + (folder ? "/" : ""), folder});
+	}
+
+	return choices.sort((a, b) => a.name.localeCompare(b.name)).slice(0, CHOICES);
 }
 
 export type AttachmentAction = "open" | "save";

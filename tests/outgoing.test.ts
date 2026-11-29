@@ -4,6 +4,7 @@ import {readMessage} from "../src/message.ts";
 import {
 	buildMessage,
 	chipsOf,
+	draftFrom,
 	emptyDraft,
 	forwardDraft,
 	renderMarkdown,
@@ -103,6 +104,47 @@ test("a forward carries the original's headers and text", () => {
 	expect(draft.body).toContain("Subject: Engines");
 	expect(draft.body).toContain("The engine weaves.");
 	expect(draft.inReplyTo).toBe("");
+});
+
+test("attachments go out with an email, come back with its draft, and follow a forward", async () => {
+	const file = {
+		filename: "notes.txt",
+		mimeType: "text/plain",
+		size: 5,
+		content: new TextEncoder().encode("hello"),
+	};
+	const picture = {
+		filename: "dot.png",
+		mimeType: "image/png",
+		size: 4,
+		content: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+	};
+	const draft = {
+		...emptyDraft(),
+		to: "ada@example.com",
+		subject: "Files",
+		body: "Here they are.\n",
+		attachments: [file, picture],
+	};
+	const outgoing = await buildMessage(draft, "Me <me@example.com>");
+	const message = await readMessage(outgoing.raw);
+	expect(message.text.trimEnd()).toBe("Here they are.");
+	expect(
+		message.attachments!.map(({filename, mimeType, content}) =>
+			[filename, mimeType, [...content]]),
+	).toEqual([
+		["notes.txt", "text/plain", [...file.content]],
+		["dot.png", "image/png", [...picture.content]],
+	]);
+	const reopened = draftFrom(message, "id");
+	expect(reopened.attachments!.map((each) => each.filename))
+		.toEqual(["notes.txt", "dot.png"]);
+	const again = await readMessage(
+		(await buildMessage(reopened, "Me <me@example.com>")).raw,
+	);
+	expect(again.attachments!.map((each) => each.size)).toEqual([5, 4]);
+	expect(forwardDraft(message).attachments!.map((each) => each.filename))
+		.toEqual(["notes.txt", "dot.png"]);
 });
 
 test("a draft keeps one Message-ID however often it is built", async () => {

@@ -2,6 +2,8 @@ import type {Context, Element} from "@b9g/crank";
 import type * as CrankEditable from "@b9g/crankeditable";
 import type {Keyer} from "@b9g/revise/keyer.js";
 
+import {Attach, ATTACH_STYLE} from "./attach.tsx";
+import type {Attachment} from "./attachments.ts";
 import {type Contact, formatContact, matchContacts} from "./contacts.ts";
 import {keyName} from "./keys.ts";
 import {continueBlock, indentItem} from "./markdown-keys.ts";
@@ -53,6 +55,7 @@ export const COMPOSE_STYLE = `
 	.editor .text { outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 	.quote-fold > summary { color: #8a8a8a; cursor: pointer; }
 	${MARKDOWN_LINES_STYLE}
+	${ATTACH_STYLE}
 	.preview { min-height: 6lh; padding: 0 1ch; }
 	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; white-space: nowrap; overflow: hidden; }
 	.compose .status > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -92,6 +95,7 @@ export function *Compose(
 	const state = new EditableState({value: withNewline(draft.body)});
 	let showPreview = false;
 	let quoteOpen = false;
+	let attaching = false;
 	let root: HTMLElement | null = null;
 	const listeners = new Set<() => unknown>();
 	const subscribe = (listener: () => unknown) => {
@@ -114,6 +118,12 @@ export function *Compose(
 		if (area && area.ownerDocument.activeElement === area.firstElementChild) {
 			bodyCursor = area.getSelectionRange().start;
 		}
+	};
+
+	const enterBody = () => {
+		const cursor = bodyCursor ?? writtenPart(state.value).length;
+		focusBody();
+		bodyArea()?.setSelectionRange(cursor, cursor);
 	};
 
 	const document = globalThis.document;
@@ -156,6 +166,7 @@ export function *Compose(
 			root.querySelector<HTMLElement>('.recipients[data-name="to"]'),
 			root.querySelector<HTMLElement>('.recipients[data-name="cc"]'),
 			root.querySelector<HTMLElement>(".field.subject input"),
+			root.querySelector<HTMLElement>(".field.attach input"),
 			showPreview ? null : root.querySelector<HTMLElement>(".text"),
 		].filter((stop): stop is HTMLElement => !!stop);
 		const focused = root.ownerDocument.activeElement;
@@ -164,11 +175,27 @@ export function *Compose(
 			? (by > 0 ? 0 : stops.length - 1)
 			: (at + by + stops.length) % stops.length;
 		const stop = stops[next];
-		const cursor = bodyCursor ?? writtenPart(state.value).length;
-		stop?.focus();
 		if (stop && stop.classList.contains("text")) {
-			bodyArea()?.setSelectionRange(cursor, cursor);
+			enterBody();
+		} else {
+			stop?.focus();
 		}
+	};
+
+	const attach = () => {
+		this.after(() => {
+			const input =
+				root && root.querySelector<HTMLElement>(".field.attach input");
+			input?.focus();
+		});
+		this.refresh(() => {
+			attaching = true;
+			showPreview = false;
+		});
+	};
+
+	const onattached = (files: Attachment[]) => {
+		this.refresh(() => draft.attachments = files);
 	};
 
 	const onkeydown = (ev: Event) => {
@@ -207,6 +234,10 @@ export function *Compose(
 			case "<C-o>":
 				ev.preventDefault();
 				toggleQuote();
+				break;
+			case "<C-t>":
+				ev.preventDefault();
+				attach();
 				break;
 			case "<Tab>":
 				ev.preventDefault();
@@ -335,6 +366,13 @@ export function *Compose(
 							<label>Subject:</label>
 							<input value={draft.subject} oninput={subject} />
 						</div>
+						{(attaching || !!draft.attachments?.length) && (
+							<Attach
+								files={draft.attachments ?? []}
+								onchange={onattached}
+								ondone={enterBody}
+							/>
+						)}
 					</div>
 				</div>
 				<div class="panes">
@@ -364,7 +402,7 @@ export function *Compose(
 					<span class="spacer" />
 					<span>
 						<kbd>Ctrl+P</kbd> {showPreview ? "edit" : "preview"} ·{" "}
-						<kbd>Ctrl+O</kbd> quote · <kbd>Ctrl+Z</kbd> undo
+						<kbd>Ctrl+O</kbd> quote · <kbd>Ctrl+T</kbd> attach
 					</span>
 				</div>
 			</div>

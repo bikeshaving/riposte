@@ -30,7 +30,17 @@ async function statePath(): Promise<string> {
 test("an email still waiting when riposte stops is sent on the next start", async () => {
 	const path = await statePath();
 	const first = createOutbox({path, send: () => Promise.resolve()});
-	first.add(outgoing("Left behind"), {...emptyDraft(), to: "ada"}, 60);
+	const file = {
+		filename: "dot.png",
+		mimeType: "image/png",
+		size: 3,
+		content: new Uint8Array([0x89, 0, 0xff]),
+	};
+	first.add(
+		outgoing("Left behind"),
+		{...emptyDraft(), to: "ada", attachments: [file]},
+		60,
+	);
 	await until(async () => (await readOutbox(path)).length === 1);
 	first.dispose();
 
@@ -49,6 +59,7 @@ test("an email still waiting when riposte stops is sent on the next start", asyn
 	expect(new TextDecoder().decode(sent[0].outgoing.raw))
 		.toContain("Subject: Left behind");
 	expect(sent[0].draft.to).toBe("ada");
+	expect(sent[0].draft.attachments).toEqual([file]);
 	expect(await readOutbox(path)).toEqual([]);
 });
 

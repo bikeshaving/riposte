@@ -1,4 +1,4 @@
-import {mkdtemp, readFile, writeFile} from "node:fs/promises";
+import {mkdir, mkdtemp, readFile, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
@@ -6,9 +6,11 @@ import {expect, test} from "@b9g/libuild/test";
 import MailComposer from "nodemailer/lib/mail-composer";
 
 import {
+	completePath,
 	formatSize,
 	freePath,
 	isRisky,
+	readAttachment,
 	safeName,
 	saveAttachment,
 	tildePath,
@@ -90,4 +92,30 @@ test("saving never replaces a file that is already there", async () => {
 	expect(await readFile(join(directory, "notes.pdf"), "utf8")).toBe("old");
 	expect(await readFile(first, "utf8")).toBe("new");
 	expect(tildePath("/home/ada/Downloads/x", "/home/ada")).toBe("~/Downloads/x");
+});
+
+test("a typed path completes to files and folders, and a file is read with its type", async () => {
+	const home = await mkdtemp(join(tmpdir(), "riposte-attach-"));
+	await mkdir(join(home, "Documents"));
+	await writeFile(join(home, "Documents", "report.pdf"), "%PDF");
+	await writeFile(join(home, "draft.txt"), "words");
+	await writeFile(join(home, ".hidden"), "");
+	expect((await completePath("~/", home)).map((choice) => choice.path))
+		.toEqual(["~/Documents/", "~/draft.txt"]);
+	expect((await completePath("~/d", home)).map((choice) => choice.name))
+		.toEqual(["Documents", "draft.txt"]);
+	expect((await completePath("~/.", home)).map((choice) => choice.name))
+		.toEqual([".hidden"]);
+	expect(await completePath("~/Nowhere/", home)).toEqual([]);
+	expect(await completePath("report", home)).toEqual([]);
+
+	const file = await readAttachment("~/Documents/report.pdf", home);
+	expect([file.filename, file.mimeType, file.size])
+		.toEqual(["report.pdf", "application/pdf", 4]);
+	await expect(readAttachment("~/missing.txt", home)).rejects.toThrow(
+		"No file at ~/missing.txt",
+	);
+	await expect(readAttachment("~/Documents", home)).rejects.toThrow(
+		"~/Documents is a folder, not a file",
+	);
 });

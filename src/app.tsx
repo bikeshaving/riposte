@@ -229,6 +229,8 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"`Ctrl+W`  move between the draft and the list or conversation above it",
 		"`Ctrl+O`  show or fold the quoted reply   `Shift+Tab`  to the recipients",
 		"`Ctrl+Z`  undo   `Ctrl+Y`  redo   `Tab`  next field",
+		"`Ctrl+T`  attach a file: type its path, `Tab` or `Enter` takes a suggestion",
+		"  In Attach, `Backspace` at the start selects the last file, again to remove it",
 		"In To and Cc: `Ctrl+N` `Ctrl+P`  choose a suggestion   `Tab` `Enter`  take it   `Esc`  hide",
 		"  `Backspace`  select the address before, again to remove   `Enter` or a click  edit it",
 	],
@@ -285,6 +287,7 @@ function fingerprint(draft: Draft): string {
 		draft.subject.trim(),
 		draft.body.trim(),
 		draft.from ?? "",
+		(draft.attachments ?? []).map((file) => [file.filename, file.size]),
 	]);
 }
 
@@ -1436,7 +1439,9 @@ export function *App(
 			book.revert(closing);
 			touchDrafts();
 		} else if (
-			closing && writtenPart(closing.body) && fingerprint(closing) !== pristine
+			closing &&
+			(writtenPart(closing.body) || closing.attachments?.length) &&
+			fingerprint(closing) !== pristine
 		) {
 			book.keep(closing);
 			touchDrafts();
@@ -2018,7 +2023,7 @@ export function *App(
 		}
 	};
 	const outbox = createOutbox({path: config.statePath, send: deliverWaiting});
-	const send = async () => {
+	const send = async (sure = false) => {
 		if (!draft || sending) {
 			return;
 		}
@@ -2035,6 +2040,20 @@ export function *App(
 
 		if (!smtpFor(draft.from || config.from)) {
 			say(markKeys("No SMTP server set up. Use `:w` to save a draft."));
+			return;
+		}
+
+		if (
+			!sure &&
+			!draft.attachments?.length &&
+			/\battach(?:ed|ment|ments|ing)?\b/i.test(writtenPart(draft.body))
+		) {
+			refresh(
+				() => confirming = {
+					text: `You mention an attachment, but nothing is attached. Send anyway? ${YES_NO}`,
+					yes: () => send(true),
+				},
+			);
 			return;
 		}
 

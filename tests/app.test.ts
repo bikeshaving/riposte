@@ -1,4 +1,4 @@
-import {mkdtemp} from "node:fs/promises";
+import {mkdtemp, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
@@ -8,6 +8,7 @@ import {SMTPServer} from "smtp-server";
 import {type Config, readState} from "../src/config.ts";
 import {writeDemo} from "../src/demo.ts";
 import {FakeIMAPStore} from "../src/fakeimap.ts";
+import {readMessage} from "../src/message.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, FakeTerminal, frame, type} from "./terminal.ts";
 
@@ -1180,6 +1181,61 @@ test("Ctrl+C takes back a waiting email and keeps riposte open", async () => {
 	} finally {
 		config.sendDelay = 0;
 	}
+});
+
+test("Ctrl+T attaches a file by its path, and the email asks before going without one it mentions", async () => {
+	delivered.length = 0;
+	await writeFile(join(root, "notes.txt"), "hello");
+	await writeFile(join(root, "other.csv"), "a,b");
+	await press("c");
+	await until(() => document.querySelector(".compose"));
+	await press("ada@example.com\t");
+	await press("\t");
+	await press("Files\t");
+	await press("The notes are attached.");
+	await press("\x13");
+	await until(() => document.querySelector(".prompt.confirm"));
+	expect(document.querySelector(".prompt.confirm").textContent).toBe(
+		"You mention an attachment, but nothing is attached. Send anyway? y/n",
+	);
+	expect(delivered.length).toBe(0);
+	await press("n");
+	expect(document.querySelector(".prompt.confirm")).toBe(null);
+	expect(document.querySelector(".compose").textContent)
+		.toContain("The notes are attached.");
+	expect(document.querySelector(".field.attach")).toBe(null);
+	await press("\x14");
+	await until(() => document.activeElement.closest(".field.attach"));
+	const input = document.querySelector(".field.attach input");
+	expect(input.value).toBe("~/");
+	input.value = "";
+	await press(`${root}/no`);
+	await until(() => document.querySelector(".compose .suggest .pick"));
+	expect(
+		[...document.querySelectorAll(".compose .suggest .pick")].map((el: any) =>
+			el.textContent),
+	).toEqual(["notes.txt"]);
+	await press("\t");
+	await until(() => document.querySelector(".field.attach .chip"));
+	expect(document.querySelector(".field.attach .chip").textContent.trim())
+		.toBe("notes.txt 5 B");
+	await press("other.csv\r");
+	await until(() =>
+		document.querySelectorAll(".field.attach .chip").length === 2);
+	input.value = "";
+	await press("\x7f");
+	expect(document.querySelector(".field.attach .chip.picked").textContent)
+		.toContain("other.csv");
+	await press("\x7f");
+	await until(() =>
+		document.querySelectorAll(".field.attach .chip").length === 1);
+	await press("\x13");
+	await until(() => delivered.length === 1);
+	const message = await readMessage(new TextEncoder().encode(delivered[0]));
+	expect(
+		message.attachments!.map((file) =>
+			[file.filename, new TextDecoder().decode(file.content)]),
+	).toEqual([["notes.txt", "hello"]]);
 });
 
 test("q sends what is waiting before it quits", async () => {

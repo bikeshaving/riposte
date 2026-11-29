@@ -1,5 +1,6 @@
 import {randomUUID} from "node:crypto";
 
+import type {Attachment} from "./attachments.ts";
 import {readOutbox, saveOutbox} from "./config.ts";
 import type {Draft, Outgoing} from "./outgoing.ts";
 
@@ -18,6 +19,13 @@ export interface OutboxOptions {
 function encode(entry: Waiting): string {
 	return JSON.stringify({
 		...entry,
+		draft: {
+			...entry.draft,
+			attachments: (entry.draft.attachments ?? []).map((file) => ({
+				...file,
+				content: Buffer.from(file.content).toString("base64"),
+			})),
+		},
 		outgoing: {
 			...entry.outgoing,
 			raw: Buffer.from(entry.outgoing.raw).toString("base64"),
@@ -26,12 +34,24 @@ function encode(entry: Waiting): string {
 }
 
 function decode(value: string): Waiting {
-	const entry = JSON.parse(value) as Waiting &
-		{outgoing: {raw: string}; draft: {savedAt?: string}};
+	const entry = JSON.parse(value) as
+		Omit<Waiting, "draft" | "outgoing"> &
+		{
+			outgoing: Omit<Outgoing, "raw"> & {raw: string};
+			draft: Omit<Draft, "savedAt" | "attachments"> &
+				{
+					savedAt?: string;
+					attachments?: Array<Omit<Attachment, "content"> & {content: string}>;
+				};
+		};
 	return {
 		...entry,
 		draft: {
 			...entry.draft,
+			attachments: (entry.draft.attachments ?? []).map((file) => ({
+				...file,
+				content: new Uint8Array(Buffer.from(file.content, "base64")),
+			})),
 			savedAt: entry.draft.savedAt ? new Date(entry.draft.savedAt) : undefined,
 		},
 		outgoing: {

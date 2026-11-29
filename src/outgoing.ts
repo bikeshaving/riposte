@@ -3,6 +3,7 @@ import {randomUUID} from "node:crypto";
 import {Marked, type Tokens} from "marked";
 import MailComposer from "nodemailer/lib/mail-composer";
 
+import type {Attachment} from "./attachments.ts";
 import type {Message} from "./message.ts";
 
 export interface Draft {
@@ -16,6 +17,7 @@ export interface Draft {
 	savedAt?: Date;
 	messageId: string;
 	from?: string;
+	attachments?: Attachment[];
 }
 
 export function emptyDraft(): Draft {
@@ -66,6 +68,7 @@ export function draftFrom(message: Message, saved: string): Draft {
 		saved,
 		messageId: message.messageId,
 		from: message.from,
+		attachments: [...message.attachments ?? []],
 	};
 }
 
@@ -106,6 +109,7 @@ export function forwardDraft(message: Message, original = message.text): Draft {
 			? message.subject
 			: `Fwd: ${message.subject}`,
 		body: `\n\n${header}\n\n${original.trimEnd()}\n`,
+		attachments: [...message.attachments ?? []],
 	};
 }
 
@@ -312,6 +316,11 @@ export async function buildMessage(
 		inReplyTo: draft.inReplyTo || undefined,
 		references: draft.references || undefined,
 		messageId: draft.messageId,
+		attachments: (draft.attachments ?? []).map((file) => ({
+			filename: file.filename,
+			contentType: file.mimeType,
+			content: Buffer.from(file.content),
+		})),
 	}).compile();
 	const envelope = node.getEnvelope();
 	return {
