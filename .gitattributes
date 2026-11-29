@@ -1,0 +1,2 @@
+# Check files out with LF on every platform; the lint rules read line endings.
+* text=auto eol=lf
