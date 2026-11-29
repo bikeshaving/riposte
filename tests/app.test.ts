@@ -591,7 +591,7 @@ test("z undoes archive, delete, move and unread in the list", async () => {
 	await press("I");
 	await until(() => unread() !== before);
 	await press("z");
-	await until(() => unread() === before);
+	await until(() => unread() === before && notice() === "Marked unread again.");
 	await press("z");
 	await until(() => notice() === "Nothing to undo.");
 	expect(rows().length).toBe(10);

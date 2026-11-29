@@ -2114,8 +2114,18 @@ export function *App(
 		entry: Exclude<Undo, {kind: "group"} | {kind: "send"} | {kind: "discard"}>,
 	): Promise<{text: string; restored?: Summary | null}> => {
 		if (entry.kind === "seen") {
-			entry.summary.seen = entry.seen;
+			// The list may have been loaded again since the mark was made, so
+			// the row to change is found by its id.
+			const mark = () => {
+				for (const each of [entry.summary, ...summaries, ...related]) {
+					if (each.id === entry.summary.id) {
+						each.seen = entry.seen;
+					}
+				}
+			};
+			refresh(mark);
 			entry.summary.id = await store.setSeen(entry.summary.id, entry.seen);
+			refresh(mark);
 			return {text: entry.seen ? "Marked read again." : "Marked unread again."};
 		}
 

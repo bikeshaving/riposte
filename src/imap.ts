@@ -72,6 +72,9 @@ export class IMAPStore implements Store {
 	// the server. A list read meanwhile already shows them as they will be.
 	leaving: Set<string>;
 	marking: Map<string, boolean>;
+	marks: Map<string, Promise<unknown>>;
+	marked: Map<string, number>;
+	stamp: number;
 	counts: {connections: number; drops: number; syncs: number; reads: number};
 
 	constructor(
@@ -92,6 +95,9 @@ export class IMAPStore implements Store {
 		this.secret = null;
 		this.leaving = new Set();
 		this.marking = new Map();
+		this.marks = new Map();
+		this.marked = new Map();
+		this.stamp = 0;
 		this.known = [];
 		this.cachePath = cache;
 		this.opening = null;
@@ -415,6 +421,7 @@ export class IMAPStore implements Store {
 				changed = true;
 			}
 
+			const began = this.stamp;
 			const known = await cache.flags(folder.path);
 			if (known.size) {
 				const oldest = Math.min(...known.keys());
@@ -436,9 +443,16 @@ export class IMAPStore implements Store {
 					changed = true;
 				}
 
+				// A mark made here since this sync began is newer than what the
+				// server said, so it stands.
 				for (const [uid, seen] of current) {
+					const id = encodeId(folder.path, uid);
+					if ((this.marked.get(id) ?? 0) > began) {
+						continue;
+					}
+
 					if (known.has(uid) && known.get(uid) !== seen) {
-						await cache.setSeen(encodeId(folder.path, uid), seen);
+						await cache.setSeen(id, seen);
 						changed = true;
 					}
 				}
@@ -659,35 +673,44 @@ export class IMAPStore implements Store {
 			});
 	}
 
+	// Marks on one email go to the server in the order they were asked for, so
+	// an undo sent while the first mark is on its way can't land before it.
 	async setSeen(id: string, seen: boolean): Promise<string> {
-		const [path, uid] = decodeId(id);
 		this.marking.set(id, seen);
+		this.marked.set(id, ++this.stamp);
+		const before = this.marks.get(id) ?? Promise.resolve();
+		const mark = before.catch(() => undefined).then(() =>
+			this.writeSeen(id, seen));
+		this.marks.set(id, mark);
 		try {
-			await this.pool.use(
-				path,
-				async (client) => {
-					if (seen) {
-						await client.messageFlagsAdd(String(uid), ["\\Seen"], {uid: true});
-					} else {
-						await client.messageFlagsRemove(
-							String(uid),
-							["\\Seen"],
-							{uid: true},
-						);
-					}
-				},
-				{write: true},
-			);
-
-			const cache = await this.cache();
-			await cache?.setSeen(id, seen);
+			await mark;
 		} finally {
-			if (this.marking.get(id) === seen) {
+			if (this.marks.get(id) === mark) {
+				this.marks.delete(id);
 				this.marking.delete(id);
 			}
 		}
 
 		return id;
+	}
+
+	async writeSeen(id: string, seen: boolean): Promise<void> {
+		const [path, uid] = decodeId(id);
+		await this.pool.use(
+			path,
+			async (client) => {
+				if (seen) {
+					await client.messageFlagsAdd(String(uid), ["\\Seen"], {uid: true});
+				} else {
+					await client.messageFlagsRemove(String(uid), ["\\Seen"], {uid: true});
+				}
+			},
+			{write: true},
+		);
+
+		const cache = await this.cache();
+		await cache?.setSeen(id, seen);
+		this.marked.set(id, ++this.stamp);
 	}
 
 	async move(id: string, to: Role | Folder): Promise<string | null> {
