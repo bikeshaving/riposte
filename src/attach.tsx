@@ -33,7 +33,10 @@ export function *Attach(
 	this: Context<AttachProps>,
 	props: AttachProps,
 ): Generator<Element> {
-	let value = "~/";
+	// The input is empty until it has focus; then it starts in the folder the
+	// last file came from.
+	let folder = "~/";
+	let value = "";
 	let choices = null as PathChoice[] | null;
 	let index = 0;
 	let picked = false;
@@ -57,7 +60,8 @@ export function *Attach(
 			const file = await readAttachment(path, props.home);
 			props.onchange([...props.files, file]);
 			this.refresh(() => {
-				value = path.slice(0, path.lastIndexOf("/") + 1);
+				folder = path.slice(0, path.lastIndexOf("/") + 1) || folder;
+				value = "";
 				choices = null;
 				error = "";
 			});
@@ -81,16 +85,36 @@ export function *Attach(
 		}
 	};
 
+	// Suggestions that no longer match what is typed go at once, so Enter
+	// can't take one of them before the new ones arrive.
 	const oninput = (ev: Event) => {
 		value = (ev.target as HTMLInputElement).value;
 		error = "";
 		picked = false;
+		const typed = value.toLowerCase();
+		const left = (choices ?? []).filter((choice) =>
+			choice.path.toLowerCase().startsWith(typed));
+		choices = left.length ? left : null;
+		index = 0;
+		void suggest();
+	};
+
+	const start = () => {
+		if (!value) {
+			this.refresh(() => value = folder);
+		}
+
 		void suggest();
 	};
 
 	const onkeydown = (ev: Event) => {
 		const key = keyName(ev as KeyboardEvent);
 		const input = ev.target as HTMLInputElement;
+		if (key === "<C-t>" && !value) {
+			start();
+			return;
+		}
+
 		if (choices) {
 			const count = choices.length;
 			switch (key) {
@@ -146,12 +170,13 @@ export function *Attach(
 		}
 	};
 
-	const onfocus = () => {
-		void suggest();
-	};
 	const onblur = () => {
 		asked++;
 		this.refresh(() => {
+			if (value === folder) {
+				value = "";
+			}
+
 			choices = null;
 			picked = false;
 		});
@@ -179,7 +204,7 @@ export function *Attach(
 						spellcheck="false"
 						oninput={oninput}
 						onkeydown={onkeydown}
-						onfocus={onfocus}
+						onfocus={start}
 						onblur={onblur}
 					/>
 				</div>

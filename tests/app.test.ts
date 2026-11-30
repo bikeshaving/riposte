@@ -1207,7 +1207,7 @@ test("Ctrl+T attaches a file by its path, and the email asks before going withou
 	await press("\x14");
 	await until(() => document.activeElement.closest(".field.attach"));
 	const input = document.querySelector(".field.attach input");
-	expect(input.value).toBe("~/");
+	await until(() => input.value === "~/");
 	input.value = "";
 	await press(`${root}/no`);
 	await until(() => document.querySelector(".compose .suggest .pick"));
@@ -1219,10 +1219,13 @@ test("Ctrl+T attaches a file by its path, and the email asks before going withou
 	await until(() => document.querySelector(".field.attach .chip"));
 	expect(document.querySelector(".field.attach .chip").textContent.trim())
 		.toBe("notes.txt 5 B");
+	expect(input.value).toBe("");
+	await press("\x14");
+	await until(() => input.value === `${root}/`);
 	await press("other.csv\r");
 	await until(() =>
 		document.querySelectorAll(".field.attach .chip").length === 2);
-	input.value = "";
+	expect(input.value).toBe("");
 	await press("\x7f");
 	expect(document.querySelector(".field.attach .chip.picked").textContent)
 		.toContain("other.csv");

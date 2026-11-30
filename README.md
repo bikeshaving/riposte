@@ -197,7 +197,8 @@ your email in its place. A new email (`c`) gets the whole screen.
 - `Ctrl+Z`/`Ctrl+Y` undo and redo
 - `Ctrl+T` attaches a file. An Attach row opens under Subject: type the
   file's path (`~/` is your home folder) and `Tab` or `Enter` takes a
-  suggestion, going into a folder or attaching a file. `Backspace` at the
+  suggestion, going into a folder or attaching a file. `Ctrl+T` again
+  starts the next file in the same folder. `Backspace` at the
   start of the row selects the last file and a second one removes it.
   Attachments stay with a saved draft, and a forward carries the original's.
   riposte asks before sending an email that mentions an attachment and has
