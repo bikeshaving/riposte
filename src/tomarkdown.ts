@@ -422,8 +422,13 @@ function blocks(root: Node, context: Context): string {
 	return out.join("\n\n");
 }
 
+// A picture and a name that link to the same place, one above the other,
+// come out as the same line twice.
+const TWICE = /^(\[(?:\\.|[^\]\\])*\]\([^()\s]+\))(?:\n\n\1)+$/gm;
+
 export function htmlToMarkdown(root: Node): string {
 	return blocks(root, {pre: false, sheets: sheetsOf(root)})
 		.replace(/\n{3,}/g, "\n\n")
+		.replace(TWICE, "$1")
 		.trim();
 }

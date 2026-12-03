@@ -85,4 +85,11 @@ test("newsletter layouts read as Markdown", () => {
 				'<div class="pre">preview</div><p class="eyebrow">Release</p>',
 		),
 	).toBe("RELEASE");
+	expect(
+		convert(
+			'<table><tr><td><a href="https://e.com/p"><img alt="Valve oil"></a></td></tr>' +
+				'<tr><td><a href="https://e.com/p">Valve oil</a></td></tr>' +
+				'<tr><td><a href="https://e.com/p">Buy it</a></td></tr></table>',
+		),
+	).toBe("[Valve oil](https://e.com/p)\n\n[Buy it](https://e.com/p)");
 });
