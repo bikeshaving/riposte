@@ -1152,6 +1152,8 @@ export function *Pager(
 							{several ? namesOnly(shown.to) : shown.to}
 							{shown.cc && <span class="label"> cc </span>}
 							{several ? namesOnly(shown.cc) : shown.cc}
+							{shown.bcc && <span class="label"> bcc </span>}
+							{shown.bcc && (several ? namesOnly(shown.bcc) : shown.bcc)}
 						</span>
 						{files.length > 0 && !(active && attaching) && (
 							<span class="attached">

@@ -36,7 +36,8 @@ the raw headers, how it was authenticated, and where its links really go.
   then the terminal would open them unchecked.
 - **The mailbox.** Gmail-style conversations, folders, Vim keys with counts,
   `:` commands, the mouse, and search that filters the list as you type and
-  then adds the server's matches.
+  then adds the server's matches. `s` stars, and `x` selects several
+  conversations for the next key to act on.
 - **Accounts.** Onboarding for Gmail and iCloud: address, name and app
   password, a real sign-in check with plain explanations, and the password
   in the system keychain.
@@ -48,7 +49,8 @@ the raw headers, how it was authenticated, and where its links really go.
   loads 200 at a time as you scroll.
 - **Writing.** Markdown with a preview, sent as `multipart/alternative`;
   replies with quoting and threading headers; recipient chips with
-  suggestions from your mail and from CardDAV; several From addresses.
+  suggestions from your mail and from CardDAV; Bcc; several From addresses,
+  each with its own signature.
 - **Undo** for archive, delete and read state, and undo send: an email waits
   10 seconds in an outbox saved to disk before it goes.
 - **Shipping.** A Bun binary per platform for macOS and Linux on arm64 and
@@ -59,7 +61,7 @@ the raw headers, how it was authenticated, and where its links really go.
 ## Next
 
 - **The keys.** Settle the mailbox keys before the first release, including
-  what archives and a way to select several conversations at once.
+  what archives.
 - **Real-account use.** Daily use on Gmail and iCloud, and the questions in
   [Open questions](#open-questions).
 - **The email view in an iframe,** now that TermDOM draws iframes.

@@ -60,6 +60,7 @@ type Undo =
 	{kind: "send"; id: string} |
 	{kind: "discard"; draft: Draft} |
 	{kind: "seen"; summary: Summary; seen: boolean} |
+	{kind: "starred"; summary: Summary; starred: boolean} |
 	{
 		kind: "move";
 		action: "archive" | "delete" | "spam" | "move";
@@ -116,6 +117,12 @@ export const APP_STYLE = `
 	.row .flag { width: 2ch; color: #ffaf00; }
 	.row .date { display: block; flex: none; width: 8ch; margin-left: 2ch; text-align: right; color: #8a8a8a; }
 	.row.selected .flag { color: #af5f00; }
+	.row .star { width: 2ch; color: #ffd75f; }
+	.row.selected .star { color: #875f00; }
+	.row.picked { background-color: #1f3d44; }
+	.row.picked .flag { color: #6dc5d5; }
+	.row.picked.selected { background-color: #a9d6de; }
+	.row.picked.selected .flag { color: #005f6b; }
 	.row.selected .date { color: #444444; }
 	.row .from { width: 22ch; display: flex; margin-right: 2ch; }
 	.row .from .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -196,11 +203,14 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"`r`  reply   `a`  reply all   `f`  forward",
 		"Each row is a conversation, and these act on all of its emails here:",
 		"  `e`  archive   `d` `#`  delete (asks first)   `!`  spam, or not spam in Spam   `v`  move to",
-		"  `U`  mark unread   `I`  mark read",
+		"  `U`  mark unread   `I`  mark read   `s`  star, or remove the star",
+		"`x`  select the conversation and move down; then the keys above act on every",
+		"  selected one, and `Esc` clears the selection",
 		"`z`  undo, including a send in its first 10 seconds",
 		"`R` `Ctrl+R`  check for new mail",
 		"`X`  unsubscribe from a mailing list (asks first)",
 		"`/`  search: filters as you type, then adds matches from the server   `Esc`  clear",
+		"`:signature`  write the signature that new emails and replies start with",
 		"`:`  command   `Ctrl+Q`  quit   `Ctrl+C`  copy the selection, or take back a send   `?`  close this",
 	],
 	message: [
@@ -215,7 +225,7 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"`gh`  headers   `gr`  delivery route   `gm`  parts   `gs`  source",
 		"`gc`  sender checks (or click the mark after From)",
 		"`r`  reply   `a`  reply all   `f`  forward",
-		"`e`  archive   `d` `#`  delete (asks first)   `!`  spam or not spam   `v`  move to   `U`  mark unread",
+		"`e`  archive   `d` `#`  delete (asks first)   `!`  spam or not spam   `v`  move to   `U`  mark unread   `s`  star",
 		"`z`  undo   Your reply draft sits on top: `Enter` or `r` continues it, `d` deletes it",
 		"`X`  unsubscribe from a mailing list (asks first)",
 		"`R` `Ctrl+R`  check for new mail",
@@ -229,9 +239,10 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"`Ctrl+W`  move between the draft and the list or conversation above it",
 		"`Ctrl+O`  show or fold the quoted reply   `Shift+Tab`  to the recipients",
 		"`Ctrl+Z`  undo   `Ctrl+Y`  redo   `Tab`  next field",
+		"`Ctrl+B`  add a Bcc row",
 		"`Ctrl+T`  attach a file: type its path, `Tab` or `Enter` takes a suggestion",
 		"  In Attach, `Backspace` at the start selects the last file, again to remove it",
-		"In To and Cc: `Ctrl+N` `Ctrl+P`  choose a suggestion   `Tab` `Enter`  take it   `Esc`  hide",
+		"In To, Cc and Bcc: `Ctrl+N` `Ctrl+P`  choose a suggestion   `Tab` `Enter`  take it   `Esc`  hide",
 		"  `Backspace`  select the address before, again to remove   `Enter` or a click  edit it",
 	],
 };
@@ -284,6 +295,7 @@ function fingerprint(draft: Draft): string {
 	return JSON.stringify([
 		draft.to.trim(),
 		draft.cc.trim(),
+		(draft.bcc ?? "").trim(),
 		draft.subject.trim(),
 		draft.body.trim(),
 		draft.from ?? "",
@@ -350,6 +362,9 @@ export function *App(
 	let drafts = book.entries;
 	const touchDrafts = () => drafts = book.entries;
 	let selected = 0;
+	// Conversations picked with x, by the id of any email in them, so a pick
+	// survives the list loading again and a new email joining the conversation.
+	const picked = new Set<string>();
 	let filter = "";
 	let prompt = null as Prompt | null;
 	let help = false;
@@ -834,6 +849,7 @@ export function *App(
 		summaries = [];
 		related = [];
 		selected = 0;
+		picked.clear();
 		filter = "";
 		limit = PAGE;
 		more = false;
@@ -1189,9 +1205,32 @@ export function *App(
 		}
 	};
 
+	// The address whose signature the composer is editing, when it is.
+	let signing: string | null = null;
+	const signatureFor = (from: string) => {
+		const signatures = config.signatures ?? {};
+		return signatures[addressOf(from)] ??
+			signatures[addressOf(config.from)] ??
+			"";
+	};
+
+	// A new email starts with the signature under two empty lines, and a
+	// reply has it above the quoted email.
+	const sign = (next: Draft): Draft => {
+		const signature = signatureFor(next.from || config.from);
+		if (signature && (!next.body || next.body.startsWith("\n"))) {
+			next.body = `\n\n${signature}\n${next.body.replace(/^\n+/, "\n")}`;
+		} else if (signature) {
+			next.body = `${next.body.trimEnd()}\n\n${signature}\n`;
+		}
+
+		return next;
+	};
+
 	const compose = (next: Draft) => {
 		gatherContacts();
 		next.messageId ||= newMessageId(next.from || config.from);
+		signing = null;
 		refresh(() => {
 			draft = next;
 			pristine = fingerprint(next);
@@ -1421,7 +1460,79 @@ export function *App(
 			next.from = from;
 		}
 
-		compose(next);
+		compose(sign(next));
+	};
+
+	const editSignature = (arg: string) => {
+		const [first = "", ...rest] = arg.trim().split(/\s+/);
+		const named = first.includes("@") ? addressOf(first) : "";
+		const address = named || addressOf(config.from);
+		const verb = named ? rest.join(" ") : arg.trim();
+		const signatures = {...config.signatures};
+		if (verb === "none") {
+			delete signatures[address];
+			config.signatures = signatures;
+			if (config.statePath) {
+				void saveState(config.statePath, {signatures}).catch(fail);
+			}
+
+			say(`No signature for ${address} now.`);
+			return;
+		}
+
+		if (verb) {
+			say(
+				markKeys(
+					"Use `:signature`, `:signature ADDRESS` or `:signature none`.",
+				),
+			);
+			return;
+		}
+
+		compose({
+			...emptyDraft(),
+			from: identities.find((entry) => addressOf(entry) === address),
+			subject: `Signature for ${address}`,
+			body: `${signatures[address] ?? ""}\n`,
+		});
+		signing = address;
+		say(
+			markKeys(
+				"Write the signature in the body. `Ctrl+S` or `Esc` keeps it, and `:q!` leaves it as it was.",
+			),
+		);
+	};
+
+	const keepSignature = (close: boolean) => {
+		const address = signing;
+		if (address === null || !draft) {
+			return;
+		}
+
+		const text = draft.body.trim();
+		const signatures = {...config.signatures};
+		if (text) {
+			signatures[address] = text;
+		} else {
+			delete signatures[address];
+		}
+
+		config.signatures = signatures;
+		if (config.statePath) {
+			void saveState(config.statePath, {signatures}).catch(fail);
+		}
+
+		pristine = fingerprint(draft);
+		if (close) {
+			signing = null;
+			refresh(() => draft = null);
+		}
+
+		say(
+			text
+				? `Signature kept for ${address}.`
+				: `No signature for ${address} now.`,
+		);
 	};
 
 	const back = () => {
@@ -1435,6 +1546,12 @@ export function *App(
 
 	const closeCompose = (keep = true) => {
 		const closing = draft;
+		if (signing !== null) {
+			signing = null;
+			refresh(() => draft = null);
+			return;
+		}
+
 		if (closing && !keep) {
 			book.revert(closing);
 			touchDrafts();
@@ -1568,6 +1685,33 @@ export function *App(
 		const row = currentRow();
 		return row ? threadOf(row).here : [];
 	};
+
+	const isPicked = (row: Summary) =>
+		picked.size > 0 && threadOf(row).here.some((each) => picked.has(each.id));
+	const pickedRows = () =>
+		view === "list" && picked.size ? visible().filter(isPicked) : [];
+	const chosenThreads = () => {
+		const rows = pickedRows();
+		return rows.length
+			? rows.map((row) => threadOf(row).here)
+			: [conversation()].filter((thread) => thread.length);
+	};
+	const chosenNow = () => chosenThreads().flat();
+	const pick = (count: number) => {
+		const rows = visible();
+		for (let i = selected; i < Math.min(rows.length, selected + count); i++) {
+			const here = threadOf(rows[i]).here;
+			if (isPicked(rows[i])) {
+				for (const each of here) {
+					picked.delete(each.id);
+				}
+			} else {
+				picked.add(rows[i].id);
+			}
+		}
+
+		move(selected + count);
+	};
 	let mine = {of: null as string[] | null, forms: new Set<string>()};
 	const isMine = (summary: Summary) => {
 		if (mine.of !== identities) {
@@ -1620,6 +1764,8 @@ export function *App(
 				: names[0] ?? "",
 			count: thread.messages.length,
 			unread: thread.here.some((summary) => !summary.seen),
+			starred: thread.here.some((summary) => summary.starred),
+			picked: isPicked(row),
 			date: thread.latest.date,
 			replyDraft: thread.messages.some((summary) => summary.replyDraft),
 			terms: searchTerms(),
@@ -1645,8 +1791,20 @@ export function *App(
 		chosen: Summary[],
 		target: Folder | Role,
 		action: "archive" | "delete" | "spam" | "move",
-	) => {
+	): Promise<void> => {
 		const from = originOf(chosen[0]);
+		const elsewhere = chosen.filter((summary) => originOf(summary) !== from);
+		if (elsewhere.length) {
+			// Picked search results can sit in two folders. Each folder's emails
+			// move together, and each move is undone by itself.
+			const first = chosen.filter((summary) => originOf(summary) === from);
+			await Promise.all([
+				moveTo(first, target, action),
+				moveTo(elsewhere, target, action),
+			]);
+			return;
+		}
+
 		const same = typeof target === "string"
 			? from.role === target
 			: target.path === from.path;
@@ -1662,6 +1820,7 @@ export function *App(
 		}
 
 		touchDrafts();
+		picked.clear();
 		const unseen = chosen.filter((summary) => !summary.seen).length;
 		const done = `${
 			action === "archive" ? "Archived." : action === "delete" ? "Moved to Trash." : action === "spam" ? "Marked as spam." : `Moved to ${typeof target === "string" ? target : target.name}.`
@@ -1735,7 +1894,7 @@ export function *App(
 
 	const act = async (
 		action: "archive" | "delete" | "unread" | "read" | "spam",
-		chosen = conversation(),
+		chosen = chosenNow(),
 	) => {
 		if (!chosen.length) {
 			return;
@@ -1800,16 +1959,69 @@ export function *App(
 	};
 
 	const askDelete = () => {
-		const chosen = conversation();
+		const threads = chosenThreads();
+		const chosen = threads.flat();
 		if (chosen.length) {
 			const subject = chosen[0].subject || "(no subject)";
 			const count = chosen.length > 1 ? ` (${chosen.length} emails)` : "";
+			const what = threads.length > 1
+				? `${threads.length} conversations`
+				: `“${subject}”${count}`;
 			refresh(
 				() => confirming = {
-					text: `Move “${subject}”${count} to Trash? ${YES_NO}`,
+					text: `Move ${what} to Trash? ${YES_NO}`,
 					yes: () => act("delete", chosen),
 				},
 			);
+		}
+	};
+
+	// A star goes on the newest email of a conversation, as in Gmail, and
+	// taking it off clears every email of the conversation here.
+	const star = async () => {
+		const threads = chosenThreads();
+		if (!threads.length) {
+			return;
+		}
+
+		if (!store.setStarred) {
+			say("This mailbox can't star emails.");
+			return;
+		}
+
+		const bare = threads.filter((thread) =>
+			!thread.some((each) => each.starred));
+		const on = bare.length > 0;
+		const changed = on
+			? bare.map((thread) => [...thread].sort(byDate)[0])
+			: threads.flat().filter((each) => each.starred);
+		undos.push({
+			kind: "group",
+			entries: changed.map((summary) => ({
+				kind: "starred",
+				summary,
+				starred: !on,
+			})),
+		});
+		refresh(() => {
+			for (const summary of changed) {
+				summary.starred = on;
+			}
+		});
+		say(on ? "Starred." : "Star removed.");
+		try {
+			await Promise.all(
+				changed.map(async (summary) => {
+					summary.id = await store.setStarred!(summary.id, on);
+				}),
+			);
+		} catch (error) {
+			refresh(() => {
+				for (const summary of changed) {
+					summary.starred = !on;
+				}
+			});
+			throw error;
 		}
 	};
 
@@ -1889,7 +2101,7 @@ export function *App(
 	};
 
 	const moveCurrent = async (name: string) => {
-		const chosen = conversation();
+		const chosen = chosenNow();
 		const target = findFolder(name);
 		if (!chosen.length) {
 			return;
@@ -1963,7 +2175,8 @@ export function *App(
 				return;
 			}
 
-			const saved = await store.save("drafts", outgoing.raw, outgoing.messageId)
+			const saved = await store
+				.save("drafts", outgoing.copy ?? outgoing.raw, outgoing.messageId)
 				.then(() => true, () => false);
 			if (!saved) {
 				say(`Not sent: ${reason}. riposte will try again when it next starts.`);
@@ -1992,13 +2205,13 @@ export function *App(
 			references: (sent.references ?? "").split(/\s+/).filter(Boolean),
 			threadId: replied?.threadId ?? "",
 		};
-		sources.set(mine.id, Promise.resolve(outgoing.raw));
+		sources.set(mine.id, Promise.resolve(outgoing.copy ?? outgoing.raw));
 		justSent = [mine, ...justSent];
 		try {
 			await saving;
 			await store.save(
 				"sent",
-				outgoing.raw,
+				outgoing.copy ?? outgoing.raw,
 				outgoing.messageId,
 				smtp !== config.smtp,
 			);
@@ -2025,6 +2238,11 @@ export function *App(
 	const outbox = createOutbox({path: config.statePath, send: deliverWaiting});
 	const send = async (sure = false) => {
 		if (!draft || sending) {
+			return;
+		}
+
+		if (signing !== null) {
+			keepSignature(true);
 			return;
 		}
 
@@ -2104,7 +2322,10 @@ export function *App(
 				each.kind === "move" && await each.moved.catch(() => undefined) === from
 			) {
 				each.moved = Promise.resolve(to);
-			} else if (each.kind === "seen" && each.summary.id === from) {
+			} else if (
+				(each.kind === "seen" || each.kind === "starred") &&
+				each.summary.id === from
+			) {
 				each.summary.id = to;
 			}
 		}
@@ -2127,6 +2348,23 @@ export function *App(
 			entry.summary.id = await store.setSeen(entry.summary.id, entry.seen);
 			refresh(mark);
 			return {text: entry.seen ? "Marked read again." : "Marked unread again."};
+		}
+
+		if (entry.kind === "starred") {
+			const mark = () => {
+				for (const each of [entry.summary, ...summaries, ...related]) {
+					if (each.id === entry.summary.id) {
+						each.starred = entry.starred;
+					}
+				}
+			};
+			refresh(mark);
+			entry.summary.id = await store.setStarred!(
+				entry.summary.id,
+				entry.starred,
+			);
+			refresh(mark);
+			return {text: entry.starred ? "Starred again." : "Star removed again."};
 		}
 
 		const movedTo = await entry.moved.catch(() => undefined);
@@ -2228,6 +2466,11 @@ export function *App(
 			return Promise.resolve();
 		}
 
+		if (signing !== null) {
+			keepSignature(close);
+			return Promise.resolve();
+		}
+
 		if (close) {
 			closeCompose();
 			say("");
@@ -2240,7 +2483,11 @@ export function *App(
 			const outgoing = await buildMessage(saved, config.from);
 			const previous = saved.saved;
 			saved.saved =
-				await store.save("drafts", outgoing.raw, outgoing.messageId) ?? "";
+				await store.save(
+					"drafts",
+					outgoing.copy ?? outgoing.raw,
+					outgoing.messageId,
+				) ?? "";
 			saved.savedAt = new Date();
 			book.settle(saved);
 			if (draft === saved) {
@@ -2290,11 +2537,13 @@ export function *App(
 		w: () => save(false),
 		wq: () => save(true),
 		x: () => save(true),
-		compose: () => compose(emptyDraft()),
+		compose: () => compose(sign(emptyDraft())),
+		signature: (arg) => editSignature(arg),
 		reply: () => reply(),
 		archive: () => act("archive"),
 		delete: () => askDelete(),
 		unread: () => act("unread"),
+		star: () => star(),
 		unsubscribe: () => askUnsubscribe(),
 		refresh: () => checkMail(),
 		folder: (name) => goTo(name),
@@ -2496,6 +2745,12 @@ export function *App(
 			case "spam":
 				void act(name).catch(fail);
 				break;
+			case "star":
+				void star().catch(fail);
+				break;
+			case "pick":
+				pick(n);
+				break;
 			case "move":
 				prompt = {kind: "move", value: ""};
 				break;
@@ -2526,7 +2781,7 @@ export function *App(
 				notice = plain ? "Emails open as plain text." : "Emails open as HTML.";
 				break;
 			case "compose":
-				compose(emptyDraft());
+				compose(sign(emptyDraft()));
 				break;
 			case "reply":
 			case "reply-all":
@@ -2546,7 +2801,9 @@ export function *App(
 				prompt = {kind: ":", value: ""};
 				break;
 			case "clear":
-				if (filter) {
+				if (picked.size) {
+					picked.clear();
+				} else if (filter) {
 					clearSearch();
 				} else {
 					move(0);
@@ -2737,6 +2994,8 @@ export function *App(
 			void askUnsubscribe().catch(fail);
 		} else if (name === "archive" || name === "unread" || name === "spam") {
 			void act(name).catch(fail);
+		} else if (name === "star") {
+			void star().catch(fail);
 		} else if (name === "move") {
 			refresh(() => prompt = {kind: "move", value: ""});
 		} else if (name === "images") {
@@ -2991,6 +3250,8 @@ export function *App(
 								: draft.saved ? "saved" : "not saved yet"
 							: loading
 							? ""
+							: pickedRows().length
+							? `${pickedRows().length} selected`
 							: filter.trim() && view === "list"
 							? `${list.length} ${list.length === 1 ? "match" : "matches"}`
 							: `${
@@ -3069,6 +3330,8 @@ export function *App(
 											data
 												.map((row, i) =>
 													`${days[i] ?? ""}|${row.summary.id}${row.unread ? "*" : ""}${
+														row.starred ? "s" : ""
+													}${row.picked ? "x" : ""}${
 														row.summary.draft ? "d" : ""
 													}${row.replyDraft ? "r" : ""}${row.count}${row.names}${
 														row.date?.getTime() ?? ""
@@ -3191,7 +3454,7 @@ export function *App(
 								onquit={() => draft ? closeEditor() : back()}
 								oncommand={onpagercommand}
 								onmailto={(fields: MailtoFields) =>
-									compose({...emptyDraft(), ...fields})}
+									compose(sign({...emptyDraft(), ...fields}))}
 							/>
 						)}
 					</div>
@@ -3257,6 +3520,8 @@ interface RowData {
 	names: string;
 	count: number;
 	unread: boolean;
+	starred: boolean;
+	picked: boolean;
 	date: Date | null;
 	replyDraft: boolean;
 	terms?: {from: string[]; subject: string[]};
@@ -3307,9 +3572,14 @@ function Row({row, selected}: {row: RowData; selected: boolean}): Element {
 		classes.push("selected");
 	}
 
+	if (row.picked) {
+		classes.push("picked");
+	}
+
 	return (
 		<div class={classes.join(" ")}>
-			<span class="flag">{row.unread ? "●" : ""}</span>
+			<span class="flag">{row.picked ? "✓" : row.unread ? "●" : ""}</span>
+			<span class="star">{row.starred ? "★" : ""}</span>
 			<span class="from">
 				<span class="name">{marked(row.names, row.terms?.from)}</span>
 				{row.count > 1 && <span class="count">{`(${row.count})`}</span>}

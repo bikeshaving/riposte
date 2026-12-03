@@ -17,6 +17,7 @@ export interface Config {
 	identities?: string[];
 	allowImages?: string[];
 	senders?: Record<string, SMTPConfig>;
+	signatures?: Record<string, string>;
 	statePath?: string | null;
 	sendDelay?: number;
 	offline?: boolean;
@@ -34,6 +35,7 @@ export interface State {
 	identities?: string[];
 	allowImages?: string[];
 	senders?: Record<string, SMTPConfig>;
+	signatures?: Record<string, string>;
 }
 
 const VERSION = 2;
@@ -111,6 +113,8 @@ export function readState(path: string): Promise<State> {
 				state.allowImages = JSON.parse(row.value) as string[];
 			} else if (row.key === "senders") {
 				state.senders = JSON.parse(row.value) as Record<string, SMTPConfig>;
+			} else if (row.key === "signatures") {
+				state.signatures = JSON.parse(row.value) as Record<string, string>;
 			}
 		}
 
@@ -135,6 +139,9 @@ export function saveState(path: string, state: State): Promise<void> {
 				: [],
 			...state.senders
 				? [{key: "senders", value: JSON.stringify(state.senders)}]
+				: [],
+			...state.signatures
+				? [{key: "signatures", value: JSON.stringify(state.signatures)}]
 				: [],
 		];
 		if (settings.length) {
@@ -191,6 +198,7 @@ export async function loadConfig(
 		identities: state.identities ?? [],
 		allowImages: state.allowImages ?? [],
 		senders: state.senders ?? {},
+		signatures: state.signatures ?? {},
 		statePath: path,
 	};
 }

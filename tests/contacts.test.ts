@@ -230,6 +230,15 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 		"Charles Babbage babbage@example.com",
 		"wheatstone@example.com",
 	]);
+	const bcc = () => document.querySelector('.recipients[data-name="bcc"]');
+	expect(bcc()).toBe(null);
+	await press("\x02");
+	await until(() => document.activeElement === bcc());
+	await press("mary@example.com,");
+	expect(bcc().parentElement.value).toBe("mary@example.com, \n");
+	expect(bcc().closest(".field").querySelector("label").textContent).toBe(
+		"Bcc:",
+	);
 	terminal.send("\x1b");
 	await until(() => !document.querySelector(".compose"));
 	terminal.send("\x11");

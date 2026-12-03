@@ -14,6 +14,7 @@ export interface Message {
 	from: string;
 	to: string;
 	cc: string;
+	bcc?: string;
 	subject: string;
 	date: string;
 	html: string;
@@ -62,6 +63,7 @@ export async function readMessage(
 		from: formatAddresses(email.from ? [email.from] : []),
 		to: formatAddresses(email.to ?? []),
 		cc: formatAddresses(email.cc ?? []),
+		bcc: formatAddresses(email.bcc ?? []) || undefined,
 		subject: email.subject ?? "",
 		date: email.date ?? "",
 		html: encrypted

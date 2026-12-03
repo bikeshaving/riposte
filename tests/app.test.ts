@@ -621,6 +621,58 @@ test("pressing e twice quickly archives two emails, not one twice", async () => 
 	expect(subjects().sort()).toEqual([...before].sort());
 });
 
+test("s stars a conversation, and z takes the star back", async () => {
+	await until(() => rows().length === 10);
+	const star = () =>
+		document.querySelector(".row.selected .star").textContent;
+	const starred = async () => {
+		const inbox = (await store.folders()).find((f) => f.role === "inbox")!;
+		return (await store.list(inbox)).filter((each) => each.starred).length;
+	};
+	expect(star()).toBe("");
+	await press("s");
+	await until(() => star() === "★" && notice() === "Starred.");
+	await until(async () => await starred() === 1);
+	await press("s");
+	await until(() => star() === "" && notice() === "Star removed.");
+	await until(async () => await starred() === 0);
+	await press("z");
+	await until(() => star() === "★" && notice() === "Starred again.");
+	await until(async () => await starred() === 1);
+	await press("z");
+	await until(() => star() === "" && notice() === "Star removed again.");
+	await until(async () => await starred() === 0);
+});
+
+test("x selects conversations, and the next key acts on all of them", async () => {
+	const picked = () => document.querySelectorAll(".row.picked").length;
+	const count = () => document.querySelector(".titlebar .count").textContent;
+	await press("\x1b");
+	await press("xx");
+	await until(() => picked() === 2 && count() === "2 selected");
+	await press("d");
+	expect(document.querySelector(".prompt.confirm").textContent).toBe(
+		"Move 2 conversations to Trash? y/n",
+	);
+	await press("n");
+	expect(picked()).toBe(2);
+	await press("k");
+	await press("x");
+	await until(() => picked() === 1 && count() === "1 selected");
+	await press("x");
+	await until(() => picked() === 2);
+	await press("e");
+	await until(() => rows().length === 8 && notice() === "Archived. z undoes.");
+	expect(picked()).toBe(0);
+	await press("z");
+	await until(() => rows().length === 10);
+	await press("2x");
+	await until(() => picked() === 2);
+	await press("\x1b");
+	await until(() => picked() === 0);
+	expect(rows().length).toBe(10);
+});
+
 test("Ctrl+C copies selected text and says so", async () => {
 	await until(() => rows().length === 10);
 	const subject = rows()[0].querySelector(".subject");
@@ -1239,6 +1291,34 @@ test("Ctrl+T attaches a file by its path, and the email asks before going withou
 		message.attachments!.map((file) =>
 			[file.filename, new TextDecoder().decode(file.content)]),
 	).toEqual([["notes.txt", "hello"]]);
+});
+
+test(":signature keeps a signature, and new emails start with it", async () => {
+	await press(":signature\r");
+	await until(() => document.querySelector(".compose"));
+	expect(document.querySelector(".compose .subject input").value).toBe(
+		"Signature for you@example.com",
+	);
+	await press("\t\t\t");
+	await press("Ada, *Analyst*");
+	await press("\x13");
+	await until(() => !document.querySelector(".compose"));
+	expect(notice()).toBe("Signature kept for you@example.com.");
+	expect(config.signatures).toEqual({"you@example.com": "Ada, *Analyst*"});
+	const kept = (await readState(config.statePath!)).signatures;
+	expect(kept).toEqual({"you@example.com": "Ada, *Analyst*"});
+	const drafts = document.querySelectorAll(".row .draft").length;
+	await press("c");
+	await until(() => document.querySelector(".compose"));
+	expect(document.querySelector(".compose .text").parentElement.value).toBe(
+		"\n\nAda, *Analyst*\n",
+	);
+	await press("\x1b");
+	await until(() => !document.querySelector(".compose"));
+	expect(document.querySelectorAll(".row .draft").length).toBe(drafts);
+	await press(":signature none\r");
+	await until(() => notice() === "No signature for you@example.com now.");
+	expect(config.signatures).toEqual({});
 });
 
 test("q sends what is waiting before it quits", async () => {

@@ -1,6 +1,6 @@
 import {ImapFlow, type ListResponse} from "imapflow";
 
-import {Cache, type CachedMessage} from "./cache.ts";
+import {Cache, type CachedMessage, type Flags} from "./cache.ts";
 import {isBulk} from "./contacts.ts";
 import {Pool, STALLED} from "./pool.ts";
 import {password} from "./smtp.ts";
@@ -72,6 +72,7 @@ export class IMAPStore implements Store {
 	// the server. A list read meanwhile already shows them as they will be.
 	leaving: Set<string>;
 	marking: Map<string, boolean>;
+	starring: Map<string, boolean>;
 	marks: Map<string, Promise<unknown>>;
 	marked: Map<string, number>;
 	stamp: number;
@@ -95,6 +96,7 @@ export class IMAPStore implements Store {
 		this.secret = null;
 		this.leaving = new Set();
 		this.marking = new Map();
+		this.starring = new Map();
 		this.marks = new Map();
 		this.marked = new Map();
 		this.stamp = 0;
@@ -425,16 +427,16 @@ export class IMAPStore implements Store {
 			const known = await cache.flags(folder.path);
 			if (known.size) {
 				const oldest = Math.min(...known.keys());
-				const current = new Map<number, boolean>();
+				const current = new Map<number, Flags>();
 				for await (const message of client.fetch(
 					`${oldest}:*`,
 					{uid: true, flags: true},
 					{uid: true},
 				)) {
-					current.set(
-						message.uid,
-						message.flags ? message.flags.has("\\Seen") : false,
-					);
+					current.set(message.uid, {
+						seen: !!message.flags?.has("\\Seen"),
+						starred: !!message.flags?.has("\\Flagged"),
+					});
 				}
 
 				const gone = [...known.keys()].filter((uid) => !current.has(uid));
@@ -445,14 +447,20 @@ export class IMAPStore implements Store {
 
 				// A mark made here since this sync began is newer than what the
 				// server said, so it stands.
-				for (const [uid, seen] of current) {
+				for (const [uid, flags] of current) {
 					const id = encodeId(folder.path, uid);
-					if ((this.marked.get(id) ?? 0) > began) {
+					const had = known.get(uid);
+					if (!had || (this.marked.get(id) ?? 0) > began) {
 						continue;
 					}
 
-					if (known.has(uid) && known.get(uid) !== seen) {
-						await cache.setSeen(id, seen);
+					if (had.seen !== flags.seen) {
+						await cache.setSeen(id, flags.seen);
+						changed = true;
+					}
+
+					if (had.starred !== flags.starred) {
+						await cache.setStarred(id, flags.starred);
 						changed = true;
 					}
 				}
@@ -531,6 +539,7 @@ export class IMAPStore implements Store {
 				subject: envelope.subject ?? "",
 				date: date ? new Date(date) : null,
 				seen: message.flags ? message.flags.has("\\Seen") : false,
+				starred: message.flags ? message.flags.has("\\Flagged") : false,
 				note: isNote(message.headers),
 				draft: message.flags ? message.flags.has("\\Draft") : false,
 				messageId: envelope.messageId ?? "",
@@ -659,28 +668,42 @@ export class IMAPStore implements Store {
 	}
 
 	pending(list: Summary[]): Summary[] {
-		if (!this.leaving.size && !this.marking.size) {
+		if (!this.leaving.size && !this.marking.size && !this.starring.size) {
 			return list;
 		}
 
 		return list
 			.filter((summary) => !this.leaving.has(summary.id))
 			.map((summary) => {
-				const seen = this.marking.get(summary.id);
-				return seen === undefined || seen === summary.seen
+				const seen = this.marking.get(summary.id) ?? summary.seen;
+				const starred = this.starring.get(summary.id) ?? !!summary.starred;
+				return seen === summary.seen && starred === !!summary.starred
 					? summary
-					: {...summary, seen};
+					: {...summary, seen, starred};
 			});
 	}
 
 	// Marks on one email go to the server in the order they were asked for, so
 	// an undo sent while the first mark is on its way can't land before it.
-	async setSeen(id: string, seen: boolean): Promise<string> {
-		this.marking.set(id, seen);
+	setSeen(id: string, seen: boolean): Promise<string> {
+		return this.setFlag(id, "\\Seen", seen);
+	}
+
+	setStarred(id: string, starred: boolean): Promise<string> {
+		return this.setFlag(id, "\\Flagged", starred);
+	}
+
+	async setFlag(
+		id: string,
+		flag: "\\Seen" | "\\Flagged",
+		on: boolean,
+	): Promise<string> {
+		const waiting = flag === "\\Seen" ? this.marking : this.starring;
+		waiting.set(id, on);
 		this.marked.set(id, ++this.stamp);
 		const before = this.marks.get(id) ?? Promise.resolve();
 		const mark = before.catch(() => undefined).then(() =>
-			this.writeSeen(id, seen));
+			this.writeFlag(id, flag, on));
 		this.marks.set(id, mark);
 		try {
 			await mark;
@@ -688,28 +711,38 @@ export class IMAPStore implements Store {
 			if (this.marks.get(id) === mark) {
 				this.marks.delete(id);
 				this.marking.delete(id);
+				this.starring.delete(id);
 			}
 		}
 
 		return id;
 	}
 
-	async writeSeen(id: string, seen: boolean): Promise<void> {
+	async writeFlag(
+		id: string,
+		flag: "\\Seen" | "\\Flagged",
+		on: boolean,
+	): Promise<void> {
 		const [path, uid] = decodeId(id);
 		await this.pool.use(
 			path,
 			async (client) => {
-				if (seen) {
-					await client.messageFlagsAdd(String(uid), ["\\Seen"], {uid: true});
+				if (on) {
+					await client.messageFlagsAdd(String(uid), [flag], {uid: true});
 				} else {
-					await client.messageFlagsRemove(String(uid), ["\\Seen"], {uid: true});
+					await client.messageFlagsRemove(String(uid), [flag], {uid: true});
 				}
 			},
 			{write: true},
 		);
 
 		const cache = await this.cache();
-		await cache?.setSeen(id, seen);
+		if (flag === "\\Seen") {
+			await cache?.setSeen(id, on);
+		} else {
+			await cache?.setStarred(id, on);
+		}
+
 		this.marked.set(id, ++this.stamp);
 	}
 

@@ -165,6 +165,7 @@ export function *Compose(
 			root.querySelector<HTMLElement>(".field.from[tabindex]"),
 			root.querySelector<HTMLElement>('.recipients[data-name="to"]'),
 			root.querySelector<HTMLElement>('.recipients[data-name="cc"]'),
+			root.querySelector<HTMLElement>('.recipients[data-name="bcc"]'),
 			root.querySelector<HTMLElement>(".field.subject input"),
 			root.querySelector<HTMLElement>(".field.attach input"),
 			showPreview ? null : root.querySelector<HTMLElement>(".text"),
@@ -190,6 +191,19 @@ export function *Compose(
 		});
 		this.refresh(() => {
 			attaching = true;
+			showPreview = false;
+		});
+	};
+
+	let blind = false;
+	const addBcc = () => {
+		this.after(() => {
+			const field =
+				root && root.querySelector<HTMLElement>('.recipients[data-name="bcc"]');
+			field?.focus();
+		});
+		this.refresh(() => {
+			blind = true;
 			showPreview = false;
 		});
 	};
@@ -238,6 +252,10 @@ export function *Compose(
 			case "<C-t>":
 				ev.preventDefault();
 				attach();
+				break;
+			case "<C-b>":
+				ev.preventDefault();
+				addBcc();
 				break;
 			case "<Tab>":
 				ev.preventDefault();
@@ -362,6 +380,14 @@ export function *Compose(
 							contacts={props.contacts}
 							onchange={(value: string) => draft.cc = value}
 						/>
+						{(blind || !!draft.bcc) && (
+							<Recipients
+								name="bcc"
+								value={draft.bcc ?? ""}
+								contacts={props.contacts}
+								onchange={(value: string) => draft.bcc = value}
+							/>
+						)}
 						<div class="field subject">
 							<label>Subject:</label>
 							<input value={draft.subject} oninput={subject} />
@@ -411,7 +437,7 @@ export function *Compose(
 }
 
 interface RecipientsProps {
-	name: "to" | "cc";
+	name: "to" | "cc" | "bcc";
 	value: string;
 	contacts?: Contact[] | null;
 	onchange(value: string): unknown;
@@ -661,7 +687,9 @@ function *Recipients(
 		yield (
 			<>
 				<div class="field">
-					<label>{props.name === "to" ? "To:" : "Cc:"}</label>
+					<label>
+						{props.name === "to" ? "To:" : props.name === "cc" ? "Cc:" : "Bcc:"}
+					</label>
 					<Editable state={state}>
 						<div
 							class="recipients"

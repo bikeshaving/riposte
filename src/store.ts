@@ -13,6 +13,7 @@ export interface Summary {
 	subject: string;
 	date: Date | null;
 	seen: boolean;
+	starred?: boolean;
 	note?: boolean;
 	draft?: boolean;
 	messageId?: string;
@@ -44,6 +45,7 @@ export interface Store {
 	list(folder: Folder, options?: {limit?: number}): Promise<Summary[]>;
 	read(id: string): Promise<Uint8Array>;
 	setSeen(id: string, seen: boolean): Promise<string>;
+	setStarred?(id: string, starred: boolean): Promise<string>;
 	move(id: string, to: Role | Folder): Promise<string | null>;
 	save(
 		role: "sent" | "drafts",

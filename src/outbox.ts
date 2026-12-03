@@ -29,6 +29,9 @@ function encode(entry: Waiting): string {
 		outgoing: {
 			...entry.outgoing,
 			raw: Buffer.from(entry.outgoing.raw).toString("base64"),
+			copy:
+				entry.outgoing.copy &&
+				Buffer.from(entry.outgoing.copy).toString("base64"),
 		},
 	});
 }
@@ -37,7 +40,7 @@ function decode(value: string): Waiting {
 	const entry = JSON.parse(value) as
 		Omit<Waiting, "draft" | "outgoing"> &
 		{
-			outgoing: Omit<Outgoing, "raw"> & {raw: string};
+			outgoing: Omit<Outgoing, "raw" | "copy"> & {raw: string; copy?: string};
 			draft: Omit<Draft, "savedAt" | "attachments"> &
 				{
 					savedAt?: string;
@@ -57,6 +60,9 @@ function decode(value: string): Waiting {
 		outgoing: {
 			...entry.outgoing,
 			raw: new Uint8Array(Buffer.from(entry.outgoing.raw, "base64")),
+			copy: entry.outgoing.copy
+				? new Uint8Array(Buffer.from(entry.outgoing.copy, "base64"))
+				: undefined,
 		},
 	};
 }

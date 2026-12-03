@@ -157,6 +157,26 @@ test("a draft keeps one Message-ID however often it is built", async () => {
 	expect(parsed.messageId).toBe(first.messageId);
 });
 
+test("Bcc reaches its people, stays out of the delivered email and stays in the kept copy", async () => {
+	const draft = {
+		...emptyDraft(),
+		to: "ada@example.com",
+		bcc: "Mary <mary@example.com>",
+		subject: "Hi",
+	};
+	const outgoing = await buildMessage(draft, "You <you@example.com>");
+	expect(outgoing.recipients).toEqual(["ada@example.com", "mary@example.com"]);
+	expect(Buffer.from(outgoing.raw).toString()).not.toMatch(/mary/i);
+	const kept = await readMessage(outgoing.copy!);
+	expect(kept.bcc).toBe("Mary <mary@example.com>");
+	expect(draftFrom(kept, "id").bcc).toBe("Mary <mary@example.com>");
+	const plain = await buildMessage({
+		...emptyDraft(),
+		to: "ada@example.com",
+	}, "You <you@example.com>");
+	expect(plain.copy).toBe(undefined);
+});
+
 test("tasks, tables and footnotes render for mail clients", () => {
 	const html = renderMarkdown(
 		"- [ ] todo\n- [x] done\n\n| a | b |\n| - | -: |\n| 1 | 2 |\n\n" +

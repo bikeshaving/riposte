@@ -9,6 +9,7 @@ import type {Message} from "./message.ts";
 export interface Draft {
 	to: string;
 	cc: string;
+	bcc?: string;
 	subject: string;
 	body: string;
 	inReplyTo: string;
@@ -61,6 +62,7 @@ export function draftFrom(message: Message, saved: string): Draft {
 	return {
 		to: message.to,
 		cc: message.cc,
+		bcc: message.bcc || undefined,
 		subject: message.subject,
 		body: message.text.replace(/\r\n/g, "\n").trimEnd(),
 		inReplyTo: message.inReplyTo ?? "",
@@ -294,6 +296,9 @@ function escapeHTML(text: string): string {
 
 export interface Outgoing {
 	raw: Uint8Array;
+
+	/** The email with its Bcc line, for Drafts and Sent. Never delivered. */
+	copy?: Uint8Array;
 	from: string;
 	recipients: string[];
 	messageId: string;
@@ -306,29 +311,44 @@ export async function buildMessage(
 	const from = draft.from || account;
 	const html = messageHTML(draft.body);
 	draft.messageId ||= newMessageId(from);
-	const node = new MailComposer({
-		from,
-		to: draft.to,
-		cc: draft.cc || undefined,
-		subject: draft.subject,
-		text: draft.body,
-		html,
-		inReplyTo: draft.inReplyTo || undefined,
-		references: draft.references || undefined,
-		messageId: draft.messageId,
-		attachments: (draft.attachments ?? []).map((file) => ({
-			filename: file.filename,
-			contentType: file.mimeType,
-			content: Buffer.from(file.content),
-		})),
-	}).compile();
+	const bcc = draft.bcc?.trim() || undefined;
+	const date = new Date();
+	const compile = () =>
+		new MailComposer({
+			from,
+			to: draft.to,
+			cc: draft.cc || undefined,
+			bcc,
+			subject: draft.subject,
+			date,
+			text: draft.body,
+			html,
+			inReplyTo: draft.inReplyTo || undefined,
+			references: draft.references || undefined,
+			messageId: draft.messageId,
+			attachments: (draft.attachments ?? []).map((file) => ({
+				filename: file.filename,
+				contentType: file.mimeType,
+				content: Buffer.from(file.content),
+			})),
+		}).compile();
+	const node = compile();
 	const envelope = node.getEnvelope();
-	return {
+	const outgoing: Outgoing = {
 		raw: await node.build(),
 		from: envelope.from || "",
 		recipients: envelope.to,
 		messageId: draft.messageId,
 	};
+	if (bcc) {
+		// The delivered email leaves the Bcc line out. The copy keeps it, so
+		// a draft opens with it and Sent shows who was copied.
+		const kept = compile();
+		kept.keepBcc = true;
+		outgoing.copy = await kept.build();
+	}
+
+	return outgoing;
 }
 
 export function newMessageId(from: string): string {

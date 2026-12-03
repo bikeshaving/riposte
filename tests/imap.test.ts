@@ -152,6 +152,14 @@ test("a folder lists newest first, and a message can be read and flagged", async
 		await store.setSeen(list[1].id, false);
 		const again = await store.list(inbox);
 		expect(again.map((summary) => summary.seen)).toEqual([true, false]);
+		expect(again.map((summary) => summary.starred)).toEqual([false, false]);
+		await store.setStarred(list[1].id, true);
+		const starred = await store.list(inbox);
+		expect(starred.map((summary) => summary.starred)).toEqual([false, true]);
+		expect(starred.map((summary) => summary.seen)).toEqual([true, false]);
+		await store.setStarred(list[1].id, false);
+		expect((await store.list(inbox)).map((summary) => summary.starred))
+			.toEqual([false, false]);
 	} finally {
 		await store.close();
 		await server.close();

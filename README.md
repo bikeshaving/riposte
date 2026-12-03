@@ -79,6 +79,11 @@ replying to shows a red Draft by the sender.
 - `e` archives, `d` or `#` deletes (after a y/n check), `!` marks spam,
   `v` moves to a folder, and `U`/`I` mark unread or read. Each acts on every
   email of the conversation in that folder.
+- `s` stars a conversation, or takes the star off. The star goes on the
+  conversation's newest email, as in Gmail.
+- `x` selects a conversation and moves down, so `xxx` or `3x` selects three.
+  The keys above then act on every selected conversation at once, `z` undoes
+  the whole batch, and `Esc` clears the selection.
 - `X` unsubscribes from a mailing list, after asking
 - `z` undoes
 - `R` or `Ctrl+R` checks for new mail now
@@ -203,13 +208,16 @@ your email in its place. A new email (`c`) gets the whole screen.
   Attachments stay with a saved draft, and a forward carries the original's.
   riposte asks before sending an email that mentions an attachment and has
   none.
+- `Ctrl+B` adds a Bcc row. People in Bcc get the email without the others
+  seeing them; your copy in Sent and a saved draft keep the Bcc line.
 - `Ctrl+O` shows or folds the quoted original in a reply. It's sent in full
   either way.
 - In a list, `Enter` starts the next item, `Enter` on an empty item ends the
   list, and `Tab`/`Shift+Tab` nest and unnest items
 
 From, To, Cc and Subject sit above the body. `Shift+Tab` moves up into
-them, and `Tab` moves through them and back to the body. In To and Cc, riposte suggests people as you type: those
+them, and `Tab` moves through them and back to the body. In To, Cc and
+Bcc, riposte suggests people as you type: those
 you've written to first, then those who've written to you, then your
 address book (over CardDAV, for Gmail and iCloud). `Ctrl+N`/`Ctrl+P` choose,
 `Tab` or `Enter` takes one, and `Esc` hides them. Each address becomes a
@@ -224,6 +232,12 @@ in your Sent folder, and any you add with `:from add Name <address>`
 (`:from remove address` drops one, `:from` lists them). A reply goes out
 from the address the email was sent to. To change it, go up to From and use
 `j`/`k`.
+
+`:signature` opens your signature to write, in Markdown like any email.
+`Ctrl+S` or `Esc` keeps it, and new emails and replies then start with it:
+under two empty lines, and above the quoted email in a reply. `:signature
+address` writes a different one for another From address, and `:signature
+none` removes it.
 
 If an alias's domain only accepts mail sent through its own server (a strict
 DMARC policy), send that address through the same server Gmail's "Send mail

@@ -7,7 +7,7 @@ import BunDriver from "@b9g/zen/bun";
 
 import type {Folder, Role, Summary} from "./store.ts";
 
-const VERSION = 8;
+const VERSION = 9;
 const SOURCES = 200;
 const LARGEST = 5_000_000;
 
@@ -35,6 +35,7 @@ const Messages = table(
 		from: z.string(),
 		subject: z.string(),
 		seen: z.boolean(),
+		starred: z.boolean(),
 		note: z.boolean(),
 		draft: z.boolean(),
 		messageId: z.string(),
@@ -59,6 +60,11 @@ export interface MailboxState {
 	complete: boolean;
 }
 
+export interface Flags {
+	seen: boolean;
+	starred: boolean;
+}
+
 export interface CachedMessage extends Summary {
 	folder: string;
 	uid: number;
@@ -71,6 +77,7 @@ function summaryOf(row: Row<typeof Messages>): Summary {
 		subject: row.subject,
 		date: row.date,
 		seen: row.seen,
+		starred: row.starred,
 		note: row.note,
 		draft: row.draft,
 		messageId: row.messageId,
@@ -106,7 +113,7 @@ export class Cache {
 				{oldVersion: number; waitUntil(promise: Promise<unknown>): void};
 			upgrade.waitUntil(
 				(async () => {
-					if (upgrade.oldVersion < 6) {
+					if (upgrade.oldVersion < 9) {
 						await db.exec`DROP TABLE IF EXISTS ${Messages}`;
 						await db.exec`DROP TABLE IF EXISTS ${Mailboxes}`;
 						await db.ensureTable(Mailboxes);
@@ -173,6 +180,7 @@ export class Cache {
 					from: message.from,
 					subject: message.subject,
 					seen: message.seen,
+					starred: !!message.starred,
 					note: !!message.note,
 					draft: !!message.draft,
 					messageId: message.messageId ?? "",
@@ -187,6 +195,7 @@ export class Cache {
 					"from" = excluded."from",
 					subject = excluded.subject,
 					seen = excluded.seen,
+					starred = excluded.starred,
 					draft = excluded.draft
 			`;
 		}
@@ -236,15 +245,30 @@ export class Cache {
 		);
 	}
 
-	async flags(path: string): Promise<Map<number, boolean>> {
-		const rows = await this.db.query<{uid: number; seen: number | boolean}>`
-			SELECT uid, seen FROM ${Messages} WHERE folder = ${path}
+	async flags(path: string): Promise<Map<number, Flags>> {
+		const rows = await this.db.query<{
+			uid: number;
+			seen: number | boolean;
+			starred: number | boolean;
+		}>`
+			SELECT uid, seen, starred FROM ${Messages} WHERE folder = ${path}
 		`;
-		return new Map(rows.map((row) => [Number(row.uid), !!row.seen]));
+		return new Map(
+			rows.map((row) => [
+				Number(row.uid),
+				{seen: !!row.seen, starred: !!row.starred},
+			]),
+		);
 	}
 
 	async setSeen(id: string, seen: boolean): Promise<void> {
 		await this.db.exec`UPDATE ${Messages} SET seen = ${seen} WHERE id = ${id}`;
+	}
+
+	async setStarred(id: string, starred: boolean): Promise<void> {
+		await this.db.exec`
+			UPDATE ${Messages} SET starred = ${starred} WHERE id = ${id}
+		`;
 	}
 
 	async copies(path: string, messageId: string): Promise<string[]> {
