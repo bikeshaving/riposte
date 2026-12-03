@@ -624,23 +624,24 @@ test("pressing e twice quickly archives two emails, not one twice", async () => 
 test("s stars a conversation, and z takes the star back", async () => {
 	await until(() => rows().length === 10);
 	const star = () =>
-		document.querySelector(".row.selected .star").textContent;
+		document.querySelector(".row.selected .flag").textContent;
 	const starred = async () => {
 		const inbox = (await store.folders()).find((f) => f.role === "inbox")!;
 		return (await store.list(inbox)).filter((each) => each.starred).length;
 	};
-	expect(star()).toBe("");
+	expect(star()).not.toBe("★");
+	const plain = star();
 	await press("s");
 	await until(() => star() === "★" && notice() === "Starred.");
 	await until(async () => await starred() === 1);
 	await press("s");
-	await until(() => star() === "" && notice() === "Star removed.");
+	await until(() => star() === plain && notice() === "Star removed.");
 	await until(async () => await starred() === 0);
 	await press("z");
 	await until(() => star() === "★" && notice() === "Starred again.");
 	await until(async () => await starred() === 1);
 	await press("z");
-	await until(() => star() === "" && notice() === "Star removed again.");
+	await until(() => star() === plain && notice() === "Star removed again.");
 	await until(async () => await starred() === 0);
 });
 

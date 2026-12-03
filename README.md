@@ -80,7 +80,8 @@ replying to shows a red Draft by the sender.
   `v` moves to a folder, and `U`/`I` mark unread or read. Each acts on every
   email of the conversation in that folder.
 - `s` stars a conversation, or takes the star off. The star goes on the
-  conversation's newest email, as in Gmail.
+  conversation's newest email, as in Gmail. A starred row shows `★` where
+  an unread one shows `●`.
 - `x` selects a conversation and moves down, so `xxx` or `3x` selects three.
   The keys above then act on every selected conversation at once, `z` undoes
   the whole batch, and `Esc` clears the selection.

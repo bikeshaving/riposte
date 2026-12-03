@@ -117,8 +117,8 @@ export const APP_STYLE = `
 	.row .flag { width: 2ch; color: #ffaf00; }
 	.row .date { display: block; flex: none; width: 8ch; margin-left: 2ch; text-align: right; color: #8a8a8a; }
 	.row.selected .flag { color: #af5f00; }
-	.row .star { width: 2ch; color: #ffd75f; }
-	.row.selected .star { color: #875f00; }
+	.row.starred .flag { color: #ffd75f; }
+	.row.starred.selected .flag { color: #875f00; }
 	.row.picked { background-color: #1f3d44; }
 	.row.picked .flag { color: #6dc5d5; }
 	.row.picked.selected { background-color: #a9d6de; }
@@ -3572,14 +3572,20 @@ function Row({row, selected}: {row: RowData; selected: boolean}): Element {
 		classes.push("selected");
 	}
 
+	if (row.starred) {
+		classes.push("starred");
+	}
+
 	if (row.picked) {
 		classes.push("picked");
 	}
 
+	// One column says the most the row has to say: selected, then starred,
+	// then unread, which the bold row says as well.
+	const flag = row.picked ? "✓" : row.starred ? "★" : row.unread ? "●" : "";
 	return (
 		<div class={classes.join(" ")}>
-			<span class="flag">{row.picked ? "✓" : row.unread ? "●" : ""}</span>
-			<span class="star">{row.starred ? "★" : ""}</span>
+			<span class="flag">{flag}</span>
 			<span class="from">
 				<span class="name">{marked(row.names, row.terms?.from)}</span>
 				{row.count > 1 && <span class="count">{`(${row.count})`}</span>}
