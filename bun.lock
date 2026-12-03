@@ -8,7 +8,7 @@
         "@b9g/crank": "^0.7.12",
         "@b9g/crankeditable": "^0.1.2",
         "@b9g/revise": "^0.1.7",
-        "@b9g/termdom": "^0.2.6",
+        "@b9g/termdom": "^0.2.8",
         "@b9g/zen": "^0.1.7",
         "hoodiecrow-imap": "^2.1.0",
         "imapflow": "^2.1.2",
@@ -26,6 +26,8 @@
         "@types/smtp-server": "^3.5.13",
         "@typescript-eslint/eslint-plugin": "^8.71.0",
         "@typescript-eslint/parser": "^8.71.0",
+        "@xterm/addon-unicode11": "^0.9.0",
+        "@xterm/headless": "^6",
         "eslint": "^10.11.0",
         "eslint-plugin-acrocase": "^0.1.1",
         "eslint-plugin-crank": "^0.2.2",
@@ -48,7 +50,7 @@
 
     "@b9g/revise": ["@b9g/revise@0.1.7", "", {}, "sha512-QFidhAkCKWvRUxRlEeRXZtsYtUtCm1u7vGjA/SlVIPjYhEF4KdOoIn9Zo8Q1wqHVnXH9oYTdCcBr2wlE9rRWoQ=="],
 
-    "@b9g/termdom": ["@b9g/termdom@0.2.6", "", { "dependencies": { "css-tree": "3.2.1", "parse5": "8.1.0" }, "peerDependencies": { "node-pty": "^1.1.0" }, "optionalPeers": ["node-pty"] }, "sha512-0KQ4rt10SolIj088IST4a5v3H07IQ0sOiEwE+Ovrh76PEVUjy1mwazI0uBqiPjp8U9jZTpLVDtsSp47GBYQUtQ=="],
+    "@b9g/termdom": ["@b9g/termdom@0.2.8", "", { "dependencies": { "css-tree": "3.2.1", "parse5": "8.1.0" }, "peerDependencies": { "node-pty": "^1.1.0" }, "optionalPeers": ["node-pty"] }, "sha512-7Qz9KOf9OW4bImtbNA+4Q+ESYRi8eG75OBBux2XDbjvYYYdTaT6+8K+VlkxMj3kQbkR6evcu5EYXPVDPaRYTDA=="],
 
     "@b9g/zen": ["@b9g/zen@0.1.7", "", { "peerDependencies": { "better-sqlite3": "^11.0.0", "mysql2": "^3.0.0", "postgres": "^3.0.0", "zod": "^4.0.0" }, "optionalPeers": ["better-sqlite3", "mysql2", "postgres"] }, "sha512-O3r/39ECFq44kHaYplgFX9689k9wCYRwy7/FwvoTi2bYHtT2L4BVAeNk/vdHbc0/1W6Tl/EJQYwPm5sWxllQ5w=="],
 
@@ -217,6 +219,10 @@
     "@typescript-eslint/utils": ["@typescript-eslint/utils@8.72.2", "", { "dependencies": { "@eslint-community/eslint-utils": "^4.9.1", "@typescript-eslint/scope-manager": "8.72.2", "@typescript-eslint/types": "8.72.2", "@typescript-eslint/typescript-estree": "8.72.2" }, "peerDependencies": { "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0", "typescript": ">=4.8.4 <6.1.0" } }, "sha512-hv3eRYbpPbbpezuax1EfGrzpa3C4ySgNZkPUkLOWOAjU8HsOKowEDAr8C7nsNl1C+SBSKDpvno6VKHnlhvp9iA=="],
 
     "@typescript-eslint/visitor-keys": ["@typescript-eslint/visitor-keys@8.72.2", "", { "dependencies": { "@typescript-eslint/types": "8.72.2", "eslint-visitor-keys": "^5.0.0" } }, "sha512-NAGrjn0Pitjqzq/GkgMC4kBYm233PQ8GffyQ9+kTA3AlNQYEzOf25EIM02BAHZv5FRJSpHpJk+OGUxVkOB93GQ=="],
+
+    "@xterm/addon-unicode11": ["@xterm/addon-unicode11@0.9.0", "", {}, "sha512-FxDnYcyuXhNl+XSqGZL/t0U9eiNb/q3EWT5rYkQT/zuig8Gz/VagnQANKHdDWFM2lTMk9ly0EFQxxxtZUoRetw=="],
+
+    "@xterm/headless": ["@xterm/headless@6.0.0", "", {}, "sha512-5Yj1QINYCyzrZtf8OFIHi47iQtI+0qYFPHmouEfG8dHNxbZ9Tb9YGSuLcsEwj9Z+OL75GJqPyJbyoFer80a2Hw=="],
 
     "@zone-eu/mailsplit": ["@zone-eu/mailsplit@5.4.30", "", { "dependencies": { "libbase64": "1.4.1", "libmime": "5.6.4", "libqp": "3.0.1" } }, "sha512-qN0KT6/ziAFvo5TzscaqpurIJaJQEXPPtqBZnpyhiGrACOKLDVMV6Lm57kXt5e/8zZUWoYiSC8oKl/aewtrJDQ=="],
 

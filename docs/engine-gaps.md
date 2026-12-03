@@ -16,7 +16,7 @@ since shipped in a TermDOM release.
 | 7. A nested auto table's cell grows past its table | Fixed on `cell-size` (a layout cache bug) |
 | 8. `<center>` centers text inside tables | Fixed on `maintenance-3` |
 | 9. A table row doesn't make room for its cells' bottom border | Fixed on `maintenance-3` |
-| 10. Table cells default to `vertical-align: baseline`, not `middle` | Fixed on `maintenance-3`; lining up first-line baselines across a row is still missing |
+| 10. Table cells default to `vertical-align: baseline`, not `middle` | Fixed on `maintenance-3`. First-line baselines line up across a row in 0.2.8 (`scratch/small.ts`) |
 | 11. The UA stylesheet has no default margins or padding (`p`, `blockquote`, lists, headings) | Decided: none in any mode. Riposte adds HTML's defaults for message content |
 | 12. `direction: rtl` doesn't reverse inline-blocks (MJML columns) | Fixed on `maintenance-5` |
 | 13. `max-width` in % on an inline-block resolves against its own width | Fixed on `maintenance-5` |
@@ -53,7 +53,7 @@ since shipped in a TermDOM release.
 | 45. A `width: 100%` cell beside other cells takes the table's full width on top of them, so the row overflows (Substack's "7d") | Fixed on `maintenance-8` |
 | 46. A table cell doesn't grow to fit a taller inline-block, so a button's background paints over the cell's bottom border | Fixed on `maintenance-8` (line heights are whole rows) |
 | 47. `&zwnj;` (U+200C) is written to the terminal; Apple Terminal gives it a cell, so "M&zwnj;a&zwnj;r&zwnj;k" shows as "M a r k" | Fixed on `maintenance-8` (invisible characters are stripped from a cluster) |
-| 48. Enhanced key reports (kitty CSI u, xterm modifyOtherKeys) are parsed but never requested, so Ctrl+Enter arrives as Enter even in terminals that could tell them apart | Reported |
+| 48. Enhanced key reports (kitty CSI u, xterm modifyOtherKeys) are parsed but never requested, so Ctrl+Enter arrives as Enter even in terminals that could tell them apart | Fixed, checked on 0.2.8: TermDOM asks, turns the kitty protocol on for a terminal that answers (modifyOtherKeys under tmux and xterm), and reads Ctrl+Enter (`scratch/keys.ts`) |
 | 49. A newsletter with 24 tables nested 8 deep takes about 2.5 s to lay out, twice a typical newsletter (`scratch/fixtures/slow-nested-newsletter.html`) | Fixed on `maintenance-8` (a box keeps its last four size answers) |
 | 50. A one-line button with under a row of vertical padding gets its spare row above the text, so the label sits low (Substack's Like/Comment/Restack: 9px padding makes a 4-row box, and the top padding rounds to a row while the bottom rounds to none) | Fixed on `maintenance-8` (equal opposite paddings each round to whole cells) |
 | 51. A removed element with a shadow root is never freed, so every email read stays in memory and scrolling slows until restart (`scratch/leak3.ts`) | Fixed on `maintenance-8` (the cascade and the document's observer let go of removed roots) |
@@ -61,18 +61,19 @@ since shipped in a TermDOM release.
 | 53. Mounting and removing real emails still grows memory about 26 MB per pass over the fixtures, with no plateau in 12 passes (`scratch/leak2.ts scratch/fixtures`) | Fixed on `maintenance-8` (a shadow tree's shared style tables live on the tree). The smaller growth left after that came from the test's FakeTerminal keeping every write; cleared between emails, memory is flat |
 | 54. A `display: table-cell` directly inside a `display: table` (no row) is 0×0 with everything in it, so Klaviyo emails (Bookshop.org) render blank | Fixed on `maintenance-11` (stray cells get an anonymous row); in riposte's preview by cherry-pick |
 | 55. A scroll container that has been scrolled (by scrollBy, or by focus scrolling a link into view) is never freed after removal, so every long email scrolled through stays in memory (`scratch/leak8.ts`) | Fixed on `maintenance-11` (removed boxes leave the scrolled set and the scrollend wait) |
-| 56. Typing one character runs 4 full layouts in a bare contenteditable (7 in the composer), so the cost per key grows with the editor: 4 ms at 100 lines, 45 ms at 20,000 (`scratch/edit-cost.ts`) | Reported |
+| 56. Typing one character runs 4 full layouts in a bare contenteditable (7 in the composer), so the cost per key grows with the editor: 4 ms at 100 lines, 45 ms at 20,000 (`scratch/edit-cost.ts`) | Fixed. Measured again on 0.2.6 and 0.2.8, key to frame: 3 ms at 100 lines, 4 ms at 2,000, 6 ms at 20,000, the same on both |
 | 57. One `:has()` rule anywhere (even in an email that has been closed) makes typing in the composer 8–9× slower, so after reading a Substack newsletter replies stay slow until restart (`scratch/composer-replay.ts crank emailcss`) | Fixed on `maintenance-11` (:has() changes restyle only possible anchors, and removed roots turn it off) |
-| 58. Adding one line element to an editable box re-lays out every line: 96 ms per key at 2,000 lines against 10 for typing, so Enter and the first key in a reply cost 130–340 ms (`scratch/edit-cost.ts 2000 newline`) | Partly fixed on `maintenance-11` (kept siblings keep their layout: 96 → 34 ms); Enter in the composer still 130–245 ms |
+| 58. Adding one line element to an editable box re-lays out every line: 96 ms per key at 2,000 lines against 10 for typing, so Enter and the first key in a reply cost 130–340 ms (`scratch/edit-cost.ts 2000 newline`) | Fixed. Enter at 2,000 lines in a bare editable box takes 7–11 ms on 0.2.6 and 0.2.8. What is left is riposte's own: in the composer a key takes 7 ms at 100 lines and 21 ms at 2,000, and Enter 22 ms and 57 ms, the same on both versions (`scratch/composer-cost.ts`) |
 | 59. The focus fix-up run on every frame (`dropUnfocusableFocus`) costs about 3 ms per keystroke in the composer | Withdrawn (0.7% on a later profile; Bun's profiler misattributed inlined work) |
 | 60. The rows of a `<table style="display:block">` sit side by side instead of stacking (The Intercept's sections show as three columns) (`scratch/blocktable.ts`) | Fixed on `maintenance-11` (stray row groups get the anonymous table of §17.2.1 rule 3) |
 | 61. Text line height is rounded from pixels against the cell height, so 20px text at line-height 1.5 is double-spaced at 15px cells and single at 16px. Proposed: rows = max(1, floor(line-height / font-size)) | Fixed on `maintenance-11` (rows = max(1, floor(line-height / font-size)), approved by the user) |
 | 62. Opening a `<details>` below the caret in an editable box scrolls the box though the caret stays in view (the composer's Ctrl+O on short screens) (`scratch/details-scroll.ts`) | Fixed on `maintenance-11` (toggling a details never scrolls; the marker is now `summary::marker`) |
 | 63. In an editable box, the arrow keys stop on a `<details>` around a non-editable `<summary>` and then skip the next line, so moving into the composer's folded quote with the arrows misbehaves (`scratch/summary-caret.ts`) | Fixed on `maintenance-11` (line moves consider only editable text) |
-| 29. An `<img>` with no `src` paints nothing instead of its alt text | Reported |
+| 29. An `<img>` with no `src` paints nothing instead of its alt text | Fixed, checked on 0.2.8 (`<img alt="LOGO">` paints LOGO) |
 
-Riposte's tests pass against `cell-size`, which includes `maintenance-3`. On 0.1.9, the three pager
-scrolling tests fail because of gap 1.
+Riposte's tests pass against `@b9g/termdom` 0.2.8, and no gap in this table
+is open there. The `scratch` scripts named above are not in the
+repository. On 0.1.9, the three pager scrolling tests fail because of gap 1.
 
 ## 1. A scrolling flex or grid item keeps its content height
 
