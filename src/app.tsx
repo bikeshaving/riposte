@@ -2008,7 +2008,7 @@ export function *App(
 				summary.starred = on;
 			}
 		});
-		say(on ? "Starred." : "Star removed.");
+		say(on ? "Starred." : "Unstarred.");
 		try {
 			await Promise.all(
 				changed.map(async (summary) => {
@@ -2364,7 +2364,7 @@ export function *App(
 				entry.starred,
 			);
 			refresh(mark);
-			return {text: entry.starred ? "Starred again." : "Star removed again."};
+			return {text: entry.starred ? "Starred again." : "Unstarred again."};
 		}
 
 		const movedTo = await entry.moved.catch(() => undefined);

@@ -635,13 +635,13 @@ test("s stars a conversation, and z takes the star back", async () => {
 	await until(() => star() === "★" && notice() === "Starred.");
 	await until(async () => await starred() === 1);
 	await press("s");
-	await until(() => star() === plain && notice() === "Star removed.");
+	await until(() => star() === plain && notice() === "Unstarred.");
 	await until(async () => await starred() === 0);
 	await press("z");
 	await until(() => star() === "★" && notice() === "Starred again.");
 	await until(async () => await starred() === 1);
 	await press("z");
-	await until(() => star() === plain && notice() === "Star removed again.");
+	await until(() => star() === plain && notice() === "Unstarred again.");
 	await until(async () => await starred() === 0);
 });
 
