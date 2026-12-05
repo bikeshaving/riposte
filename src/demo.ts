@@ -105,6 +105,11 @@ Grace
 	},
 ];
 
+const OLD_MAIL = [
+	["mime-google-calendar.eml", "2024-04-11T06:19:44Z"],
+	["mime-attachments.eml", "2016-10-13T11:39:48Z"],
+];
+
 export interface DemoTarget {
 	saveTo(
 		folder: string,
@@ -196,6 +201,15 @@ export async function writeDemo(
 				redate(raw, new Date(now - entry.hoursAgo * 3600_000)),
 				{seen: entry.seen},
 			);
+		}
+	}
+
+	if (!ada) {
+		// The plain demo, which the tests use, has an invitation and an email
+		// with attachments too.
+		for (const [file, day] of OLD_MAIL) {
+			const raw = await readFixture(`mail/${file}`);
+			await store.saveTo(".", redate(raw, new Date(day)));
 		}
 	}
 

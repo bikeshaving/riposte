@@ -33,12 +33,12 @@ test("without one-click, an email is sent, and a web page is the last resort", a
 	const plan = unsubscribeOf(message.headers!)!;
 	expect(plan.method).toBe("mail");
 	expect(describeUnsubscribe(plan)).toBe(
-		"This sends an email to shapelib-request@lists.maptools.org.",
+		"This sends an email to shapelib-request@lists.example.org.",
 	);
 	expect(listName(message.headers!, message.from)).toBe("Shapelib Development");
 	const draft = unsubscribeDraft(plan.url);
 	expect([draft.to, draft.subject]).toEqual([
-		"shapelib-request@lists.maptools.org",
+		"shapelib-request@lists.example.org",
 		"unsubscribe",
 	]);
 

@@ -15,8 +15,11 @@ Raw messages in `eml/`, from the test suites of mail parsers:
 | --- | --- | --- |
 | `eml/stalwart-newsletter.eml` | [stalwartlabs/mail-parser](https://github.com/stalwartlabs/mail-parser), `resources/sieve/html.eml` | MIT or Apache-2.0 |
 | `eml/dovecot-014.eml` | stalwartlabs/mail-parser, `resources/eml/thirdparty/014.eml` (from Dovecot's tests) | MIT |
-| `eml/postal-mime-calendar-event.eml` | [postalsys/postal-mime](https://github.com/postalsys/postal-mime), `test/fixtures/calendar-event.eml` | MIT-0 |
-| `eml/mailparser-nodemailer.eml` | [nodemailer/mailparser](https://github.com/nodemailer/mailparser), `test/fixtures/nodemailer.eml` | MIT |
+
+In `dovecot-014.eml` the sender's name and address, the list's host, the
+relay hosts and their IP addresses were replaced with invented ones, and the
+webmail's private headers were removed. The fixtures hold no real person's
+name or address.
 
 The Postmark templates use Mustache. Section tags such as `{{#each}}` were
 removed and each `{{variable_name}}` became `Variable Name`.

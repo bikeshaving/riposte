@@ -839,7 +839,7 @@ test("X unsubscribes from a list by email, after asking", async () => {
 	await press("X");
 	await until(() => document.querySelector(".prompt.confirm"));
 	expect(document.querySelector(".prompt.confirm").textContent).toBe(
-		"Unsubscribe from Shapelib Development? This sends an email to shapelib-request@lists.maptools.org. y/n",
+		"Unsubscribe from Shapelib Development? This sends an email to shapelib-request@lists.example.org. y/n",
 	);
 	await press("n");
 	expect(document.querySelector(".prompt.confirm")).toBe(null);
@@ -848,7 +848,7 @@ test("X unsubscribes from a list by email, after asking", async () => {
 	await press("y");
 	await until(() => delivered.length === 1);
 	await until(() => notice() === "Unsubscribed from Shapelib Development.");
-	expect(delivered[0]).toContain("To: shapelib-request@lists.maptools.org");
+	expect(delivered[0]).toContain("To: shapelib-request@lists.example.org");
 	expect(delivered[0]).toContain("Subject: unsubscribe");
 	delivered.length = 0;
 	await press("q");
