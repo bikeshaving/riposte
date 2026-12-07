@@ -39,3 +39,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun build --compile --compile-exec-argv=--smol bin/riposte.ts --outfile dist/riposte.exe
       - run: dist/riposte.exe --help
+      # The demo in a real console (ConPTY, as Windows Terminal uses): does
+      # it draw, take keys and a paste, follow a resize and quit?
+      - run: pip install pywinpty pyte
+      - run: python scripts/windows-console.py dist/riposte.exe
