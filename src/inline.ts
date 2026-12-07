@@ -2,6 +2,14 @@ import type {TermDOM} from "@b9g/termdom";
 
 import type {InlinePart} from "./message.ts";
 
+/**
+ * What a cell counts for in an email's CSS pixels. Email is laid out for
+ * about 16 px text, where a character is about 8 px wide, so a 600 px column
+ * holds 75 characters whatever font size the terminal is set to. The
+ * terminal's own cell size would make a column narrower as the font grows.
+ */
+export const MAIL_CELL = {width: 8, height: 16};
+
 export const MAIL_POLICY =
 	"default-src 'none'; img-src cid: data: http: https:";
 

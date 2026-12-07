@@ -12,7 +12,7 @@ import {loadEditor} from "./compose.tsx";
 import {type AccountConfig, type Config, saveAccount} from "./config.ts";
 import {installGlobals} from "./globals.ts";
 import {IMAPStore} from "./imap.ts";
-import {MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
+import {MAIL_CELL, MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
 import {storeSecret} from "./keychain.ts";
 import {openExternal} from "./links.ts";
 import {
@@ -50,7 +50,7 @@ export async function openApp(
 ): Promise<AppSession> {
 	const term = new TermDOM({
 		transport: options.transport,
-		cellSize: options.cellSize ?? "auto",
+		cellSize: options.cellSize ?? MAIL_CELL,
 		csp: MAIL_POLICY,
 	});
 	const {document, window} = term;

@@ -6,7 +6,7 @@ import {
 } from "@b9g/termdom";
 
 import type {ClipboardOptions} from "./clipboard.ts";
-import {MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
+import {MAIL_CELL, MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
 import type {Bindings} from "./keys.ts";
 import type {Message} from "./message.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
@@ -32,7 +32,7 @@ export async function openPager(
 ): Promise<PagerSession> {
 	const term = new TermDOM({
 		transport: options.transport,
-		cellSize: options.cellSize ?? "auto",
+		cellSize: options.cellSize ?? MAIL_CELL,
 		csp: MAIL_POLICY,
 	});
 	const blocked = new Set<string>();
