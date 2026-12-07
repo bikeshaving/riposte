@@ -45,8 +45,9 @@ jobs:
         run: bun scripts/release.ts "${TAG#v}" packages
       - name: Every macOS binary is signed and notarized
         run: |
+          # A bare binary has no stapled ticket, so codesign must ask Apple.
           for binary in dist/darwin-*/riposte; do
-            codesign --verify --strict --test-requirement="=notarized" "$binary"
+            codesign --verify --strict --check-notarization --test-requirement="=notarized" "$binary"
           done
       - name: Publish to npm
         env:

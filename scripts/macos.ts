@@ -8,7 +8,7 @@ import {archive, archiveName, out} from "./release.ts";
 // Signs and notarizes the macOS binaries on this Mac and adds them to the
 // draft release that the tag's workflow made. It needs a "Developer ID
 // Application" certificate in the keychain and a notary profile:
-//   xcrun notarytool store-credentials riposte-notary \
+//   xcrun notarytool store-credentials bikeshaving-notary \
 //     --apple-id you@example.com --team-id TEAMID --password <app-specific-pw>
 
 const MAC = ["darwin-arm64", "darwin-x64"];
@@ -33,7 +33,7 @@ function fail(message: string): never {
 if (import.meta.main) {
 	const args = process.argv.slice(2);
 	const upload = !args.includes("--no-upload");
-	const [version, profile = "riposte-notary"] = args.filter((arg) =>
+	const [version, profile = "bikeshaving-notary"] = args.filter((arg) =>
 		!arg.startsWith("--"));
 	if (!version || !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) {
 		fail(
