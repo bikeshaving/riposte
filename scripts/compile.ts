@@ -10,6 +10,9 @@ export const PLATFORMS = [
 	"linux-x64",
 ];
 
+// Built on request, but not yet part of a release.
+const EXPERIMENTAL = ["windows-x64", "windows-arm64"];
+
 export const root = new URL("..", import.meta.url).pathname;
 export const REPOSITORY = "https://github.com/bikeshaving/riposte";
 const fixtures = join(root, "fixtures");
@@ -39,7 +42,8 @@ async function writeEntry(version: string): Promise<string> {
 	const packed: Record<string, string> = {};
 	for (const path of await walk(fixtures)) {
 		if (!path.endsWith(".md")) {
-			packed[relative(fixtures, path)] =
+			// Fixtures are asked for with forward slashes on every system.
+			packed[relative(fixtures, path).replaceAll("\\", "/")] =
 				(await readFile(path)).toString("base64");
 		}
 	}
@@ -59,7 +63,9 @@ async function writeEntry(version: string): Promise<string> {
 }
 
 export function binaryPath(platform: string | null): string {
-	return platform ? join(dist, platform, "riposte") : join(dist, "riposte");
+	const windows = (platform ?? process.platform).startsWith("win");
+	const name = windows ? "riposte.exe" : "riposte";
+	return platform ? join(dist, platform, name) : join(dist, name);
 }
 
 export async function compile(
@@ -91,7 +97,7 @@ export async function compile(
 if (import.meta.main) {
 	const wanted = process.argv.slice(2);
 	const unknown = wanted.filter((name) =>
-		name !== "all" && !PLATFORMS.includes(name),
+		name !== "all" && !PLATFORMS.includes(name) && !EXPERIMENTAL.includes(name),
 	);
 	if (unknown.length) {
 		process.stderr.write(
