@@ -1,12 +1,13 @@
 import {existsSync} from "node:fs";
 import {chmod, mkdir, readFile} from "node:fs/promises";
-import {homedir, hostname, userInfo} from "node:os";
+import {hostname, userInfo} from "node:os";
 import {dirname, join} from "node:path";
 
 import {Database, table, z} from "@b9g/zen";
 import BunDriver from "@b9g/zen/bun";
 
 import type {IMAPConfig} from "./imap.ts";
+import {directory} from "./paths.ts";
 import type {SMTPConfig} from "./smtp.ts";
 
 export interface Config {
@@ -49,15 +50,13 @@ const Outbox =
 	table("outbox", {id: z.string().db.primary(), value: z.string()});
 
 export function statePath(env: Record<string, string | undefined>): string {
-	const base = env.XDG_STATE_HOME || join(homedir(), ".local", "state");
-	return join(base, "riposte", "riposte.db");
+	return join(directory("state", env), "riposte.db");
 }
 
 export function legacyConfigPath(
 	env: Record<string, string | undefined>,
 ): string {
-	const base = env.XDG_CONFIG_HOME || join(homedir(), ".config");
-	return join(base, "riposte", "config.json");
+	return join(directory("config", env), "config.json");
 }
 
 async function readJSON(path: string): Promise<Record<string, unknown>> {

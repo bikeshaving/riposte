@@ -55,7 +55,7 @@ async function withServer(
 }
 
 test("a password comes from a command", async () => {
-	expect(await password("printf 'hunter2\\n'")).toBe("hunter2");
+	expect(await password("echo hunter2")).toBe("hunter2");
 });
 
 test("a message is delivered with its envelope and credentials", async () => {
@@ -72,7 +72,7 @@ test("a message is delivered with its envelope and credentials", async () => {
 			port,
 			secure: false,
 			user: "me",
-			passwordCommand: "printf secret",
+			passwordCommand: "echo secret",
 		}, outgoing);
 		expect(received.length).toBe(1);
 		expect(received[0].from).toBe("me@example.com");
@@ -94,14 +94,18 @@ test("a refused connection is an error", async () => {
 });
 
 test("a failing password command says why", async () => {
-	await expect(password("echo 'no such item' >&2; exit 44")).rejects.toThrow(
-		"no such item",
-	);
+	const failing = process.platform === "win32"
+		? "echo no such item 1>&2 & exit 44"
+		: "echo 'no such item' >&2; exit 44";
+	await expect(password(failing)).rejects.toThrow("no such item");
 	await expect(password("exit 3")).rejects.toThrow("exit 3");
 });
 
 test("a password command that never finishes fails instead of hanging", async () => {
 	const started = Date.now();
-	await expect(password("sleep 120", 200)).rejects.toThrow();
+	const slow = process.platform === "win32"
+		? "ping -n 120 127.0.0.1 > nul"
+		: "sleep 120";
+	await expect(password(slow, 200)).rejects.toThrow();
 	expect(Date.now() - started).toBeLessThan(5_000);
 });

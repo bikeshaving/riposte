@@ -2,6 +2,7 @@ import {spawn} from "node:child_process";
 
 import {createTransport} from "nodemailer";
 
+import {storedSecret} from "./keychain.ts";
 import type {Outgoing} from "./outgoing.ts";
 
 export interface SMTPConfig {
@@ -17,6 +18,11 @@ export async function password(
 	command: string,
 	timeout = 60_000,
 ): Promise<string> {
+	const stored = await storedSecret(command);
+	if (stored !== undefined) {
+		return stored;
+	}
+
 	try {
 		return await runOnce(command, timeout);
 	} catch (error) {
@@ -32,11 +38,10 @@ class LostExit extends Error {}
 
 function runOnce(command: string, timeout: number): Promise<string> {
 	return new Promise((resolve, reject) => {
-		const child = spawn(
-			"sh",
-			["-c", command],
-			{stdio: ["ignore", "pipe", "pipe"]},
-		);
+		// Windows has no sh; its own shell runs the command there.
+		const child = process.platform === "win32"
+			? spawn(command, {shell: true, stdio: ["ignore", "pipe", "pipe"]})
+			: spawn("sh", ["-c", command], {stdio: ["ignore", "pipe", "pipe"]});
 		let stdout = "";
 		let stderr = "";
 		let exited = 0;

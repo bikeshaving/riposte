@@ -72,7 +72,7 @@ function storeFor(port: number, cache: string): IMAPStore {
 			port,
 			secure: false,
 			user: "testuser",
-			passwordCommand: "printf testpass",
+			passwordCommand: "echo testpass",
 		},
 		{cache},
 	);

@@ -1,7 +1,8 @@
 import {execFile} from "node:child_process";
 import {appendFile, mkdir, writeFile} from "node:fs/promises";
-import {homedir} from "node:os";
 import {dirname, join} from "node:path";
+
+import {directory} from "./paths.ts";
 
 interface Runtime {
 	gc(force: boolean): void;
@@ -20,8 +21,7 @@ const jsc = runtime
 export function statsDirectory(
 	env: Record<string, string | undefined>,
 ): string {
-	const base = env.XDG_CACHE_HOME || join(homedir(), ".cache");
-	return join(base, "riposte");
+	return directory("cache", env);
 }
 
 interface Counted {

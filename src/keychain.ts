@@ -6,18 +6,43 @@ export interface Runner {
 
 export const SERVICE = "riposte";
 
-export function canStoreSecrets(platform = process.platform): boolean {
-	return platform === "darwin" || platform === "linux";
+/** The runtime's own door to the system's credential store. */
+export interface Secrets {
+	get(options: {service: string; name: string}): Promise<string | null>;
+	set(
+		options: {service: string; name: string; value: string},
+	): Promise<void>;
+}
+
+const builtIn = (globalThis as {Bun?: {secrets?: Secrets}}).Bun?.secrets;
+
+// A password command of this form is read from the credential store by
+// riposte itself. Windows has no program that prints a stored credential.
+const STORED = "secret:";
+
+export function canStoreSecrets(
+	platform = process.platform,
+	secrets: Secrets | undefined = builtIn,
+): boolean {
+	return platform === "darwin" ||
+		platform === "linux" ||
+		(platform === "win32" && !!secrets);
 }
 
 export async function storeSecret(
 	account: string,
 	secret: string,
-	{platform = process.platform, run = runWithInput}: {
+	{platform = process.platform, run = runWithInput, secrets = builtIn}: {
 		platform?: string;
 		run?: Runner;
+		secrets?: Secrets;
 	} = {},
 ): Promise<void> {
+	if (platform === "win32" && secrets) {
+		await secrets.set({service: SERVICE, name: account, value: secret});
+		return;
+	}
+
 	if (/["\\\n\r]/.test(secret) || /["\\\n\r]/.test(account)) {
 		throw new Error(
 			"Passwords with quotes, backslashes or line breaks can't be stored",
@@ -52,10 +77,35 @@ export function passwordCommand(
 	account: string,
 	platform = process.platform,
 ): string {
+	if (platform === "win32") {
+		return STORED + account;
+	}
+
 	const quoted = shellQuote(account);
 	return platform === "darwin"
 		? `security find-generic-password -a ${quoted} -s ${SERVICE} -w`
 		: `secret-tool lookup service ${SERVICE} account ${quoted}`;
+}
+
+/**
+ * The secret a `secret:` password command names, or undefined when the
+ * command is an ordinary one for the shell.
+ */
+export async function storedSecret(
+	command: string,
+	secrets: Secrets | undefined = builtIn,
+): Promise<string | undefined> {
+	if (!command.startsWith(STORED)) {
+		return undefined;
+	}
+
+	const account = command.slice(STORED.length);
+	const secret = await secrets?.get({service: SERVICE, name: account});
+	if (secret == null) {
+		throw new Error(`No password is stored for ${account}.`);
+	}
+
+	return secret;
 }
 
 export function shellQuote(value: string): string {

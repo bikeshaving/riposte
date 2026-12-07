@@ -29,6 +29,13 @@ test("a Mac copies with pbcopy", async () => {
 	expect(calls).toEqual(["pbcopy: hi"]);
 });
 
+test("Windows copies through PowerShell, reading UTF-8", async () => {
+	const {calls, run, osc52} = recorder();
+	await copyText("héllo", {env: {}, platform: "win32", run, osc52});
+	expect(calls.length).toBe(1);
+	expect(calls[0]).toMatch(/^powershell\.exe .*Set-Clipboard.*: héllo$/);
+});
+
 test("over SSH the terminal copies, with OSC 52", async () => {
 	const {calls, run, osc52} = recorder();
 	await copyText("hi", {

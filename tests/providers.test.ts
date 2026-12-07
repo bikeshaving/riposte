@@ -3,6 +3,8 @@ import {expect, test} from "@b9g/libuild/test";
 import {
 	canStoreSecrets,
 	passwordCommand,
+	type Secrets,
+	storedSecret,
 	storeSecret,
 } from "../src/keychain.ts";
 import {
@@ -46,9 +48,42 @@ test("secrets reach the keychain on standard input, never as an argument", async
 		storeSecret("ada@gmail.com", 'bad"quote', {platform: "darwin", run}),
 	)
 		.rejects.toThrow();
-	await expect(storeSecret("ada@gmail.com", "x", {platform: "win32", run}))
+	await expect(
+		storeSecret("ada@gmail.com", "x", {
+			platform: "freebsd",
+			run,
+			secrets: undefined,
+		}),
+	)
 		.rejects.toThrow();
-	expect(canStoreSecrets("win32")).toBe(false);
+	expect(canStoreSecrets("freebsd")).toBe(false);
+});
+
+test("Windows keeps secrets in its credential store, and reads them back itself", async () => {
+	const kept = new Map<string, string>();
+	const secrets: Secrets = {
+		get: async ({service, name}) => kept.get(`${service}/${name}`) ?? null,
+		set: async ({service, name, value}) => {
+			kept.set(`${service}/${name}`, value);
+		},
+	};
+	expect(canStoreSecrets("win32", secrets)).toBe(true);
+	const run = async () => {
+		throw new Error("no program should run");
+	};
+
+	// Nothing here passes through a shell, so any character is fine.
+	await storeSecret("ada@gmail.com", 'p"ss\\word', {
+		platform: "win32",
+		run,
+		secrets,
+	});
+	const command = passwordCommand("ada@gmail.com", "win32");
+	expect(command).toBe("secret:ada@gmail.com");
+	expect(await storedSecret(command, secrets)).toBe('p"ss\\word');
+	await expect(storedSecret("secret:nobody@example.com", secrets))
+		.rejects.toThrow("No password is stored for nobody@example.com.");
+	expect(await storedSecret("echo hunter2", secrets)).toBe(undefined);
 });
 
 test("the password command quotes the address for the shell", () => {

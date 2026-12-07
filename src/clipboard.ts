@@ -25,6 +25,21 @@ function commands(
 		return [["pbcopy", []]];
 	}
 
+	if (platform === "win32") {
+		// clip.exe reads the console's code page, which garbles other scripts.
+		return [
+			[
+				"powershell.exe",
+				[
+					"-NoProfile",
+					"-NonInteractive",
+					"-Command",
+					"[Console]::InputEncoding = [Text.Encoding]::UTF8; Set-Clipboard -Value ([Console]::In.ReadToEnd())",
+				],
+			],
+		];
+	}
+
 	return [
 		...(env.WAYLAND_DISPLAY ? [["wl-copy", []] as [string, string[]]] : []),
 		...(env.DISPLAY

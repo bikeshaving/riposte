@@ -787,7 +787,7 @@ test(":from server sends one address through its own server, with the password a
 	expect(kept["brian@bikeshaving.example"].passwordCommand).toContain(
 		"relay-user@127.0.0.1",
 	);
-	config.senders!["brian@bikeshaving.example"].passwordCommand = "printf s3cret";
+	config.senders!["brian@bikeshaving.example"].passwordCommand = "echo s3cret";
 
 	await press("c");
 	await until(() => document.querySelector(".compose"));

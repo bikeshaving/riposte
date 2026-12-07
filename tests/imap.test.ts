@@ -98,7 +98,7 @@ function storeFor(port: number): IMAPStore {
 		port,
 		secure: false,
 		user: "testuser",
-		passwordCommand: "printf testpass",
+		passwordCommand: "echo testpass",
 	});
 }
 
@@ -620,7 +620,7 @@ test("Apple Notes hide everywhere except the Notes folder", async () => {
 				port,
 				secure: false,
 				user: "testuser",
-				passwordCommand: "printf testpass",
+				passwordCommand: "echo testpass",
 			},
 			{cache},
 		);
@@ -652,7 +652,7 @@ test("listing again soon does not sync again until new mail arrives", async () =
 			port: server.port,
 			secure: false,
 			user: "testuser",
-			passwordCommand: "printf testpass",
+			passwordCommand: "echo testpass",
 		},
 		{cache: join(dir, "cache.db")},
 	);
@@ -686,7 +686,7 @@ test("the app opens the cached folders and inbox without the server", async () =
 		port: server.port,
 		secure: false,
 		user: "testuser",
-		passwordCommand: "printf testpass",
+		passwordCommand: "echo testpass",
 	};
 	const first = new IMAPStore(account, {cache: join(dir, "cache.db")});
 	const folders = await first.folders();
@@ -728,7 +728,7 @@ test("opening riposte shows mail that came while it was closed", async () => {
 		port: server.port,
 		secure: false,
 		user: "testuser",
-		passwordCommand: "printf testpass",
+		passwordCommand: "echo testpass",
 	};
 	const first = new IMAPStore(account, {cache: join(dir, "cache.db")});
 	await first.list((await first.folders())[0]);
@@ -825,7 +825,7 @@ test("mail moved away by another client leaves the list on the next sync", async
 			port: server.port,
 			secure: false,
 			user: "testuser",
-			passwordCommand: "printf testpass",
+			passwordCommand: "echo testpass",
 		},
 		{cache: join(dir, "cache.db")},
 	);
@@ -885,7 +885,7 @@ test(
 				port: server.port,
 				secure: false,
 				user: "testuser",
-				passwordCommand: "printf testpass",
+				passwordCommand: "echo testpass",
 			},
 			{cache: join(dir, "cache.db")},
 		);
@@ -970,7 +970,7 @@ test(
 				port: server.port,
 				secure: false,
 				user: "testuser",
-				passwordCommand: "printf testpass",
+				passwordCommand: "echo testpass",
 			},
 			{cache: join(dir, "cache.db")},
 		);

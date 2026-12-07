@@ -1,10 +1,10 @@
 import {chmod, mkdir} from "node:fs/promises";
-import {homedir} from "node:os";
 import {dirname, join} from "node:path";
 
 import {Database, type Row, table, z} from "@b9g/zen";
 import BunDriver from "@b9g/zen/bun";
 
+import {directory} from "./paths.ts";
 import type {Folder, Role, Summary} from "./store.ts";
 
 const VERSION = 9;
@@ -91,8 +91,10 @@ export function cachePath(
 	account: string,
 	env: Record<string, string | undefined>,
 ): string {
-	const base = env.XDG_CACHE_HOME || join(homedir(), ".cache");
-	return join(base, "riposte", `${account.replace(/[^\w.@-]/g, "_")}.db`);
+	return join(
+		directory("cache", env),
+		`${account.replace(/[^\w.@-]/g, "_")}.db`,
+	);
 }
 
 export class Cache {

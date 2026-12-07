@@ -1,10 +1,10 @@
 import {appendFile, mkdir} from "node:fs/promises";
-import {homedir} from "node:os";
 import {dirname, join} from "node:path";
 
+import {directory} from "./paths.ts";
+
 export function errorLogPath(env: Record<string, string | undefined>): string {
-	const base = env.XDG_CACHE_HOME || join(homedir(), ".cache");
-	return join(base, "riposte", "errors.log");
+	return join(directory("cache", env), "errors.log");
 }
 
 export function logStrayErrors(path: string): void {
