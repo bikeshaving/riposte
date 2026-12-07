@@ -17,6 +17,8 @@ COLS, ROWS = 100, 30
 
 
 def main(exe):
+    # The CI log's code page can't print the screen's box-drawing characters.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     process = PtyProcess.spawn([exe, "--demo"], dimensions=(ROWS, COLS))
     screen = pyte.Screen(COLS, ROWS)
     stream = pyte.Stream(screen)
