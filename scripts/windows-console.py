@@ -88,8 +88,11 @@ def main(exe):
     # Bracketed paste into the search prompt, then Esc.
     process.write("/")
     time.sleep(0.5)
-    process.write("\x1b[200~engine\x1b[201~")
-    step("a paste reaches the search prompt", wait(lambda s: "engine" in s, 5))
+    process.write("\x1b[200~zqxv plover\x1b[201~")
+    step(
+        "a paste reaches the search prompt",
+        wait(lambda s: "/zqxv plover" in s, 5),
+    )
     show("after paste")
     process.write("\x1b")
     time.sleep(0.5)
