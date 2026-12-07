@@ -2,6 +2,7 @@ import {spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import {mkdir, readdir, readFile, writeFile} from "node:fs/promises";
 import {join, relative} from "node:path";
+import {fileURLToPath} from "node:url";
 
 export const PLATFORMS = [
 	"darwin-arm64",
@@ -13,7 +14,7 @@ export const PLATFORMS = [
 // Built on request, but not yet part of a release.
 const EXPERIMENTAL = ["windows-x64", "windows-arm64"];
 
-export const root = new URL("..", import.meta.url).pathname;
+export const root = fileURLToPath(new URL("..", import.meta.url));
 export const REPOSITORY = "https://github.com/bikeshaving/riposte";
 const fixtures = join(root, "fixtures");
 const dist = join(root, "dist");
