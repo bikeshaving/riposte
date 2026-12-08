@@ -27,8 +27,10 @@ jobs:
       - run: bun run typecheck
       - run: bun run lint
       - run: bun test ./tests
-      # What npm gets, and a binary of it for this machine.
-      - run: bun run build
+      # What npm gets, and a binary of it for this machine. On Windows
+      # libuild 0.2.35's build can't find the declarations it just wrote.
+      - if: runner.os != 'Windows'
+        run: bun run build
       - run: bunx libuild compile
       - if: runner.os != 'Windows'
         run: build/*/riposte --version
