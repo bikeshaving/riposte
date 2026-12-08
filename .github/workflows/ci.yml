@@ -27,6 +27,11 @@ jobs:
       - run: bun run typecheck
       - run: bun run lint
       - run: bun test ./tests
+      # What npm gets, and a binary of it for this machine.
+      - run: bun run build
+      - run: bunx libuild compile
+      - if: runner.os != 'Windows'
+        run: build/*/riposte --version
 
   # Whether Bun can compile riposte for Windows at all, and whether the
   # result starts.
@@ -37,9 +42,9 @@ jobs:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bun scripts/compile.ts
-      - run: dist/riposte.exe --help
+      - run: bunx libuild compile
+      - run: build/windows-x64/riposte.exe --help
       # The demo in a real console (ConPTY, as Windows Terminal uses): does
       # it draw, take keys and a paste, follow a resize and quit?
       - run: pip install pywinpty pyte
-      - run: python scripts/windows-console.py dist/riposte.exe
+      - run: python scripts/windows-console.py build/windows-x64/riposte.exe

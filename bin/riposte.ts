@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env -S bun --smol
 import {existsSync, readFileSync, statSync} from "node:fs";
 import {parseArgs} from "node:util";
 
@@ -42,12 +42,7 @@ async function main(argv: string[]): Promise<number> {
 	}
 
 	if (values.version) {
-		const stamped = (globalThis as {[key: symbol]: unknown})[
-			Symbol.for("riposte.version")
-		];
-		process.stdout.write(
-			`riposte ${typeof stamped === "string" ? stamped : pkg.version}\n`,
-		);
+		process.stdout.write(`riposte ${pkg.version}\n`);
 		return 0;
 	}
 

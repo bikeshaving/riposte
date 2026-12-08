@@ -1,28 +1,42 @@
 import {spawnSync} from "node:child_process";
-import {mkdir, rm} from "node:fs/promises";
+import {readFileSync} from "node:fs";
+import {rm} from "node:fs/promises";
 import {join} from "node:path";
+import {fileURLToPath} from "node:url";
 
-import {binaryPath, compile, root} from "./compile.ts";
-import {archive, archiveName, out} from "./release.ts";
-
-// Signs and notarizes the macOS binaries on this Mac and adds them to the
-// draft release that the tag's workflow made. It needs a "Developer ID
-// Application" certificate in the keychain and a notary profile:
+// Builds, signs and notarizes the macOS binaries on this Mac and adds their
+// archives to the draft release that the tag's workflow made. It needs a
+// "Developer ID Application" certificate in the keychain and a notary profile:
 //   xcrun notarytool store-credentials bikeshaving-notary \
-//     --apple-id you@example.com --team-id TEAMID --password <app-specific-pw>
+//     --apple-id you@example.com --team-id TEAMID
+//
+//   bun scripts/macos.ts [notary-profile] [--no-upload]
 
 const MAC = ["darwin-arm64", "darwin-x64"];
+const root = fileURLToPath(new URL("..", import.meta.url));
+const build = join(root, "build");
 
-function run(command: string, args: string[], quiet = false): string {
+function run(command: string, args: string[]): string {
 	const result = spawnSync(command, args, {
 		cwd: root,
-		stdio: ["ignore", "pipe", quiet ? "pipe" : "inherit"],
+		stdio: ["ignore", "pipe", "inherit"],
 	});
 	if (result.status !== 0) {
 		throw new Error(`${command} ${args.join(" ")} failed`);
 	}
 
 	return result.stdout.toString().trim();
+}
+
+function libuild(...args: string[]): void {
+	const result = spawnSync(
+		"bun",
+		["x", "libuild", ...args],
+		{cwd: root, stdio: "inherit"},
+	);
+	if (result.status !== 0) {
+		throw new Error(`libuild ${args.join(" ")} failed`);
+	}
 }
 
 function fail(message: string): never {
@@ -33,14 +47,11 @@ function fail(message: string): never {
 if (import.meta.main) {
 	const args = process.argv.slice(2);
 	const upload = !args.includes("--no-upload");
-	const [version, profile = "bikeshaving-notary"] = args.filter((arg) =>
+	const [profile = "bikeshaving-notary"] = args.filter((arg) =>
 		!arg.startsWith("--"));
-	if (!version || !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) {
-		fail(
-			"Usage: bun scripts/macos.ts <version> [notary-profile] [--no-upload]",
-		);
-	}
-
+	const {version} = JSON.parse(
+		readFileSync(join(root, "package.json"), "utf8"),
+	) as {version: string};
 	if (process.platform !== "darwin") {
 		fail("The macOS binaries are signed on a Mac.");
 	}
@@ -64,12 +75,13 @@ if (import.meta.main) {
 		fail("No Developer ID Application certificate in the keychain.");
 	}
 
-	process.stdout.write(`Signing as ${identity}\n`);
-	await compile(MAC, version);
-	await mkdir(out, {recursive: true});
-	const archives: string[] = [];
+	process.stdout.write(`Signing riposte ${version} as ${identity}\n`);
+
+	// Only what this run makes is archived.
+	await rm(build, {recursive: true, force: true});
+	libuild("compile", ...MAC);
 	for (const platform of MAC) {
-		const binary = binaryPath(platform);
+		const binary = join(build, platform, "riposte");
 		run("codesign", [
 			"--force",
 			"--options",
@@ -87,8 +99,7 @@ if (import.meta.main) {
 
 		// The notary takes a zip. A bare binary has nowhere to staple the
 		// ticket, so macOS asks Apple about it the first time it runs.
-		const zip = join(out, `riposte-${platform}.zip`);
-		await rm(zip, {force: true});
+		const zip = join(build, `riposte-${platform}.zip`);
 		run("ditto", ["-c", "-k", binary, zip]);
 		process.stdout.write(`Notarizing ${platform}…\n`);
 		run("xcrun", [
@@ -100,10 +111,19 @@ if (import.meta.main) {
 			"--wait",
 		]);
 		await rm(zip);
-		await archive(version, platform);
-		archives.push(join(out, archiveName(version, platform)));
+		run("codesign", [
+			"--verify",
+			"--strict",
+			"--check-notarization",
+			"--test-requirement==notarized",
+			binary,
+		]);
 	}
 
+	libuild("archive");
+	const archives = MAC.map((platform) =>
+		join(build, `riposte-${version}-${platform}.tar.gz`),
+	);
 	if (upload) {
 		run("gh", ["release", "upload", `v${version}`, ...archives]);
 		process.stdout.write(`Added to the draft of v${version}.\n`);

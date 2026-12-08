@@ -41,3 +41,8 @@ for (const file of files) {
 		}
 	});
 }
+
+test("the fixture module lists the fixtures on disk", async () => {
+	const {fixtureModule, target} = await import("../scripts/fixtures.ts");
+	expect(await readFile(target, "utf8")).toBe(await fixtureModule());
+});
