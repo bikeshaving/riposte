@@ -1,0 +1,49 @@
+name: libuild main check
+
+# Throwaway: riposte built by libuild's unreleased main, on each system.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: libuild at 985b270
+        run: |
+          git clone https://github.com/bikeshaving/libuild.git "$RUNNER_TEMP/libuild"
+          git -C "$RUNNER_TEMP/libuild" checkout 985b270
+          (cd "$RUNNER_TEMP/libuild" && bun install)
+      - name: build
+        run: bun "$RUNNER_TEMP/libuild/src/cli.ts" build
+      - name: what was built
+        run: |
+          cat dist/package.json
+          ls dist dist/bin
+          test -f dist/index.d.ts
+          test ! -f dist/bin/riposte.d.ts
+          test "$(ls dist/_assets | wc -l)" -eq 110
+          bun -e 'const p = require("./dist/package.json"); if (p.devDependencies || Object.keys(p.exports).some((k) => k.includes("bin")) || p.bin.riposte.includes("\\")) throw new Error("manifest")'
+      - name: built command runs
+        run: bun dist/bin/riposte.js --version
+      - name: compile
+        run: bun "$RUNNER_TEMP/libuild/src/cli.ts" compile
+      - name: binary runs
+        run: build/*/riposte* --version
+      - name: archive
+        run: |
+          bun "$RUNNER_TEMP/libuild/src/cli.ts" archive
+          ls -la build
