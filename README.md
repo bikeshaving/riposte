@@ -63,8 +63,9 @@ you go are kept in `~/.local/state/riposte/riposte.db`; the password stays
 in your keychain. Message lists cached from the server live under
 `~/.cache/riposte` and are safe to delete.
 
-`?` shows every key wherever you are. The keys follow Gmail's, with
-`h`/`j`/`k`/`l` for moving around.
+`?` shows every key wherever you are. The keys follow Vim where Vim has a
+meaning for them (`h`/`j`/`k`/`l`, `gg` and `G`, `u` to undo), and Gmail's
+for the rest.
 
 ## The mailbox
 
@@ -74,27 +75,30 @@ replies from Sent. Replies are matched by `In-Reply-To` and `References`,
 and on Gmail by Gmail's own thread ID. A conversation you've started
 replying to shows a red Draft by the sender.
 
-- `j`/`k` move, `Ctrl+D`/`Ctrl+U` half a page, `Ctrl+E`/`Ctrl+Y` a line
+- `j`/`k` move, `gg`/`G` go to the top and bottom, `Ctrl+D`/`Ctrl+U` half a
+  page, `Ctrl+E`/`Ctrl+Y` a line
 - `l`, `Enter` or `o` open
-- `c` writes, and `r`/`a`/`f` reply, reply all and forward
-- `e` archives, `d` or `#` deletes (after a y/n check), `!` marks spam,
+- `c` writes, and `r`/`R`/`f` reply, reply all and forward
+- `a` or `e` archives, `d` or `#` deletes (after a y/n check), `!` marks spam,
   `v` moves to a folder, and `U`/`I` mark unread or read. Each acts on every
   email of the conversation in that folder.
 - `s` stars a conversation, or takes the star off. The star goes on the
   conversation's newest email, as in Gmail. A starred row shows `★` where
   an unread one shows `●`.
 - `x` selects a conversation and moves down, so `xxx` or `3x` selects three.
-  The keys above then act on every selected conversation at once, `z` undoes
+  The keys above then act on every selected conversation at once, `u` undoes
   the whole batch, and `Esc` clears the selection.
 - `X` unsubscribes from a mailing list, after asking
-- `z` undoes
-- `R` or `Ctrl+R` checks for new mail now
-- `:` opens a command line, and `Ctrl+Q` quits
+- `u` undoes
+- `Ctrl+R` checks for new mail now
+- `:` opens a command line, and `q` or `Ctrl+Q` quits
 
-The folders, with unread counts, stay hidden until you press `h` or `g`.
-There, `j`/`k` pick a folder, `l`, `Enter`, `g` or `Esc` go back to the list,
-and `i`/`s`/`d`/`t`/`a`/`!` jump to Inbox, Starred, Drafts, Sent, All Mail
-and Spam, so `g i` works as in Gmail. `/` there goes to any folder by name.
+`gi`, `gs`, `gd`, `gt`, `ga` and `g!` go to Inbox, Starred, Drafts, Sent, All
+Mail and Spam, as in Gmail, and `g/` to any folder by name. The folders, with
+unread counts, sit beside the list when the terminal is at least 110 columns
+wide; otherwise they appear over it when you press `h` or `g`. In the folders,
+`j`/`k` pick one, `l`, `Enter` or `Esc` go back to the list, and the letters
+above work without the `g`.
 
 The mouse works too: click an email to select it, double-click to open it,
 click a folder to open it, and click the folder name in the title bar to
@@ -142,7 +146,7 @@ text".
   that off. riposte only does this when the sender checks pass for the
   address's domain, and never in Junk, since remote images tell the sender
   when you opened the email.
-- `h`, `u`, `Esc` or `q` go back
+- `h`, `Esc` or `q` go back
 
 **Links.** The status line shows where the focused link goes, and riposte
 asks before opening it, in a box that shows the whole link. When a link
@@ -191,11 +195,11 @@ and links work, and the editor in the lower half. `Ctrl+W` moves between the
 two, and so does a click. Drag the line between them to resize the editor. `Esc` saves the draft, closes the editor and
 leaves the draft at the top of the conversation as a red Draft with your
 text: `Enter`, a click or `r` carries on writing, and
-`d` on it deletes it (after a y/n check; `z` brings it back). Sending puts
+`d` on it deletes it (after a y/n check; `u` brings it back). Sending puts
 your email in its place. A new email (`c`) gets the whole screen.
 
 - `Ctrl+S` sends (`Ctrl+Enter` too, in terminals that report it). The email
-  waits 10 seconds first, counting down in the status line. `z` or `Ctrl+C` in the list
+  waits 10 seconds first, counting down in the status line. `u` or `Ctrl+C` in the list
   brings it back to the editor, and `Ctrl+S` again sends it at once.
   Quitting sends anything still waiting, and an email left waiting by a
   crash is sent the next time riposte starts.

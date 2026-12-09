@@ -131,9 +131,9 @@ test("the inbox lists the demo mail, newest first", async () => {
 	expect(
 		document.querySelector(".side .item.current .unread").textContent,
 	).toBe("3");
-	await press("g");
+	await press("l");
 	expect(document.querySelector(".side")).toBe(null);
-	await press("g");
+	await press("h");
 	expect(document.querySelector(".side")).not.toBe(null);
 	await press("\x1b");
 	expect(document.querySelector(".side")).toBe(null);
@@ -525,7 +525,7 @@ test("! in Spam moves an email back to the Inbox", async () => {
 	expect(selected()).toBe("Your receipt from Product Name");
 	await press("!");
 	await until(() =>
-		rows().length === 9 && notice() === "Marked as spam. z undoes.");
+		rows().length === 9 && notice() === "Marked as spam. u undoes.");
 	await press("g!");
 	await until(() =>
 		document.querySelector(".titlebar .where").textContent === "Junk");
@@ -543,11 +543,11 @@ test("! in Spam moves an email back to the Inbox", async () => {
 	const count = rows().length;
 	await press("!");
 	await until(() =>
-		rows().length === count - 1 && notice() === "Moved to Inbox. z undoes.");
-	await press("z");
+		rows().length === count - 1 && notice() === "Moved to Inbox. u undoes.");
+	await press("u");
 	await until(() =>
 		rows().length === count && notice() === "Moved back to Junk.");
-	await press("z");
+	await press("u");
 	await until(() => notice() === "Moved back to Inbox.");
 	await press("gi");
 	await until(() => rows().length === 10);
@@ -555,12 +555,12 @@ test("! in Spam moves an email back to the Inbox", async () => {
 	expect(selected()).toBe("Notes on the Analytical Engine");
 });
 
-test("z undoes archive, delete, move and unread in the list", async () => {
+test("u undoes archive, delete, move and unread in the list", async () => {
 	await press("j");
 	expect(selected()).toBe("Your receipt from Product Name");
 	await press("e");
-	await until(() => rows().length === 9 && notice() === "Archived. z undoes.");
-	await press("z");
+	await until(() => rows().length === 9 && notice() === "Archived. u undoes.");
+	await press("u");
 	await until(() => rows().length === 10 && notice() === "Unarchived.");
 	expect(selected()).toBe("Your receipt from Product Name");
 	await press("d");
@@ -573,16 +573,16 @@ test("z undoes archive, delete, move and unread in the list", async () => {
 	await press("#");
 	await press("y");
 	await until(() => rows().length === 9);
-	await press("z");
+	await press("u");
 	await until(() => rows().length === 10);
 	expect(notice()).toBe("Restored from Trash.");
 	await press("v");
 	await until(() => document.querySelector(".prompt input"));
 	await press("drafts\r");
 	await until(
-		() => rows().length === 9 && notice() === "Moved to Drafts. z undoes.",
+		() => rows().length === 9 && notice() === "Moved to Drafts. u undoes.",
 	);
-	await press("z");
+	await press("u");
 	await until(
 		() => rows().length === 10 && notice() === "Moved back to Inbox.",
 	);
@@ -590,16 +590,16 @@ test("z undoes archive, delete, move and unread in the list", async () => {
 	const before = unread();
 	await press("I");
 	await until(() => unread() !== before);
-	await press("z");
+	await press("u");
 	await until(() => unread() === before && notice() === "Marked unread again.");
-	await press("z");
+	await press("u");
 	await until(() => notice() === "Nothing to undo.");
 	expect(rows().length).toBe(10);
 });
 
-test("z right after a delete still undoes it", async () => {
+test("u right after a delete still undoes it", async () => {
 	const before = rows().length;
-	await press("dyz");
+	await press("dyu");
 	await until(() => notice() === "Restored from Trash.");
 	await until(() => rows().length === before);
 });
@@ -609,19 +609,19 @@ test("pressing e twice quickly archives two emails, not one twice", async () => 
 		rows().map((row: any) => row.querySelector(".subject").textContent);
 	const before = subjects();
 	await press("ee");
-	await until(() => rows().length === 8 && notice() === "Archived. z undoes.");
+	await until(() => rows().length === 8 && notice() === "Archived. u undoes.");
 	const gone = before.filter(
 		(subject: string) => !subjects().includes(subject),
 	);
 	expect(gone.length).toBe(2);
-	await press("z");
+	await press("u");
 	await until(() => rows().length === 9);
-	await press("z");
+	await press("u");
 	await until(() => rows().length === 10);
 	expect(subjects().sort()).toEqual([...before].sort());
 });
 
-test("s stars a conversation, and z takes the star back", async () => {
+test("s stars a conversation, and u takes the star back", async () => {
 	await until(() => rows().length === 10);
 	const star = () =>
 		document.querySelector(".row.selected .flag").textContent;
@@ -637,10 +637,10 @@ test("s stars a conversation, and z takes the star back", async () => {
 	await press("s");
 	await until(() => star() === plain && notice() === "Unstarred.");
 	await until(async () => await starred() === 0);
-	await press("z");
+	await press("u");
 	await until(() => star() === "★" && notice() === "Starred again.");
 	await until(async () => await starred() === 1);
-	await press("z");
+	await press("u");
 	await until(() => star() === plain && notice() === "Unstarred again.");
 	await until(async () => await starred() === 0);
 });
@@ -663,9 +663,9 @@ test("x selects conversations, and the next key acts on all of them", async () =
 	await press("x");
 	await until(() => picked() === 2);
 	await press("e");
-	await until(() => rows().length === 8 && notice() === "Archived. z undoes.");
+	await until(() => rows().length === 8 && notice() === "Archived. u undoes.");
 	expect(picked()).toBe(0);
-	await press("z");
+	await press("u");
 	await until(() => rows().length === 10);
 	await press("2x");
 	await until(() => picked() === 2);
@@ -688,7 +688,7 @@ test("Ctrl+C copies selected text and says so", async () => {
 	selection.removeAllRanges();
 });
 
-test("R and Ctrl+R check for new mail and say how much arrived", async () => {
+test("Ctrl+R checks for new mail and say how much arrived", async () => {
 	await press("\x12");
 	await until(() => notice() === "No new mail.");
 	const saved = await store.saveTo(
@@ -698,14 +698,14 @@ test("R and Ctrl+R check for new mail and say how much arrived", async () => {
 		),
 		{seen: false},
 	);
-	await press("R");
+	await press("\x12");
 	await until(() => notice() === "1 new email.");
 	expect(rows().length).toBe(11);
 	expect(
 		rows().map((row: any) => row.querySelector(".subject").textContent),
 	).toContain("Fresh off the press");
 	await store.discard(saved);
-	await press("R");
+	await press("\x12");
 	await until(() => rows().length === 10);
 });
 
@@ -723,7 +723,7 @@ test(":from add lets you send as another address, and replies use it", async () 
 		),
 		{seen: true},
 	);
-	await press("R");
+	await press("\x12");
 	await until(() => rows().length === 11);
 	await press("\x1b[H");
 	for (let i = 0; i < 11 && selected() !== "To the alias"; i++) {
@@ -755,7 +755,7 @@ test(":from add lets you send as another address, and replies use it", async () 
 	await until(() => notice().startsWith("Sent"));
 	delivered.length = 0;
 	await store.discard(saved);
-	await press("R");
+	await press("\x12");
 	await until(() => rows().length === 10);
 });
 
@@ -885,7 +885,7 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 		),
 		{seen: false},
 	);
-	await press("R");
+	await press("\x12");
 	await until(() => rows().length === 11);
 	await press("\x1b[H");
 	expect(selected()).toBe("Re: Re: Hinges");
@@ -942,12 +942,12 @@ test("a reply to your sent email joins its conversation, and J and K walk it", a
 	await press("q");
 	await until(() => rows().length === 11);
 	await press("e");
-	await until(() => rows().length === 10 && notice() === "Archived. z undoes.");
-	await press("z");
+	await until(() => rows().length === 10 && notice() === "Archived. u undoes.");
+	await press("u");
 	await until(() => rows().length === 11 && notice() === "Unarchived.");
 	expect(selected()).toBe("Re: Re: Hinges");
 	await press("e");
-	await until(() => rows().length === 10 && notice() === "Archived. z undoes.");
+	await until(() => rows().length === 10 && notice() === "Archived. u undoes.");
 	await store.discard(sent);
 });
 
@@ -959,7 +959,7 @@ test("Enter shows the email's outline at once, and q leaves while it loads", asy
 		),
 		{seen: true},
 	);
-	await press("R");
+	await press("\x12");
 	await until(() => rows().length === 11);
 	await press("\x1b[H");
 	expect(selected()).toBe("Tides");
@@ -1155,8 +1155,8 @@ test("a reply draft stays in its conversation, opens again, and d deletes it", a
 	await until(() => document.querySelector(".prompt.confirm"));
 	await press("y");
 	await until(() => !entry());
-	expect(notice()).toBe("Draft deleted. z undoes.");
-	await press("z");
+	expect(notice()).toBe("Draft deleted. u undoes.");
+	await press("u");
 	await until(entry);
 	entry().focus();
 	await press("d");
@@ -1167,14 +1167,14 @@ test("a reply draft stays in its conversation, opens again, and d deletes it", a
 	await until(() => !document.querySelector(".pager"));
 });
 
-test("Ctrl+S waits before sending, and z takes the email back", async () => {
+test("Ctrl+S waits before sending, and u takes the email back", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};
 	config.sendDelay = 1;
 	delivered.length = 0;
 	try {
 		await write("ada@example.com", "Second thoughts", "Never mind.");
-		expect(notice()).toBe("z undoes, Ctrl+S sends now.");
-		await press("z");
+		expect(notice()).toBe("u undoes, Ctrl+S sends now.");
+		await press("u");
 		await until(() => document.querySelector(".compose"));
 		expect(notice()).toBe("Not sent.");
 		expect(document.querySelector(".compose").textContent)
@@ -1183,7 +1183,7 @@ test("Ctrl+S waits before sending, and z takes the email back", async () => {
 		expect(delivered.length).toBe(0);
 		await press("\x13");
 		await until(() => !document.querySelector(".compose"));
-		expect(notice()).toBe("z undoes, Ctrl+S sends now.");
+		expect(notice()).toBe("u undoes, Ctrl+S sends now.");
 		await until(() => delivered.length === 1);
 		await until(() => notice() === "Sent to ada@example.com.");
 		expect(delivered[0]).toContain("Subject: Second thoughts");
@@ -1204,7 +1204,7 @@ test("a waiting email counts down in the status line, and Ctrl+S sends it now", 
 		expect(
 			[...document.querySelectorAll(".notice kbd")].map((key: any) =>
 				key.textContent),
-		).toEqual(["z", "Ctrl+S"]);
+		).toEqual(["u", "Ctrl+S"]);
 		expect(delivered.length).toBe(0);
 		await press("\x13");
 		await until(() => delivered.length === 1);
@@ -1221,7 +1221,7 @@ test("Ctrl+C takes back a waiting email and keeps riposte open", async () => {
 	delivered.length = 0;
 	try {
 		await write("ada@example.com", "Wait, no", "Not yet.");
-		await until(() => notice() === "z undoes, Ctrl+S sends now.");
+		await until(() => notice() === "u undoes, Ctrl+S sends now.");
 		await press("\x03");
 		await until(() => document.querySelector(".compose"));
 		expect(notice()).toBe("Not sent.");
@@ -1326,7 +1326,7 @@ test("q sends what is waiting before it quits", async () => {
 	config.sendDelay = 60;
 	delivered.length = 0;
 	await write("ada@example.com", "On the way out", "Bye.");
-	expect(notice()).toBe("z undoes, Ctrl+S sends now.");
+	expect(notice()).toBe("u undoes, Ctrl+S sends now.");
 	expect(delivered.length).toBe(0);
 	terminal.send("\x11");
 	await session.closed;

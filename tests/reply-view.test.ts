@@ -162,7 +162,7 @@ test(
 			await until(() => document.querySelector(".prompt.confirm"));
 			await press("y");
 			await until(() => !document.querySelector(".drawer-bar"));
-			await press("z");
+			await press("u");
 			await until(() => document.querySelector(".drawer-bar"));
 			await press("r");
 			await until(() => document.querySelector(".compose"));

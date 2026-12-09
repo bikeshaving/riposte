@@ -185,7 +185,7 @@ interface Prompt {
 	sender?: {address: string; smtp: SMTPConfig};
 }
 
-const UNDOES = markKeys(" `z` undoes.");
+const UNDOES = markKeys(" `u` undoes.");
 const YES_NO = markKeys("`y`/`n`");
 
 const PROMPT_LABELS: Record<Prompt["kind"], string> = {
@@ -198,29 +198,29 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 
 export const HELP: Record<"list" | "message" | "compose", string[]> = {
 	list: [
-		"`j` `k`  down, up   `Ctrl+E` `Ctrl+Y`  scroll   `Ctrl+D` `Ctrl+U`  half page",
-		"`h` `g` `Ctrl+N`  folders   `l` `Enter` `o`  open",
-		"In folders: `j` `k`  choose   `l` `Enter` `g` `Ctrl+N` `Esc`  back to the list",
-		"  `i`  inbox   `s`  starred   `d`  drafts   `t`  sent   `a`  all mail   `!`  spam",
-		"  `/`  go to a folder by name",
+		"`j` `k`  down, up   `gg` `G`  top, bottom   `Ctrl+E` `Ctrl+Y`  scroll   `Ctrl+D` `Ctrl+U`  half page",
+		"`h` `Ctrl+N`  folders   `l` `Enter` `o`  open",
+		"`gi`  inbox   `gs`  starred   `gd`  drafts   `gt`  sent   `ga`  all mail   `g!`  spam   `g/`  by name",
+		"In folders: `j` `k`  choose   `l` `Enter` `Ctrl+N` `Esc`  back to the list",
+		"  `i` `s` `d` `t` `a` `!` and `/` go there without the `g`",
 		"`c`  compose",
-		"`r`  reply   `a`  reply all   `f`  forward",
+		"`r`  reply   `R`  reply all   `f`  forward",
 		"Each row is a conversation, and these act on all of its emails here:",
-		"  `e`  archive   `d` `#`  delete (asks first)   `!`  spam, or not spam in Spam   `v`  move to",
+		"  `a` `e`  archive   `d` `#`  delete (asks first)   `!`  spam, or not spam in Spam   `v`  move to",
 		"  `U`  mark unread   `I`  mark read   `s`  star, or remove the star",
 		"`x`  select the conversation and move down; then the keys above act on every",
 		"  selected one, and `Esc` clears the selection",
-		"`z`  undo, including a send in its first 10 seconds",
-		"`R` `Ctrl+R`  check for new mail",
+		"`u`  undo, including a send in its first 10 seconds",
+		"`Ctrl+R`  check for new mail",
 		"`X`  unsubscribe from a mailing list (asks first)",
 		"`/`  search: filters as you type, then adds matches from the server   `Esc`  clear",
 		"`:signature`  write the signature that new emails and replies start with",
-		"`:`  command   `Ctrl+Q`  quit   `Ctrl+C`  copy the selection, or take back a send   `?`  close this",
+		"`:`  command   `q` `Ctrl+Q`  quit   `Ctrl+C`  copy the selection, or take back a send   `?`  close this",
 	],
 	message: [
 		"`j` `k`  scroll   `J` `K`  newer, older email in the conversation",
 		"`n` `p`  next, previous conversation   `Tab`  links, images, emails and quotes",
-		"`Space` `PageDown`  page   `Ctrl+D` `Ctrl+U`  half page   `Ctrl+E` `Ctrl+Y`  line",
+		"`Space` `PageDown`  page   `Ctrl+D` `Ctrl+U`  half page   `Ctrl+E` `Ctrl+Y`  line   `gg` `G`  top, bottom",
 		"`Enter`  open the focused one   `o`  open the picture in a focused link",
 		"`/`  find   `n` `N`  next, previous match   `Esc`  stop finding",
 		"`t`  switch between HTML and plain text for this email",
@@ -228,17 +228,17 @@ export const HELP: Record<"list" | "message" | "compose", string[]> = {
 		"`A`  attachments: `j` `k` choose, `o` open, `s` save to Downloads, `Esc` back",
 		"`gh`  headers   `gr`  delivery route   `gm`  parts   `gs`  source",
 		"`gc`  sender checks (or click the mark after From)",
-		"`r`  reply   `a`  reply all   `f`  forward",
-		"`e`  archive   `d` `#`  delete (asks first)   `!`  spam or not spam   `v`  move to   `U`  mark unread   `s`  star",
-		"`z`  undo   Your reply draft sits on top: `Enter` or `r` continues it, `d` deletes it",
+		"`r`  reply   `R`  reply all   `f`  forward",
+		"`a` `e`  archive   `d` `#`  delete (asks first)   `!`  spam or not spam   `v`  move to   `U`  mark unread   `s`  star",
+		"`u`  undo   Your reply draft sits on top: `Enter` or `r` continues it, `d` deletes it",
 		"`X`  unsubscribe from a mailing list (asks first)",
-		"`R` `Ctrl+R`  check for new mail",
+		"`Ctrl+R`  check for new mail",
 		"`Ctrl+C`  copy the selection, or take back a send   `Ctrl+Q`  quit",
-		"`h` `u` `Esc` `q`  back to the list   `?`  close this",
+		"`h` `Esc` `q`  back to the list   `?`  close this",
 	],
 	compose: [
 		"`Ctrl+S`  send (`Ctrl+Enter` too, where the terminal reports it)",
-		"  It goes after 10 seconds; `z` takes it back, and `Ctrl+S` again sends it now",
+		"  It goes after 10 seconds; `u` takes it back, and `Ctrl+S` again sends it now",
 		"`Esc`  done, keeping the draft   `Ctrl+P`  switch to the preview and back",
 		"`Ctrl+W`  move between the draft and the list or conversation above it",
 		"`Ctrl+O`  show or fold the quoted reply   `Shift+Tab`  to the recipients",
@@ -2299,7 +2299,7 @@ export function *App(
 		const entry = outbox.add(outgoing, sent, sendDelay);
 		if (sendDelay > 0) {
 			undos.push({kind: "send", id: entry.id});
-			say(markKeys("`z` undoes, `Ctrl+S` sends now."));
+			say(markKeys("`u` undoes, `Ctrl+S` sends now."));
 		}
 	};
 	const unsend = (id: string) => {
@@ -2915,8 +2915,9 @@ export function *App(
 		}
 
 		reader = focus === "folders" ? folderReader : listReader;
+		const pending = reader.buffer;
 		const command = reader.feed(key);
-		if (!command && !reader.buffer) {
+		if (!command && !reader.buffer && !pending) {
 			return;
 		}
 
@@ -3265,38 +3266,40 @@ export function *App(
 					</span>
 				</Glow>
 				<div class="main">
-					{view === "list" && (focus === "folders" || docked) && (
-						<div
-							class={docked ? "side docked" : "side"}
-							onclick={onfolderclick}
-							ref={(el: HTMLElement) => side = el}
-						>
-							{folders.map((f, i) => {
-								const classes = ["item"];
-								if (i === folder) {
-									classes.push("current");
-								}
+					{view === "list" &&
+						(focus === "folders" || docked || listReader.pending[0] === "g") &&
+						(
+							<div
+								class={docked ? "side docked" : "side"}
+								onclick={onfolderclick}
+								ref={(el: HTMLElement) => side = el}
+							>
+								{folders.map((f, i) => {
+									const classes = ["item"];
+									if (i === folder) {
+										classes.push("current");
+									}
 
-								if (i === cursor && focus === "folders") {
-									classes.push("cursor");
-								}
+									if (i === cursor && focus === "folders") {
+										classes.push("cursor");
+									}
 
-								const count = counts.get(f.path) ?? 0;
-								return (
-									<>
-										{i > 0 && !f.role && folders[i - 1].role && (
-											<div class="heading">Labels</div>
-										)}
-										<div class={classes.join(" ")} data-index={i}>
-											<kbd>{f.role ? folderKeys.get(f.role) ?? "" : ""}</kbd>
-											<span class="name">{f.name}</span>
-											{count > 0 && <span class="unread">{count}</span>}
-										</div>
-									</>
-								);
-							})}
-						</div>
-					)}
+									const count = counts.get(f.path) ?? 0;
+									return (
+										<>
+											{i > 0 && !f.role && folders[i - 1].role && (
+												<div class="heading">Labels</div>
+											)}
+											<div class={classes.join(" ")} data-index={i}>
+												<kbd>{f.role ? folderKeys.get(f.role) ?? "" : ""}</kbd>
+												<span class="name">{f.name}</span>
+												{count > 0 && <span class="unread">{count}</span>}
+											</div>
+										</>
+									);
+								})}
+							</div>
+						)}
 					<div class="view">
 						{view === "list" && (
 							<>

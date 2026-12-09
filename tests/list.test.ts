@@ -175,7 +175,7 @@ test("half pages down and back up keep the selection in view", async () => {
 			expect(inView()).toBe(true);
 		}
 
-		await press("R");
+		await press("\x12");
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		for (let i = 0; i < 6; i++) {
 			await press("\x15");
@@ -217,7 +217,7 @@ test("a reload that finishes late keeps moves made while it loaded", async () =>
 		}
 
 		slow = true;
-		await press("R");
+		await press("\x12");
 		await press("5j");
 		release();
 		await new Promise((resolve) => setTimeout(resolve, 50));

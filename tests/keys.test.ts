@@ -41,18 +41,43 @@ test("a sequence waits for its next key", () => {
 	expect(feed(reader, ["2", "g", "t"])[2]).toEqual({name: "go-sent", count: 2});
 });
 
-test("g opens the folders, where one key picks a folder", () => {
-	expect(new KeyReader(MAILBOX_BINDINGS).feed("g")).toEqual({
-		name: "toggle-folders",
-		count: null,
-	});
-	const folders = new KeyReader(FOLDER_BINDINGS);
-	expect(feed(folders, ["i", "g", "/"])).toEqual([
+test("g goes to a folder, in the list and among the folders", () => {
+	const list = new KeyReader(MAILBOX_BINDINGS);
+	expect(feed(list, ["g", "i", "g", "g", "G", "g", "/"])).toEqual([
+		null,
 		{name: "go-inbox", count: null},
-		{name: "toggle-folders", count: null},
+		null,
+		{name: "top", count: null},
+		{name: "bottom", count: null},
+		null,
 		{name: "go-folder", count: null},
 	]);
-	expect(folders.feed("!")).toEqual({name: "go-junk", count: null});
+	const folders = new KeyReader(FOLDER_BINDINGS);
+	expect(feed(folders, ["i", "g", "!", "/"])).toEqual([
+		{name: "go-inbox", count: null},
+		null,
+		{name: "go-junk", count: null},
+		{name: "go-folder", count: null},
+	]);
+});
+
+test("the mailbox and reader share reply, archive and undo keys", () => {
+	for (const bindings of [MAILBOX_BINDINGS, PAGER_BINDINGS]) {
+		const reader = new KeyReader(bindings);
+		expect(feed(reader, ["r", "R", "a", "e", "u", "<C-r>"])).toEqual([
+			{name: "reply", count: null},
+			{name: "reply-all", count: null},
+			{name: "archive", count: null},
+			{name: "archive", count: null},
+			{name: "undo", count: null},
+			{name: "refresh", count: null},
+		]);
+	}
+
+	expect(new KeyReader(MAILBOX_BINDINGS).feed("q")).toEqual({
+		name: "quit",
+		count: null,
+	});
 });
 
 test("an unbound sequence is dropped", () => {

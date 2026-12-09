@@ -1016,7 +1016,7 @@ test(
 				["\\Draft"],
 			);
 			await other.logout();
-			await type(terminal, session.term, "R");
+			await type(terminal, session.term, "\x12");
 			await until(marker);
 		} finally {
 			terminal.send("\x11");
