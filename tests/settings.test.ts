@@ -85,3 +85,75 @@ test(":settings changes a key, and the list and help use it at once", async () =
 		await session.closed;
 	}
 });
+
+test("g2 and :account switch accounts, closing the one left", async () => {
+	const home = {
+		from: "Ada <ada@home.example>",
+		imap: {host: "imap.home.example", user: "ada@home.example"},
+		smtp: {host: "smtp.home.example", port: 465, secure: true},
+	};
+	const work = {
+		from: "Ada <ada@work.example>",
+		imap: {host: "imap.work.example", user: "ada@work.example"},
+		smtp: {host: "smtp.work.example", port: 465, secure: true},
+	};
+	const closed: string[] = [];
+	const storeFor = (name: string): Store => ({
+		...store,
+		name,
+		folders: async () => [{name: `${name} Inbox`, path: "INBOX"}],
+		close: async () => {
+			closed.push(name);
+		},
+	});
+	const config: Config = {...home, accounts: [home, work], statePath: null};
+	const terminal = new FakeTerminal({cols: 100, rows: 20});
+	const session = await openApp(storeFor("home"), config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+		createStore: (account) =>
+			storeFor(account.imap.user.split("@")[1].split(".")[0]),
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const text = (selector: string) =>
+		document.querySelector(selector)?.textContent ?? "";
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 200 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	try {
+		await until(() => text(".titlebar .where") === "home Inbox");
+		expect(text(".titlebar .account")).toBe("ada@home.example");
+		await press("?");
+		expect(text(".help")).toContain("g1 g2  go to each account");
+		await press("?");
+		await press("g2");
+		await until(() => text(".titlebar .where") === "work Inbox");
+		expect(text(".titlebar .account")).toBe("ada@work.example");
+		expect(closed).toEqual(["home"]);
+		await press("g3");
+		await until(() => text(".list-status").includes("There's no account 3."));
+		await press(":account home\r");
+		await until(() => text(".titlebar .where") === "home Inbox");
+		expect(closed).toEqual(["home", "work"]);
+		await press(":account add\r");
+		await until(() =>
+			text(".onboarding .title") === "riposte · add an account",
+		);
+		expect(text(".onboarding .status")).toContain("back to your mail");
+		await press("\x1b");
+		await until(() => text(".titlebar .where") === "home Inbox");
+		await press(":account\r");
+		await until(() =>
+			text(".setting.cursor .label").includes("ada@home.example"),
+		);
+		expect(text(".settings-pane")).toContain("open now");
+	} finally {
+		terminal.send("\x11");
+		await session.closed;
+	}
+});

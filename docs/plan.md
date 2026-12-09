@@ -34,13 +34,21 @@ the raw headers, how it was authenticated, and where its links really go.
   names. Riposte opens links itself, after asking, and only `http`, `https`
   and `mailto`. TermDOM does not emit terminal hyperlinks (OSC 8), because
   then the terminal would open them unchecked.
-- **The mailbox.** Gmail-style conversations, folders, Vim keys with counts,
-  `:` commands, the mouse, and search that filters the list as you type and
-  then adds the server's matches. `s` stars, and `x` selects several
-  conversations for the next key to act on.
+- **The mailbox.** Gmail-style conversations, folders (beside the list on a
+  wide terminal), Vim keys with counts, `:` commands, the mouse, and search
+  that filters the list as you type and then adds the server's matches. `s`
+  stars, and `x` selects several conversations for the next key to act on.
+- **The keys.** Vim's where Vim has a meaning (`u` undo, `gg`/`G`, `g` as a
+  prefix), Gmail's for the rest, with `R` for reply all and `a` for archive.
+  Every key can be changed on the settings page, and the help is generated
+  from the same table.
+- **Settings.** `:settings`: keys, set the way a game's controls screen sets
+  them; reading preferences; accounts.
 - **Accounts.** Onboarding for Gmail and iCloud: address, name and app
   password, a real sign-in check with plain explanations, and the password
-  in the system keychain.
+  in the system keychain. Several accounts, one open at a time: `g1`, `g2`
+  and `:account` switch, and email always goes out through the server of
+  the account it's from.
 - **IMAP and SMTP.** Folders by role, read state, archive, trash, spam and
   move, drafts and sent saved to the server (except Sent on Gmail, which
   files it itself), and new mail through IDLE.
@@ -53,15 +61,23 @@ the raw headers, how it was authenticated, and where its links really go.
   each with its own signature.
 - **Undo** for archive, delete and read state, and undo send: an email waits
   10 seconds in an outbox saved to disk before it goes.
-- **Shipping.** A Bun binary per platform for macOS and Linux on arm64 and
-  x64, packaged for npm (one package per platform, the way esbuild does it),
-  GitHub Releases and a Homebrew tap, by `scripts/compile.ts`,
-  `scripts/package.ts`, `scripts/release.ts` and a workflow on `v*` tags.
+- **Shipping.** Built with libuild: an npm package that runs on Bun, and a
+  standalone binary per platform for GitHub Releases and a Homebrew tap,
+  from workflows on `v*` tags and published releases. `scripts/macos.ts`
+  signs the macOS binaries with a Developer ID and has Apple notarize them.
+- **Windows.** The credential store, shell, clipboard and folders have
+  Windows equivalents, the tests pass there, and CI drives the binary in a
+  real console (ConPTY). Not yet signed, or tried in Windows Terminal.
 
 ## Next
 
-- **The keys.** Settle the mailbox keys before the first release, including
-  what archives.
+- **The composer's keys** in the same table, so they can be changed too.
+  `Ctrl+W` (switch panes) is the one most in the way: elsewhere it deletes a
+  word.
+- **Accounts in the folder pane,** with their unread counts, and a combined
+  inbox later.
+- **`$EDITOR` in an embed:** the body written in the user's own editor,
+  inside the composer, with its chrome turned off per editor.
 - **Real-account use.** Daily use on Gmail and iCloud, and the questions in
   [Open questions](#open-questions).
 - **The email view in an iframe,** now that TermDOM draws iframes.
@@ -74,13 +90,8 @@ the raw headers, how it was authenticated, and where its links really go.
   `gpg`. The status line lives in riposte's interface, outside the message's
   shadow root, so no message can fake it. Decrypted mail never loads remote
   content.
-- **A first notarized release.** `scripts/macos.ts` signs the macOS binaries
-  with a Developer ID and has Apple notarize them, so a binary downloaded in
-  a browser isn't stopped by Gatekeeper, but it hasn't been run on a Mac
-  that holds the certificate yet.
-- **Windows.** A signed build, once the tests pass there: the keychain,
-  clipboard and state folders need Windows equivalents, and TermDOM is
-  untested on the Windows console.
+- **A first release,** as a technical preview.
+- **Windows signing** with Azure Trusted Signing.
 
 ## Decided, not built
 
@@ -199,7 +210,7 @@ with events stored like messages with tags.
   `query_command`: `khard`, `abook`, `notmuch address`).
 - **Invites:** hand the `.ics` to your calendar app or a command; show
   "you're busy then" only if a calendar command or CalDAV is configured.
-- **Accounts:** several accounts; more providers in onboarding (Fastmail,
+- **Accounts:** a combined inbox; more providers in onboarding (Fastmail,
   Yahoo, any IMAP server); OAuth sign-in.
 - **Other:** running over SSH on a server.
 - **Undecided:** AI features.

@@ -12,6 +12,7 @@ export interface Secrets {
 	set(
 		options: {service: string; name: string; value: string},
 	): Promise<void>;
+	delete?(options: {service: string; name: string}): Promise<boolean>;
 }
 
 const builtIn = (globalThis as {Bun?: {secrets?: Secrets}}).Bun?.secrets;
@@ -71,6 +72,39 @@ export async function storeSecret(
 	} else {
 		throw new Error("Riposte can't store passwords on this system yet");
 	}
+}
+
+/** Removes a password storeSecret kept. A missing one is not an error. */
+export async function deleteSecret(
+	account: string,
+	{platform = process.platform, run = runWithInput, secrets = builtIn}: {
+		platform?: string;
+		run?: Runner;
+		secrets?: Secrets;
+	} = {},
+): Promise<void> {
+	if (platform === "win32") {
+		if (secrets && secrets.delete) {
+			await secrets.delete({service: SERVICE, name: account});
+		}
+
+		return;
+	}
+
+	if (/["\\\n\r]/.test(account)) {
+		return;
+	}
+
+	const attempt = platform === "darwin"
+		? run(
+			"security",
+			["-i"],
+			`delete-generic-password -a "${account}" -s "${SERVICE}"\n`,
+		)
+		: platform === "linux"
+		? run("secret-tool", ["clear", "service", SERVICE, "account", account], "")
+		: Promise.resolve();
+	await attempt.catch(() => undefined);
 }
 
 export function passwordCommand(

@@ -40,6 +40,9 @@ export interface OnboardingProps {
 	openURL(url: string): unknown;
 	onready(account: AccountConfig): unknown;
 	onquit(): unknown;
+
+	/** Adding to the accounts already set up, so Esc goes back to them. */
+	adding?: boolean;
 }
 
 export function accountFor(
@@ -210,7 +213,11 @@ export function *Onboarding(
 		});
 		yield (
 			<div class="onboarding" ref={(el: HTMLElement) => root = el}>
-				<div class="title">riposte · set up your mail</div>
+				<div class="title">
+					{props.adding
+						? "riposte · add an account"
+						: "riposte · set up your mail"}
+				</div>
 				<div class="body">
 					{step === "address"
 						? (
@@ -286,7 +293,12 @@ export function *Onboarding(
 				</div>
 				<div class="status">
 					{step === "address"
-						? <><kbd>Enter</kbd> next · <kbd>Esc</kbd> quit</>
+						? (
+							<>
+								<kbd>Enter</kbd> next · <kbd>Esc</kbd>{" "}
+								{props.adding ? "back to your mail" : "quit"}
+							</>
+						)
 						: (
 							<>
 								<kbd>Enter</kbd> sign in · <kbd>Ctrl+O</kbd> open the page ·{" "}

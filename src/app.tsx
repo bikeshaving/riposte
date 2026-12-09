@@ -4,7 +4,12 @@ import {Activity, ACTIVITY_STYLE, Countdown, Glow} from "./activity.tsx";
 import {readAddressBook} from "./addressbook.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
 import {Compose, COMPOSE_STYLE, writtenPart} from "./compose.tsx";
-import {type Config, saveState} from "./config.ts";
+import {
+	type AccountConfig,
+	accountId,
+	type Config,
+	saveState,
+} from "./config.ts";
 import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
 import {createDraftBook} from "./drafts.ts";
 import {identitiesOf, pickIdentity} from "./identities.ts";
@@ -207,14 +212,25 @@ const HELP_WIDTH = 100;
 export function helpFor(
 	view: "list" | "message",
 	overrides: KeyOverrides = {},
+	accounts = 1,
 ): string[] {
 	const keys = (context: "mailbox" | "folders" | "reader", action: string) =>
 		keysFor(context, action, overrides)
 			.map((k) => `\`${showKey(k)}\``)
 			.join(" ");
 	if (view === "list") {
+		const skip = Array.from({length: 9}, (_, i) => `account-${i + 1}`);
+		const switching = Array.from(
+			{length: Math.min(accounts, 9)},
+			(_, i) => keys("mailbox", `account-${i + 1}`),
+		).filter(Boolean);
 		return [
-			...helpLines("mailbox", overrides, HELP_WIDTH),
+			...helpLines("mailbox", overrides, HELP_WIDTH, skip),
+			...accounts > 1
+				? [
+					`${switching.join(" ")}  go to each account   \`:account add\`  add one`,
+				]
+				: [],
 			`In the folders: ${keys("folders", "open")}  open   ${
 				keys("folders", "toggle-folders")
 			}  back to the list`,
@@ -276,9 +292,21 @@ interface Opened extends Shown {
 	reveal: number;
 }
 
+/** The accounts riposte knows, and switching between them. */
+export interface AccountControl {
+	list(): AccountConfig[];
+
+	/** The open account's accountId. */
+	current(): string;
+	switchTo(id: string): Promise<void>;
+	add(): Promise<void>;
+	remove(id: string): Promise<void>;
+}
+
 export interface AppProps {
 	store: Store;
 	config: Config;
+	accounts?: AccountControl;
 	window: ParserWindow & Window;
 	clipboard?: Partial<ClipboardOptions>;
 	sending?: Partial<SenderSteps>;
@@ -1132,8 +1160,18 @@ export function *App(
 	};
 
 	const steps: SenderSteps = {check: checkSMTP, storeSecret, ...props.sending};
+	const accountSending = (address: string) => {
+		const account = props.accounts
+			? props.accounts.list().find((a) => addressOf(a.from) === address)
+			: undefined;
+		return account ? account.smtp : undefined;
+	};
+	// A sender set up with :from comes first; then another account's own
+	// address, so an email from it never goes out through this account.
 	const smtpFor = (from: string) =>
-		config.senders?.[addressOf(from)] ?? config.smtp;
+		config.senders?.[addressOf(from)] ??
+		accountSending(addressOf(from)) ??
+		config.smtp;
 	const saveSender = async (
 		{address, smtp}: {address: string; smtp: SMTPConfig},
 		secret: string,
@@ -1564,7 +1602,16 @@ export function *App(
 		}
 	};
 
-	const openSettings = () => {
+	const accountList = () => props.accounts ? props.accounts.list() : [];
+	const goToAccount = (n: number) => {
+		const account = accountList()[n - 1];
+		if (!account || !props.accounts) {
+			say(`There's no account ${n}.`);
+		} else if (accountId(account) !== props.accounts.current()) {
+			void props.accounts.switchTo(accountId(account)).catch(fail);
+		}
+	};
+	const openSettings = (section = 0) => {
 		if (draft) {
 			say("Close the draft first.");
 			return;
@@ -1589,13 +1636,64 @@ export function *App(
 					allowList.delete(address);
 					saveAllowList();
 				},
+				accounts: () => {
+					if (!props.accounts) {
+						return null;
+					}
+
+					const current = props.accounts.current();
+					return accountList().map((a) => ({
+						id: accountId(a),
+						label: a.from,
+						current: accountId(a) === current,
+					}));
+				},
+				switchAccount: (id) => {
+					settings = null;
+					void props.accounts?.switchTo(id).catch(fail);
+				},
+				addAccount: () => {
+					settings = null;
+					void props.accounts?.add().catch(fail);
+				},
+				removeAccount: (id) => {
+					if (props.accounts && id === props.accounts.current()) {
+						settings = null;
+					}
+
+					void props.accounts?.remove(id).then(() => refresh(), fail);
+				},
 				update: () => refresh(),
 				close: () => {
 					settings?.stop();
 					settings = null;
 				},
-			});
+			}, section);
 		});
+	};
+
+	const accountCommand = (arg: string) => {
+		const wanted = arg.trim();
+		if (!wanted) {
+			openSettings(2);
+		} else if (wanted === "add") {
+			if (props.accounts) {
+				void props.accounts.add().catch(fail);
+			} else {
+				say("Accounts can't be added here.");
+			}
+		} else if (/^[0-9]+$/.test(wanted)) {
+			goToAccount(Number(wanted));
+		} else {
+			const at = accountList().findIndex((a) =>
+				a.from.toLowerCase().includes(wanted.toLowerCase()),
+			);
+			if (at < 0) {
+				say(`No account matches ${wanted}.`);
+			} else {
+				goToAccount(at + 1);
+			}
+		}
 	};
 
 	const back = () => {
@@ -2613,6 +2711,7 @@ export function *App(
 		from: (arg) => fromCommand(arg),
 		help: () => refresh(() => help = true),
 		settings: () => openSettings(),
+		account: (arg) => accountCommand(arg),
 	};
 	commands.quit = commands.q;
 	commands.c = commands.compose;
@@ -2879,6 +2978,10 @@ export function *App(
 			case "quit":
 				props.onquit();
 				break;
+			default:
+				if (name.startsWith("account-")) {
+					goToAccount(Number(name.slice("account-".length)));
+				}
 		}
 	};
 
@@ -3565,9 +3668,8 @@ export function *App(
 							: helpFor(
 								view === "list" ? "list" : "message",
 								keyOverrides,
-							)).map(
-							(line) => <div>{showKeys(markKeys(line))}</div>,
-						)}
+								props.accounts ? props.accounts.list().length : 1,
+							)).map((line) => <div>{showKeys(markKeys(line))}</div>)}
 					</div>
 				)}
 				{prompt && (

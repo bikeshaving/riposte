@@ -53,6 +53,11 @@ const GO: Action[] = [
 	{name: "go-folder", label: "a folder by name"},
 ];
 
+const ACCOUNTS: Action[] = Array.from(
+	{length: 9},
+	(_, i) => ({name: `account-${i + 1}`, label: `account ${i + 1}`}),
+);
+
 const WRITE: Action[] = [
 	{name: "reply", label: "reply"},
 	{name: "reply-all", label: "reply all"},
@@ -80,6 +85,7 @@ export const ACTIONS: Record<KeyContext, ActionGroup[]> = {
 			],
 		},
 		{title: "Going to a folder", actions: GO},
+		{title: "Going to an account", actions: ACCOUNTS},
 		{
 			title: "Writing",
 			actions: [{name: "compose", label: "compose"}, ...WRITE],
@@ -127,6 +133,7 @@ export const ACTIONS: Record<KeyContext, ActionGroup[]> = {
 			],
 		},
 		{title: "Going to a folder", actions: GO},
+		{title: "Going to an account", actions: ACCOUNTS},
 		{
 			title: "Other",
 			actions: [

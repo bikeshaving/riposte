@@ -5,15 +5,22 @@ import {
 	type TerminalTransport,
 } from "@b9g/termdom";
 
-import {App, APP_STYLE, type AppProps} from "./app.tsx";
+import {type AccountControl, App, APP_STYLE, type AppProps} from "./app.tsx";
 import {cachePath} from "./cache.ts";
 import type {ClipboardOptions} from "./clipboard.ts";
 import {loadEditor} from "./compose.tsx";
-import {type AccountConfig, type Config, saveAccount} from "./config.ts";
+import {
+	type AccountConfig,
+	accountId,
+	type Config,
+	removeAccount,
+	saveAccount,
+	useAccount,
+} from "./config.ts";
 import {installGlobals} from "./globals.ts";
 import {IMAPStore} from "./imap.ts";
 import {MAIL_CELL, MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
-import {storeSecret} from "./keychain.ts";
+import {deleteSecret, passwordCommand, storeSecret} from "./keychain.ts";
 import {openExternal} from "./links.ts";
 import {
 	Onboarding,
@@ -41,6 +48,7 @@ export interface AppOptions {
 	createStore?(account: AccountConfig): Store;
 	clipboard?: Partial<ClipboardOptions>;
 	sending?: AppProps["sending"];
+	deleteSecret?(account: string): Promise<unknown>;
 }
 
 export async function openApp(
@@ -110,26 +118,6 @@ export async function openApp(
 		{capture: true},
 	);
 
-	const showApp = (next: Store, settings: Config) => {
-		store = next;
-		renderer.render(
-			(
-				<App
-					store={next}
-					config={settings}
-					window={window as unknown as AppProps["window"]}
-					document={document}
-					onshown={(loads: MailLoads) => shown = loads}
-					clipboard={options.clipboard}
-					sending={options.sending}
-					onquit={onquit}
-					beforequit={(flush: () => Promise<void>) => beforeQuit = flush}
-				/>
-			),
-			root,
-		);
-	};
-
 	const setup: SetupSteps = {
 		verify: verifyAccount,
 		storeSecret: (account, password) => storeSecret(account, password),
@@ -147,22 +135,135 @@ export async function openApp(
 				),
 			}));
 
-	const attached = term.attach();
-	if (initial) {
-		showApp(initial, config);
-	} else {
+	// The config the open App was given. The App writes the choices it
+	// remembers into it, so a switch to another account starts from it.
+	let current = config;
+	let accounts = config.accounts ?? [];
+	// Filled in below: it switches accounts by showing the App again.
+	const holder: {control?: AccountControl} = {};
+	const showApp = (next: Store, settings: Config) => {
+		store = next;
+		current = settings;
+		renderer.render(
+			(
+				<App
+					key={settings.imap ? accountId(settings as AccountConfig) : ""}
+					store={next}
+					config={settings}
+					window={window as unknown as AppProps["window"]}
+					document={document}
+					onshown={(loads: MailLoads) => shown = loads}
+					clipboard={options.clipboard}
+					sending={options.sending}
+					accounts={holder.control}
+					onquit={onquit}
+					beforequit={(flush: () => Promise<void>) => beforeQuit = flush}
+				/>
+			),
+			root,
+		);
+	};
+
+	// Leaving an account sends what it has waiting, as quitting does, so
+	// nothing waits on an account that isn't open.
+	const leave = async () => {
+		await beforeQuit().catch(() => undefined);
+		beforeQuit = () => Promise.resolve();
+	};
+
+	const open = async (account: AccountConfig) => {
+		const old = store;
+		await leave();
+		showApp(createStore(account), {
+			...current,
+			from: account.from,
+			imap: account.imap,
+			smtp: account.smtp,
+			accounts,
+		});
+		if (old && old !== store) {
+			await old.close().catch(() => undefined);
+		}
+
+		if (config.statePath) {
+			await useAccount(config.statePath, accountId(account));
+		}
+	};
+
+	const currentId = () =>
+		current.imap ? accountId(current as AccountConfig) : "";
+
+	const showOnboarding = (adding: boolean) => {
 		renderer.render(
 			(
 				<Onboarding
 					keys={document}
 					{...setup}
-					onready={(account: AccountConfig) =>
-						showApp(createStore(account), {...config, ...account})}
-					onquit={onquit}
+					adding={adding}
+					onready={(account: AccountConfig) => {
+						const id = accountId(account);
+						accounts = [
+							...accounts.filter((a) => accountId(a) !== id),
+							account,
+						];
+						if (adding) {
+							void open(account);
+						} else {
+							showApp(createStore(account), {...config, ...account, accounts});
+						}
+					}}
+					onquit={adding && store ? () => showApp(store!, current) : onquit}
 				/>
 			),
 			root,
 		);
+	};
+
+	holder.control = {
+		list: () => accounts,
+		current: currentId,
+		switchTo: async (id) => {
+			const account = accounts.find((a) => accountId(a) === id);
+			if (account && id !== currentId()) {
+				await open(account);
+			}
+		},
+		add: async () => {
+			await leave();
+			showOnboarding(true);
+		},
+		remove: async (id) => {
+			const removed = accounts.find((a) => accountId(a) === id);
+			const left = accounts.filter((a) => accountId(a) !== id);
+			if (!removed || !left.length) {
+				return;
+			}
+
+			accounts = left;
+			current.accounts = left;
+			if (config.statePath) {
+				await removeAccount(config.statePath, id);
+			}
+
+			const {user, passwordCommand: command} = removed.imap;
+			if (
+				command === passwordCommand(user) &&
+				!left.some((a) => a.imap.user === user)
+			) {
+				await (options.deleteSecret ?? deleteSecret)(user);
+			}
+
+			if (id === currentId()) {
+				await open(left[0]);
+			}
+		},
+	};
+
+	const attached = term.attach();
+	if (initial) {
+		showApp(initial, config);
+	} else {
+		showOnboarding(false);
 	}
 
 	const fullscreen = root.requestFullscreen();

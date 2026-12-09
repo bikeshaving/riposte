@@ -30,8 +30,10 @@ riposte             # your own account, set up on first run
   the message's parts and its source.
 - **A local cache,** so folders open at once and new mail shows up on its
   own.
+- **Several accounts,** one open at a time, and every key rebindable on a
+  settings page.
 
-Not yet: more than one account, OAuth sign-in, PGP, scheduled send and
+Not yet: a combined inbox across accounts, OAuth sign-in, PGP, scheduled send and
 snooze. The [roadmap](docs/plan.md) has the rest.
 
 ## Installing
@@ -56,7 +58,15 @@ your address, your name, and an app password. Gmail and iCloud need one
 shows where to create it and `Ctrl+O` opens the page. It signs in to check,
 stores the password in your system keychain (macOS Keychain, or Secret
 Service on Linux), remembers the account, and opens your inbox.
-`riposte setup` runs it again.
+`riposte setup` adds another account, as does `:account add` inside riposte.
+
+With more than one account, `g1`, `g2` and so on open each one, and so does
+`:account` followed by its number or part of its address. riposte opens the
+account you used last. Leaving an account sends any email still waiting to
+go, as quitting does. An email is always sent through the server of the
+account it's from, whichever account is open. `:account` alone lists the
+accounts on the settings page, where `x` twice removes one along with the
+password riposte stored for it.
 
 There is no settings file to edit: `:settings` opens a settings page, and
 your account and the choices you make there and as you go are kept in
@@ -260,8 +270,8 @@ none` goes back to the account's server.
 
 ## Settings
 
-`:settings` opens the settings page. `Tab` or `1`/`2` switch between its
-sections, and `Esc` closes it.
+`:settings` opens the settings page. `Tab` or `1`/`2`/`3` switch between
+its sections, and `Esc` closes it.
 
 **Keys** lists every action in the mailbox, the folders and an email, with
 up to two keys each, the way a game's controls screen does. `j`/`k` choose
@@ -278,6 +288,9 @@ shows your keys.
 
 **Reading** switches between opening emails as HTML or plain text, and
 lists the senders whose images are always shown, where `x` removes one.
+
+**Accounts** lists your accounts: `Enter` opens one, `x` twice removes one,
+and the last row adds another.
 
 ## Reading one file
 

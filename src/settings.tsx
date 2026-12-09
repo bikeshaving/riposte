@@ -50,6 +50,12 @@ export interface SettingsHost {
 	allowed(): string[];
 	disallow(address: string): void;
 
+	/** The accounts, or null where there's only the one riposte was given. */
+	accounts(): Array<{id: string; label: string; current: boolean}> | null;
+	switchAccount(id: string): void;
+	addAccount(): void;
+	removeAccount(id: string): void;
+
 	/** Draws the page again, after a capture finishes on its own. */
 	update(): void;
 	close(): void;
@@ -61,14 +67,22 @@ type Row =
 	{kind: "note"; text: string} |
 	{kind: "key"; context: KeyContext; action: string; label: string} |
 	{kind: "plain"} |
-	{kind: "allowed"; address: string};
+	{kind: "allowed"; address: string} |
+	{kind: "account"; id: string; label: string; current: boolean; n: number} |
+	{kind: "add-account"};
 
-const SECTIONS = ["Keys", "Reading"] as const;
+const SECTIONS = ["Keys", "Reading", "Accounts"] as const;
 
 /** How long a capture waits for the next key of a sequence such as `gh`. */
 export const CAPTURE_WAIT = 700;
 
-const SELECTABLE = new Set(["key", "plain", "allowed"]);
+const SELECTABLE = new Set([
+	"key",
+	"plain",
+	"allowed",
+	"account",
+	"add-account",
+]);
 
 interface Capture {
 	keys: string[];
@@ -92,8 +106,9 @@ export class Settings {
 	choice: Choice | null;
 	message: string;
 	resetting: boolean;
+	removing: string | null;
 
-	constructor(host: SettingsHost) {
+	constructor(host: SettingsHost, section = 0) {
 		this.host = host;
 		this.section = 0;
 		this.cursor = 0;
@@ -102,10 +117,31 @@ export class Settings {
 		this.choice = null;
 		this.message = "";
 		this.resetting = false;
-		this.cursor = this.selectable()[0] ?? 0;
+		this.removing = null;
+		this.goTo(section);
 	}
 
 	rows(): Row[] {
+		if (SECTIONS[this.section] === "Accounts") {
+			const accounts = this.host.accounts();
+			if (!accounts) {
+				return [
+					{kind: "heading", text: "Accounts"},
+					{kind: "note", text: "This mailbox is the only one here."},
+				];
+			}
+
+			return [
+				{kind: "heading", text: "Accounts"},
+				...accounts.map((account, i): Row => ({
+					kind: "account",
+					...account,
+					n: i + 1,
+				})),
+				{kind: "add-account"},
+			];
+		}
+
 		if (SECTIONS[this.section] === "Reading") {
 			const allowed = this.host.allowed();
 			return [
@@ -170,7 +206,9 @@ export class Settings {
 		}
 
 		const resetting = this.resetting;
+		const removing = this.removing;
 		this.resetting = false;
+		this.removing = null;
 		this.message = "";
 		const rows = this.selectable();
 		const at = Math.max(0, rows.indexOf(this.cursor));
@@ -212,6 +250,7 @@ export class Settings {
 				break;
 			case "1":
 			case "2":
+			case "3":
 				this.goTo(Number(key) - 1);
 				break;
 			case "<CR>":
@@ -220,6 +259,10 @@ export class Settings {
 					this.capture = {keys: [], timer: null};
 				} else if (row?.kind === "plain") {
 					this.host.togglePlain();
+				} else if (row?.kind === "account") {
+					this.host.switchAccount(row.id);
+				} else if (row?.kind === "add-account") {
+					this.host.addAccount();
 				}
 
 				break;
@@ -234,6 +277,8 @@ export class Settings {
 					if (!left.includes(this.cursor)) {
 						this.cursor = left[left.length - 1] ?? 0;
 					}
+				} else if (row?.kind === "account") {
+					this.forget(row, removing === row.id);
 				}
 
 				break;
@@ -264,6 +309,24 @@ export class Settings {
 			case "q":
 				this.host.close();
 				break;
+		}
+	}
+
+	forget(row: {id: string; label: string}, confirmed: boolean): void {
+		if ((this.host.accounts() ?? []).length < 2) {
+			this.message =
+				"riposte needs an account. `riposte setup` replaces this one.";
+		} else if (confirmed) {
+			this.host.removeAccount(row.id);
+			this.message = `Removed ${row.label}.`;
+			const left = this.selectable();
+			if (!left.includes(this.cursor)) {
+				this.cursor = left[0] ?? 0;
+			}
+		} else {
+			this.removing = row.id;
+			this.message =
+				`\`x\` again removes ${row.label} and the password riposte stored for it.`;
 		}
 	}
 
@@ -427,6 +490,13 @@ export class Settings {
 			};
 		}
 
+		if (row?.kind === "account") {
+			return {
+				text: "`Enter`  open   `x`  remove   `Tab`  section   `Esc`  close",
+				asking: false,
+			};
+		}
+
 		if (row?.kind === "allowed") {
 			return {
 				text: "`x`  stop showing their images   `Esc`  close",
@@ -478,6 +548,19 @@ export class Settings {
 											<span class="value">
 												{this.host.plain() ? "plain text" : "HTML"}
 											</span>
+										</div>
+									);
+								case "account":
+									return (
+										<div class={cursor ? "setting cursor" : "setting"}>
+											<span class="label">{`${row.n}  ${row.label}`}</span>
+											<span class="value">{row.current ? "open now" : ""}</span>
+										</div>
+									);
+								case "add-account":
+									return (
+										<div class={cursor ? "setting cursor" : "setting"}>
+											<span class="label">Add an account…</span>
 										</div>
 									);
 								case "allowed":

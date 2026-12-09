@@ -76,13 +76,24 @@ interface Harness {
 		closed: boolean;
 		plain: boolean;
 		allowed: string[];
+		accounts: string[];
+		open: string;
+		adding: boolean;
 	};
 	select(context: string, action: string): void;
 	bind(...keys: string[]): void;
 }
 
 function settingsWith(overrides: KeyOverrides = {}): Harness {
-	const state = {overrides, closed: false, plain: false, allowed: ["a@x.org"]};
+	const state = {
+		overrides,
+		closed: false,
+		plain: false,
+		allowed: ["a@x.org"],
+		accounts: ["home", "work"],
+		open: "home",
+		adding: false,
+	};
 	const settings = new Settings({
 		overrides: () => state.overrides,
 		setOverrides: (next) => state.overrides = next,
@@ -91,6 +102,12 @@ function settingsWith(overrides: KeyOverrides = {}): Harness {
 		allowed: () => state.allowed,
 		disallow: (address) =>
 			state.allowed = state.allowed.filter((a) => a !== address),
+		accounts: () =>
+			state.accounts.map((id) => ({id, label: id, current: id === state.open})),
+		switchAccount: (id) => state.open = id,
+		addAccount: () => state.adding = true,
+		removeAccount: (id) =>
+			state.accounts = state.accounts.filter((a) => a !== id),
 		update: () => {},
 		close: () => state.closed = true,
 	});
@@ -189,4 +206,30 @@ test("the reading section toggles plain text and forgets allowed senders", () =>
 	expect(state.allowed).toEqual([]);
 	settings.feed("<Esc>");
 	expect(state.closed).toBe(true);
+});
+
+test("the accounts section opens, adds and removes accounts, keeping the last one", () => {
+	const {settings, state} = settingsWith();
+	settings.feed("3");
+	expect(settings.current()).toEqual({
+		kind: "account",
+		id: "home",
+		label: "home",
+		current: true,
+		n: 1,
+	});
+	settings.feed("j");
+	settings.feed("<CR>");
+	expect(state.open).toBe("work");
+	settings.feed("x");
+	expect(state.accounts).toEqual(["home", "work"]);
+	expect(settings.message).toContain("again removes work");
+	settings.feed("x");
+	expect(state.accounts).toEqual(["home"]);
+	settings.feed("k");
+	settings.feed("x");
+	expect(settings.message).toContain("needs an account");
+	settings.feed("j");
+	settings.feed("<CR>");
+	expect(state.adding).toBe(true);
 });

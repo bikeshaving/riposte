@@ -7,9 +7,11 @@ import {expect, test} from "@b9g/libuild/test";
 import {
 	loadConfig,
 	readState,
+	removeAccount,
 	saveAccount,
 	saveState,
 	statePath,
+	useAccount,
 } from "../src/config.ts";
 
 const account = {
@@ -55,7 +57,44 @@ test("saving keeps what else is stored", async () => {
 	try {
 		await saveState(path, {plain: true});
 		await saveAccount(account, env);
-		expect(await readState(path)).toEqual({account, plain: true});
+		expect(await readState(path)).toEqual({
+			accounts: [account],
+			current: "ada@example.com@imap.example.com",
+			plain: true,
+		});
+	} finally {
+		await rm(root, {recursive: true, force: true});
+	}
+});
+
+test("accounts are added, replaced, opened where you left off and removed", async () => {
+	const root = await mkdtemp(join(tmpdir(), "riposte-config-"));
+	const env = {XDG_STATE_HOME: root, XDG_CONFIG_HOME: join(root, "none")};
+	const path = statePath(env);
+	const work = {
+		from: "Ada <ada@work.example>",
+		imap: {host: "imap.work.example", user: "ada@work.example"},
+		smtp: {host: "smtp.work.example", port: 465, secure: true},
+	};
+	try {
+		await saveState(path, {account});
+		expect((await loadConfig(env)).accounts).toEqual([account]);
+		await saveAccount(work, env);
+		let config = await loadConfig(env);
+		expect(config.accounts).toEqual([account, work]);
+		expect(config.from).toBe(work.from);
+		await useAccount(path, "ada@example.com@imap.example.com");
+		expect((await loadConfig(env)).from).toBe(account.from);
+		const renamed = {...work, from: "Ada L. <ada@work.example>"};
+		await saveAccount(renamed, env);
+		config = await loadConfig(env);
+		expect(config.accounts).toEqual([account, renamed]);
+		expect(config.from).toBe(renamed.from);
+		expect(await removeAccount(path, "ada@work.example@imap.work.example"))
+			.toEqual([account]);
+		config = await loadConfig(env);
+		expect(config.accounts).toEqual([account]);
+		expect(config.from).toBe(account.from);
 	} finally {
 		await rm(root, {recursive: true, force: true});
 	}

@@ -2,6 +2,7 @@ import {expect, test} from "@b9g/libuild/test";
 
 import {
 	canStoreSecrets,
+	deleteSecret,
 	passwordCommand,
 	type Secrets,
 	storedSecret,
@@ -91,4 +92,41 @@ test("the password command quotes the address for the shell", () => {
 		.toBe("security find-generic-password -a 'ada@gmail.com' -s riposte -w");
 	expect(passwordCommand("o'brien@gmail.com", "linux"))
 		.toBe("secret-tool lookup service riposte account 'o'\\''brien@gmail.com'");
+});
+
+test("removing an account's password asks the keychain by name only", async () => {
+	const calls: Array<{command: string; args: string[]; input: string}> = [];
+	const run = async (command: string, args: string[], input: string) => {
+		calls.push({command, args, input});
+	};
+	await deleteSecret("ada@gmail.com", {platform: "darwin", run});
+	await deleteSecret("ada@gmail.com", {platform: "linux", run});
+	expect(calls[0].command).toBe("security");
+	expect(calls[0].input).toContain(
+		"delete-generic-password -a \"ada@gmail.com\"",
+	);
+	expect(calls[1].args).toEqual([
+		"clear",
+		"service",
+		"riposte",
+		"account",
+		"ada@gmail.com",
+	]);
+	const failing = async () => {
+		throw new Error("The specified item could not be found");
+	};
+	await deleteSecret("ada@gmail.com", {platform: "darwin", run: failing});
+	const deleted: string[] = [];
+	await deleteSecret("ada@gmail.com", {
+		platform: "win32",
+		secrets: {
+			get: async () => null,
+			set: async () => undefined,
+			delete: async ({name}) => {
+				deleted.push(name);
+				return true;
+			},
+		},
+	});
+	expect(deleted).toEqual(["ada@gmail.com"]);
 });

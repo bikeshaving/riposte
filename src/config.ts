@@ -24,6 +24,9 @@ export interface Config {
 	sendDelay?: number;
 	offline?: boolean;
 	keys?: KeyOverrides;
+
+	/** Every account set up, including the one open now. */
+	accounts?: AccountConfig[];
 }
 
 export interface AccountConfig {
@@ -33,7 +36,12 @@ export interface AccountConfig {
 }
 
 export interface State {
+	/** The only account, before riposte kept several. */
 	account?: AccountConfig;
+	accounts?: AccountConfig[];
+
+	/** The account opened last, by accountId. */
+	current?: string;
 	plain?: boolean;
 	identities?: string[];
 	allowImages?: string[];
@@ -107,6 +115,10 @@ export function readState(path: string): Promise<State> {
 		for (const row of await db.all(Settings)``) {
 			if (row.key === "account") {
 				state.account = JSON.parse(row.value) as AccountConfig;
+			} else if (row.key === "accounts") {
+				state.accounts = JSON.parse(row.value) as AccountConfig[];
+			} else if (row.key === "current") {
+				state.current = row.value;
 			} else if (row.key === "plain") {
 				state.plain = row.value === "true";
 			} else if (row.key === "identities") {
@@ -132,6 +144,12 @@ export function saveState(path: string, state: State): Promise<void> {
 			...state.account
 				? [{key: "account", value: JSON.stringify(state.account)}]
 				: [],
+			...state.accounts
+				? [{key: "accounts", value: JSON.stringify(state.accounts)}]
+				: [],
+			...state.current === undefined
+				? []
+				: [{key: "current", value: state.current}],
 			...state.plain === undefined
 				? []
 				: [{key: "plain", value: String(state.plain)}],
@@ -194,7 +212,9 @@ export async function loadConfig(
 	}
 
 	const state = await readState(path);
-	const {account} = state;
+	const accounts = accountsOf(state);
+	const account =
+		accounts.find((a) => accountId(a) === state.current) ?? accounts[0];
 	return {
 		from: account ? account.from : `${userInfo().username}@${hostname()}`,
 		imap: account ? account.imap : null,
@@ -205,15 +225,54 @@ export async function loadConfig(
 		senders: state.senders ?? {},
 		signatures: state.signatures ?? {},
 		keys: state.keys ?? {},
+		accounts,
 		statePath: path,
 	};
 }
 
+/** An account's name in the state database: its user at its IMAP server. */
+export function accountId(account: AccountConfig): string {
+	return `${account.imap.user}@${account.imap.host}`;
+}
+
+export function accountsOf(state: State): AccountConfig[] {
+	return state.accounts ?? (state.account ? [state.account] : []);
+}
+
+/**
+ * Adds an account, or replaces the one with the same user and server, and
+ * makes it the one riposte opens next.
+ */
 export async function saveAccount(
 	account: AccountConfig,
 	env: Record<string, string | undefined> = process.env,
 ): Promise<string> {
 	const path = statePath(env);
-	await saveState(path, {account});
+	const id = accountId(account);
+	const accounts = accountsOf(await readState(path));
+	const at = accounts.findIndex((a) => accountId(a) === id);
+	const next = at < 0
+		? [...accounts, account]
+		: accounts.map((a, i) => i === at ? account : a);
+	await saveState(path, {accounts: next, current: id});
 	return path;
+}
+
+/** Forgets an account, returning the ones left. */
+export async function removeAccount(
+	path: string,
+	id: string,
+): Promise<AccountConfig[]> {
+	const state = await readState(path);
+	const accounts = accountsOf(state).filter((a) => accountId(a) !== id);
+	const current = state.current === id || state.current === undefined
+		? accounts[0] ? accountId(accounts[0]) : ""
+		: state.current;
+	await saveState(path, {accounts, current});
+	return accounts;
+}
+
+/** Remembers which account to open next time. */
+export async function useAccount(path: string, id: string): Promise<void> {
+	await saveState(path, {current: id});
 }

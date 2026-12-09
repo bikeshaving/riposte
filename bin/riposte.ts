@@ -15,7 +15,7 @@ import {openPager} from "../src/view.tsx";
 
 const USAGE = `Usage:
   riposte                 Open your mail account, or set one up
-  riposte setup           Set up a Gmail or iCloud account
+  riposte setup           Add a Gmail or iCloud account
   riposte <message.eml>   Open one message
   riposte --demo          Open a sample mailbox
 
@@ -56,6 +56,7 @@ async function main(argv: string[]): Promise<number> {
 			smtp: null,
 			imap: null,
 			plain: config.plain,
+			keys: config.keys,
 			statePath: null,
 			offline: true,
 		});
