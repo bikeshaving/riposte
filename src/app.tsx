@@ -70,6 +70,9 @@ type Undo =
 	};
 
 const PAGE = 200;
+
+/** Wide enough to keep the folders beside the list instead of over it. */
+export const DOCKED = "(min-width: 110ch)";
 const MOVES = new Set([
 	"down",
 	"up",
@@ -102,6 +105,7 @@ export const APP_STYLE = `
 		border-right: 1px solid #444444;
 		background-color: Canvas;
 	}
+	.side.docked { position: static; z-index: auto; flex: none; }
 	.side .item { display: flex; padding: 0 1ch; white-space: nowrap; color: #bcbcbc; }
 	.side .item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.side .item kbd { width: 2ch; flex: none; color: #6dc5d5; }
@@ -111,7 +115,7 @@ export const APP_STYLE = `
 	.side .heading { padding: 0 1ch; color: #6c6c6c; }
 	.view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 	.list { flex: 1; min-height: 0; overflow: auto; outline: none; }
-	.row { display: flex; padding: 0 1ch; white-space: nowrap; }
+	.row { display: flex; max-width: 120ch; padding: 0 1ch; white-space: nowrap; }
 	.row.unread { font-weight: bold; }
 	.row.selected { background-color: #d0d0d0; color: #000000; }
 	.row .flag { width: 2ch; color: #ffaf00; }
@@ -135,7 +139,7 @@ export const APP_STYLE = `
 	.row .match { background-color: #5f5f00; color: #ffffd7; }
 	.row.selected .match { background-color: #5f5f00; color: #ffffd7; }
 	.row .where { color: #8a8a8a; margin-right: 1ch; }
-	.day { display: flex; padding: 0 1ch; white-space: nowrap; color: #5f5f5f; }
+	.day { display: flex; max-width: 120ch; padding: 0 1ch; white-space: nowrap; color: #5f5f5f; }
 	.day .label { flex: none; }
 	.day .rule { flex: 1; min-width: 0; margin-left: 1ch; overflow: hidden; }
 	.row.selected .where { color: #444444; }
@@ -3152,6 +3156,7 @@ export function *App(
 	let drawnView = view;
 	let listScroll = 0;
 	for (props of this) {
+		const docked = window.matchMedia(DOCKED).matches;
 		if (drawnView === "list" && view !== "list") {
 			const element = document.querySelector<HTMLElement>(".list");
 			listScroll = element ? element.scrollTop : 0;
@@ -3260,9 +3265,9 @@ export function *App(
 					</span>
 				</Glow>
 				<div class="main">
-					{view === "list" && focus === "folders" && (
+					{view === "list" && (focus === "folders" || docked) && (
 						<div
-							class="side"
+							class={docked ? "side docked" : "side"}
 							onclick={onfolderclick}
 							ref={(el: HTMLElement) => side = el}
 						>
@@ -3272,7 +3277,7 @@ export function *App(
 									classes.push("current");
 								}
 
-								if (i === cursor) {
+								if (i === cursor && focus === "folders") {
 									classes.push("cursor");
 								}
 

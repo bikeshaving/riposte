@@ -228,3 +228,40 @@ test("Ctrl+N lays the folders over the list without moving it", async () => {
 		await session.closed;
 	}
 });
+
+test("a wide terminal keeps the folders beside the list", async () => {
+	const terminal = new FakeTerminal({cols: 130, rows: 8});
+	const session = await openApp(store, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const current = () => document.querySelector(".titlebar .where").textContent;
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 200 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	try {
+		await until(() => current() === "Inbox");
+		const side = () => document.querySelector(".side.docked");
+		expect(side()).not.toBe(null);
+		expect(document.querySelector(".side .cursor")).toBe(null);
+		const list = document.querySelector(".list").getBoundingClientRect();
+		expect(list.left).toBeGreaterThanOrEqual(
+			side().getBoundingClientRect().right,
+		);
+		await press("hj");
+		expect(document.querySelector(".side .cursor").textContent).toBe("Drafts");
+		await press("l");
+		expect(side()).not.toBe(null);
+		expect(document.querySelector(".side .cursor")).toBe(null);
+		await until(() => current() === "Drafts");
+	} finally {
+		terminal.send("\x11");
+		await session.closed;
+	}
+});
