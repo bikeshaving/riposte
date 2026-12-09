@@ -362,7 +362,7 @@ export function *Pager(
 	this: Context<PagerProps>,
 	props: PagerProps,
 ): Generator<Element> {
-	const reader = new KeyReader({...PAGER_BINDINGS, ...props.bindings});
+	const reader = new KeyReader(props.bindings ?? PAGER_BINDINGS);
 	let scroller: HTMLElement | null = null;
 	let line = 0;
 	const ondockdown = (ev: Event) => {

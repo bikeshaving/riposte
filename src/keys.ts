@@ -45,7 +45,7 @@ export function isTyping(ev: Event): boolean {
 	);
 }
 
-function tokenize(sequence: string): string[] {
+export function tokenize(sequence: string): string[] {
 	return sequence.match(/<[^<>]+>|[\s\S]/g) ?? [];
 }
 
@@ -103,6 +103,22 @@ export class KeyReader {
 	reset(): void {
 		this.pending = [];
 		this.count = "";
+	}
+
+	/** Whether the keys typed so far start a binding for one of `names`. */
+	leadsTo(test: (name: string) => boolean): boolean {
+		const typed = this.pending.join("");
+		if (!typed) {
+			return false;
+		}
+
+		for (const [sequence, name] of this.bindings) {
+			if (sequence.startsWith(typed) && test(name)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }
 

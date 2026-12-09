@@ -7,6 +7,7 @@ import {Database, table, z} from "@b9g/zen";
 import BunDriver from "@b9g/zen/bun";
 
 import type {IMAPConfig} from "./imap.ts";
+import type {KeyOverrides} from "./keymap.ts";
 import {directory} from "./paths.ts";
 import type {SMTPConfig} from "./smtp.ts";
 
@@ -22,6 +23,7 @@ export interface Config {
 	statePath?: string | null;
 	sendDelay?: number;
 	offline?: boolean;
+	keys?: KeyOverrides;
 }
 
 export interface AccountConfig {
@@ -37,6 +39,7 @@ export interface State {
 	allowImages?: string[];
 	senders?: Record<string, SMTPConfig>;
 	signatures?: Record<string, string>;
+	keys?: KeyOverrides;
 }
 
 const VERSION = 2;
@@ -114,6 +117,8 @@ export function readState(path: string): Promise<State> {
 				state.senders = JSON.parse(row.value) as Record<string, SMTPConfig>;
 			} else if (row.key === "signatures") {
 				state.signatures = JSON.parse(row.value) as Record<string, string>;
+			} else if (row.key === "keys") {
+				state.keys = JSON.parse(row.value) as KeyOverrides;
 			}
 		}
 
@@ -142,6 +147,7 @@ export function saveState(path: string, state: State): Promise<void> {
 			...state.signatures
 				? [{key: "signatures", value: JSON.stringify(state.signatures)}]
 				: [],
+			...state.keys ? [{key: "keys", value: JSON.stringify(state.keys)}] : [],
 		];
 		if (settings.length) {
 			await db.exec`
@@ -198,6 +204,7 @@ export async function loadConfig(
 		allowImages: state.allowImages ?? [],
 		senders: state.senders ?? {},
 		signatures: state.signatures ?? {},
+		keys: state.keys ?? {},
 		statePath: path,
 	};
 }

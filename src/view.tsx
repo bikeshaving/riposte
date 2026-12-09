@@ -7,7 +7,7 @@ import {
 
 import type {ClipboardOptions} from "./clipboard.ts";
 import {MAIL_CELL, MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
-import type {Bindings} from "./keys.ts";
+import {type Bindings, PAGER_BINDINGS} from "./keys.ts";
 import type {Message} from "./message.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
 import {type ParserWindow, prepareMail, preparePlain} from "./render.ts";
@@ -109,7 +109,7 @@ export async function openPager(
 				mail={mail}
 				plainMail={plainMail}
 				blocked={blocked.size}
-				bindings={options.bindings}
+				bindings={{...PAGER_BINDINGS, ...options.bindings}}
 				keys={document}
 				clipboard={options.clipboard ?? {}}
 				onquit={onquit}

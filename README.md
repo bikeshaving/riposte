@@ -58,9 +58,9 @@ stores the password in your system keychain (macOS Keychain, or Secret
 Service on Linux), remembers the account, and opens your inbox.
 `riposte setup` runs it again.
 
-There is no settings file to edit. Your account and the choices you make as
-you go are kept in `~/.local/state/riposte/riposte.db`; the password stays
-in your keychain. Message lists cached from the server live under
+There is no settings file to edit: `:settings` opens a settings page, and
+your account and the choices you make there and as you go are kept in
+`~/.local/state/riposte/riposte.db`. The password stays in your keychain. Message lists cached from the server live under
 `~/.cache/riposte` and are safe to delete.
 
 `?` shows every key wherever you are. The keys follow Vim where Vim has a
@@ -257,6 +257,27 @@ riposte asks for the password, checks it with the server, and keeps it in
 your keychain. Mail from that address then goes straight to that server,
 and riposte files a copy in Sent itself. `:from server brian@example.org
 none` goes back to the account's server.
+
+## Settings
+
+`:settings` opens the settings page. `Tab` or `1`/`2` switch between its
+sections, and `Esc` closes it.
+
+**Keys** lists every action in the mailbox, the folders and an email, with
+up to two keys each, the way a game's controls screen does. `j`/`k` choose
+an action, `h`/`l` its first or second key, and `Enter` waits for you to
+press the new one; a sequence such as `gh` is typed quickly, and a pause
+ends it. When the key already does something else, riposte says what, and
+`r` takes it from that action, `s` swaps the two, or `Esc` cancels. `x`
+clears a key, `r` puts an action's keys back to the defaults, and `R` twice
+puts every key back. Only your changes are saved, so improvements to the
+defaults still reach the actions you haven't touched. `Esc`, `Ctrl+C`,
+`Ctrl+Q` and numbers (which are counts) can't be bound, and the command
+line always keeps a key, so `:settings` stays within reach. The help on `?`
+shows your keys.
+
+**Reading** switches between opening emails as HTML or plain text, and
+lists the senders whose images are always shown, where `x` removes one.
 
 ## Reading one file
 

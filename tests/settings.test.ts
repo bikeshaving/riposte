@@ -1,0 +1,87 @@
+import {mkdtemp} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
+import {expect, test} from "@b9g/libuild/test";
+
+import {type Config, readState} from "../src/config.ts";
+import {CAPTURE_WAIT} from "../src/settings.tsx";
+import {openApp} from "../src/start.tsx";
+import type {Folder, Store} from "../src/store.ts";
+import {CELL, FakeTerminal, type} from "./terminal.ts";
+
+const store: Store = {
+	name: "settings",
+	folders: async (): Promise<Folder[]> =>
+		["Inbox", "Sent"].map((name) => ({name, path: name})),
+	list: async () => [],
+	read: async () => new Uint8Array(),
+	setSeen: async (id) => id,
+	move: async () => null,
+	save: async () => null,
+	discard: async () => undefined,
+	close: async () => undefined,
+};
+
+test(":settings changes a key, and the list and help use it at once", async () => {
+	const root = await mkdtemp(join(tmpdir(), "riposte-settings-"));
+	const config: Config = {
+		from: "you@example.com",
+		smtp: null,
+		imap: null,
+		statePath: join(root, "riposte.db"),
+	};
+	const terminal = new FakeTerminal({cols: 100, rows: 20});
+	const session = await openApp(store, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const text = (selector: string) =>
+		document.querySelector(selector)?.textContent ?? "";
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 200 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	try {
+		await until(() => text(".titlebar .where") === "Inbox");
+		await press(":settings\r");
+		await until(() => document.querySelector(".settings"));
+		expect(text(".titlebar .where")).toBe("Settings");
+		expect(text(".setting.cursor .label")).toBe("down");
+		// Past the 13 moving keys to "Going to a folder": inbox.
+		for (let i = 0; i < 13; i++) {
+			await press("j");
+		}
+
+		expect(text(".setting.cursor .label")).toBe("inbox");
+		await press("\r");
+		expect(text(".settings-status")).toContain("Press a key");
+		await press("I");
+		await new Promise((resolve) => setTimeout(resolve, CAPTURE_WAIT + 50));
+		await press("");
+		expect(text(".settings-status")).toContain("is mark read");
+		await press("r");
+		expect(text(".setting.cursor")).toContain("changed");
+		await press("\x1b");
+		await until(() => !document.querySelector(".settings"));
+		expect(text(".titlebar .where")).toBe("Inbox");
+		await press("gt");
+		await until(() => text(".titlebar .where") === "Sent");
+		await press("I");
+		await until(() => text(".titlebar .where") === "Inbox");
+		await press("?");
+		expect(text(".help")).toContain("I  inbox");
+		expect(text(".help")).not.toContain("mark read");
+		await press("?");
+		const saved = await readState(config.statePath!);
+		expect(saved.keys).toEqual({mailbox: {"go-inbox": ["I"], read: []}});
+	} finally {
+		terminal.send("\x11");
+		await session.closed;
+	}
+});

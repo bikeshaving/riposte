@@ -12,12 +12,13 @@ import type {MailLoads} from "./inline.ts";
 import {markKeys, showKeys} from "./kbd.tsx";
 import {passwordCommand, storeSecret} from "./keychain.ts";
 import {
-	FOLDER_BINDINGS,
-	isTyping,
-	keyName,
-	KeyReader,
-	MAILBOX_BINDINGS,
-} from "./keys.ts";
+	bindingsFor,
+	helpLines,
+	type KeyOverrides,
+	keysFor,
+	showKey,
+} from "./keymap.ts";
+import {isTyping, keyName, KeyReader} from "./keys.ts";
 import {type MailtoFields, openExternal} from "./links.ts";
 import {isTextOnly, type Message, readMessage} from "./message.ts";
 import {createOutbox, type Waiting} from "./outbox.ts";
@@ -40,6 +41,7 @@ import {
 	prepareMail,
 	preparePlain,
 } from "./render.ts";
+import {Settings, SETTINGS_STYLE} from "./settings.tsx";
 import {checkSMTP, deliver, type SMTPConfig} from "./smtp.ts";
 import type {Folder, Role, Sighting, Store, Summary} from "./store.ts";
 import {messageKey, type Thread, threadsOf} from "./threads.ts";
@@ -94,6 +96,8 @@ export const APP_STYLE = `
 	.titlebar .mode + .count { margin-left: 0; }
 	.titlebar .count { margin-left: auto; padding-left: 2ch; white-space: nowrap; }
 	.main { position: relative; display: flex; flex: 1; min-height: 0; }
+	.main.hidden { display: none; }
+	.settings-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 	.side {
 		position: absolute;
 		top: 0;
@@ -175,6 +179,7 @@ export const APP_STYLE = `
 	${PAGER_STYLE}
 	${COMPOSE_STYLE}
 	${ACTIVITY_STYLE}
+	${SETTINGS_STYLE}
 `;
 
 type View = "list" | "opening" | "message";
@@ -196,46 +201,41 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 	password: "Password: ",
 };
 
-export const HELP: Record<"list" | "message" | "compose", string[]> = {
-	list: [
-		"`j` `k`  down, up   `gg` `G`  top, bottom   `Ctrl+E` `Ctrl+Y`  scroll   `Ctrl+D` `Ctrl+U`  half page",
-		"`h` `Ctrl+N`  folders   `l` `Enter` `o`  open",
-		"`gi`  inbox   `gs`  starred   `gd`  drafts   `gt`  sent   `ga`  all mail   `g!`  spam   `g/`  by name",
-		"In folders: `j` `k`  choose   `l` `Enter` `Ctrl+N` `Esc`  back to the list",
-		"  `i` `s` `d` `t` `a` `!` and `/` go there without the `g`",
-		"`c`  compose",
-		"`r`  reply   `R`  reply all   `f`  forward",
-		"Each row is a conversation, and these act on all of its emails here:",
-		"  `a` `e`  archive   `d` `#`  delete (asks first)   `!`  spam, or not spam in Spam   `v`  move to",
-		"  `U`  mark unread   `I`  mark read   `s`  star, or remove the star",
-		"`x`  select the conversation and move down; then the keys above act on every",
-		"  selected one, and `Esc` clears the selection",
-		"`u`  undo, including a send in its first 10 seconds",
-		"`Ctrl+R`  check for new mail",
-		"`X`  unsubscribe from a mailing list (asks first)",
-		"`/`  search: filters as you type, then adds matches from the server   `Esc`  clear",
-		"`:signature`  write the signature that new emails and replies start with",
-		"`:`  command   `q` `Ctrl+Q`  quit   `Ctrl+C`  copy the selection, or take back a send   `?`  close this",
-	],
-	message: [
-		"`j` `k`  scroll   `J` `K`  newer, older email in the conversation",
-		"`n` `p`  next, previous conversation   `Tab`  links, images, emails and quotes",
-		"`Space` `PageDown`  page   `Ctrl+D` `Ctrl+U`  half page   `Ctrl+E` `Ctrl+Y`  line   `gg` `G`  top, bottom",
-		"`Enter`  open the focused one   `o`  open the picture in a focused link",
-		"`/`  find   `n` `N`  next, previous match   `Esc`  stop finding",
-		"`t`  switch between HTML and plain text for this email",
-		"`i`  show or hide images in this email   `I`  always show images from this sender",
-		"`A`  attachments: `j` `k` choose, `o` open, `s` save to Downloads, `Esc` back",
-		"`gh`  headers   `gr`  delivery route   `gm`  parts   `gs`  source",
-		"`gc`  sender checks (or click the mark after From)",
-		"`r`  reply   `R`  reply all   `f`  forward",
-		"`a` `e`  archive   `d` `#`  delete (asks first)   `!`  spam or not spam   `v`  move to   `U`  mark unread   `s`  star",
-		"`u`  undo   Your reply draft sits on top: `Enter` or `r` continues it, `d` deletes it",
-		"`X`  unsubscribe from a mailing list (asks first)",
-		"`Ctrl+R`  check for new mail",
+const HELP_WIDTH = 100;
+
+/** The help screen for the list or an email, from the keys as they are now. */
+export function helpFor(
+	view: "list" | "message",
+	overrides: KeyOverrides = {},
+): string[] {
+	const keys = (context: "mailbox" | "folders" | "reader", action: string) =>
+		keysFor(context, action, overrides)
+			.map((k) => `\`${showKey(k)}\``)
+			.join(" ");
+	if (view === "list") {
+		return [
+			...helpLines("mailbox", overrides, HELP_WIDTH),
+			`In the folders: ${keys("folders", "open")}  open   ${
+				keys("folders", "toggle-folders")
+			}  back to the list`,
+			"Archive, delete and the rest act on every email of the conversation in this folder,",
+			"  and on every selected conversation once `x` has selected some.",
+			"`:settings`  change keys and preferences   `:signature`  write your signature",
+			"`Ctrl+C`  copy the selection, or take back a send   `Ctrl+Q`  quit",
+		];
+	}
+
+	return [
+		...helpLines("reader", overrides, HELP_WIDTH),
+		"`Tab`  links, images, emails and quotes   `Enter`  open the focused one   `o`  the picture in a focused link",
+		"While finding: `n` `N`  next, previous match   `Esc`  stop",
+		"In attachments: `j` `k`  choose   `o`  open   `s`  save to Downloads   `Esc`  back",
+		"Your reply draft sits on top: `Enter` or `r` continues it, `d` deletes it",
 		"`Ctrl+C`  copy the selection, or take back a send   `Ctrl+Q`  quit",
-		"`h` `Esc` `q`  back to the list   `?`  close this",
-	],
+	];
+}
+
+export const HELP: Record<"compose", string[]> = {
 	compose: [
 		"`Ctrl+S`  send (`Ctrl+Enter` too, where the terminal reports it)",
 		"  It goes after 10 seconds; `u` takes it back, and `Ctrl+S` again sends it now",
@@ -349,15 +349,28 @@ export function *App(
 			this.refresh(fn);
 		}
 	};
-	const listReader = new KeyReader(MAILBOX_BINDINGS);
-	const folderReader = new KeyReader(FOLDER_BINDINGS);
+	let keyOverrides: KeyOverrides = config.keys ?? {};
+	let listReader = new KeyReader(bindingsFor("mailbox", keyOverrides));
+	let folderReader = new KeyReader(bindingsFor("folders", keyOverrides));
 	let reader = listReader;
-	const folderKeys = new Map<string, string>();
-	for (const [key, name] of Object.entries(FOLDER_BINDINGS)) {
-		if (key.length === 1 && name.startsWith("go-") && name !== "go-folder") {
-			folderKeys.set(name.slice(3), key);
+	let folderKeys = new Map<string, string>();
+	const labelFolders = () => {
+		folderKeys = new Map();
+		for (const [key, name] of Object.entries(
+			bindingsFor("folders", keyOverrides),
+		)) {
+			if (
+				!folderKeys.has(name.slice(3)) &&
+				name.startsWith("go-") &&
+				name !== "go-folder" &&
+				[...key].length === 1
+			) {
+				folderKeys.set(name.slice(3), key);
+			}
 		}
-	}
+	};
+	labelFolders();
+	let settings: Settings | null = null;
 	let folders: Folder[] = [];
 	let folder = 0;
 	let summaries: Summary[] = [];
@@ -1539,6 +1552,52 @@ export function *App(
 		);
 	};
 
+	const setKeyOverrides = (overrides: KeyOverrides) => {
+		keyOverrides = overrides;
+		config.keys = overrides;
+		listReader = new KeyReader(bindingsFor("mailbox", overrides));
+		folderReader = new KeyReader(bindingsFor("folders", overrides));
+		reader = listReader;
+		labelFolders();
+		if (config.statePath) {
+			void saveState(config.statePath, {keys: overrides}).catch(fail);
+		}
+	};
+
+	const openSettings = () => {
+		if (draft) {
+			say("Close the draft first.");
+			return;
+		}
+
+		refresh(() => {
+			view = "list";
+			opened = null;
+			opening = null;
+			help = false;
+			settings = new Settings({
+				overrides: () => keyOverrides,
+				setOverrides: setKeyOverrides,
+				plain: () => plain,
+				togglePlain: () => {
+					plain = !plain;
+					remember();
+				},
+				allowed: () => [...allowList].sort(),
+				disallow: (address) => {
+					allowList = new Set(allowList);
+					allowList.delete(address);
+					saveAllowList();
+				},
+				update: () => refresh(),
+				close: () => {
+					settings?.stop();
+					settings = null;
+				},
+			});
+		});
+	};
+
 	const back = () => {
 		refresh(() => {
 			view = "list";
@@ -2553,12 +2612,14 @@ export function *App(
 		folder: (name) => goTo(name),
 		from: (arg) => fromCommand(arg),
 		help: () => refresh(() => help = true),
+		settings: () => openSettings(),
 	};
 	commands.quit = commands.q;
 	commands.c = commands.compose;
 	commands.r = commands.reply;
 	commands.cd = commands.folder;
 	commands.h = commands.help;
+	commands.set = commands.settings;
 
 	const execute = (line: string) => {
 		const match = line.trim().match(/^(\w+)(!?)\s*(.*)$/);
@@ -2850,6 +2911,12 @@ export function *App(
 		}
 
 		const key = keyName(ev as KeyboardEvent);
+		if (settings && key !== "<C-c>" && key !== "<C-q>") {
+			ev.preventDefault();
+			const open = settings;
+			refresh(() => open.feed(key));
+			return;
+		}
 		if (key === "<C-s>" && !draft && outbox.waiting.length) {
 			ev.preventDefault();
 			outbox.sendNow();
@@ -3145,6 +3212,13 @@ export function *App(
 	})().catch(fail);
 
 	let side: HTMLElement | null = null;
+	const revealSetting = () => {
+		if (settings) {
+			document
+				.querySelector<HTMLElement>(".settings .setting.cursor")
+				?.scrollIntoView({block: "nearest"});
+		}
+	};
 	const revealCursor = () => {
 		const item = view === "list" && focus === "folders" && side
 			? side.querySelector(".cursor")
@@ -3158,6 +3232,7 @@ export function *App(
 	let listScroll = 0;
 	for (props of this) {
 		const docked = window.matchMedia(DOCKED).matches;
+		const shownSettings = settings as Settings | null;
 		if (drawnView === "list" && view !== "list") {
 			const element = document.querySelector<HTMLElement>(".list");
 			listScroll = element ? element.scrollTop : 0;
@@ -3209,6 +3284,7 @@ export function *App(
 			}
 		}
 		this.after(revealCursor);
+		this.after(revealSetting);
 		this.after(prefetch);
 		this.after(revealSelected);
 		if (prompt) {
@@ -3241,7 +3317,9 @@ export function *App(
 					<span class="name">riposte</span>
 					<span class="account">{addressOf(config.from)}</span>
 					<span class="where" onclick={ontitleclick}>
-						{folders[folder] ? folders[folder].name : ""}
+						{shownSettings
+							? "Settings"
+							: folders[folder] ? folders[folder].name : ""}
 					</span>
 					{filter.trim() && view === "list" && (
 						<span class="search">{`“${filter.trim()}”`}</span>
@@ -3265,9 +3343,14 @@ export function *App(
 							} unread`}
 					</span>
 				</Glow>
-				<div class="main">
+				{shownSettings && (
+					<div class="settings-page">{shownSettings.view()}</div>
+				)}
+				<div class={shownSettings ? "main hidden" : "main"}>
 					{view === "list" &&
-						(focus === "folders" || docked || listReader.pending[0] === "g") &&
+						(focus === "folders" ||
+							docked ||
+							listReader.leadsTo((name) => name.startsWith("go-"))) &&
 						(
 							<div
 								class={docked ? "side docked" : "side"}
@@ -3416,6 +3499,7 @@ export function *App(
 						{view === "message" && opened && (
 							<Pager
 								key={opened.thread}
+								bindings={bindingsFor("reader", keyOverrides)}
 								emails={opened.emails.map((email, i) => ({
 									key: messageKey(email.summary.messageId) || String(i),
 									from: isMine(email.summary) ? "me" : email.summary.from,
@@ -3476,9 +3560,12 @@ export function *App(
 				{help && (
 					<div class="help">
 						<div class="help-title">Keys</div>
-						{HELP[draft
-							? "compose"
-							: view === "opening" ? "message" : view].map(
+						{(draft
+							? HELP.compose
+							: helpFor(
+								view === "list" ? "list" : "message",
+								keyOverrides,
+							)).map(
 							(line) => <div>{showKeys(markKeys(line))}</div>,
 						)}
 					</div>
