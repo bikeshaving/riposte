@@ -31,6 +31,14 @@ jobs:
       # libuild 0.2.35's build can't find the declarations it just wrote.
       - if: runner.os != 'Windows'
         run: bun run build
+      # The npm package under Node: the state and the cache through
+      # node:sqlite, and the command started by node.
+      - if: runner.os != 'Windows'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - if: runner.os != 'Windows'
+        run: node scripts/node-check.ts
       - run: bunx libuild compile
       - if: runner.os != 'Windows'
         run: build/*/riposte --version

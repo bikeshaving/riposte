@@ -1,10 +1,10 @@
 import {chmod, mkdir} from "node:fs/promises";
 import {dirname, join} from "node:path";
 
-import {Database, type Row, table, z} from "@b9g/zen";
-import BunDriver from "@b9g/zen/bun";
+import {Database, type Driver, type Row, table, z} from "@b9g/zen";
 
 import {directory} from "./paths.ts";
+import {openSQLite} from "./sqlite.ts";
 import type {Folder, Role, Summary} from "./store.ts";
 
 const VERSION = 9;
@@ -99,16 +99,16 @@ export function cachePath(
 
 export class Cache {
 	db: Database;
-	driver: BunDriver;
+	driver: Driver;
 
-	constructor(db: Database, driver: BunDriver) {
+	constructor(db: Database, driver: Driver) {
 		this.db = db;
 		this.driver = driver;
 	}
 
 	static async open(path: string): Promise<Cache> {
 		await mkdir(dirname(path), {recursive: true, mode: 0o700});
-		const driver = new BunDriver(`sqlite://${path}`);
+		const driver = await openSQLite(path);
 		const db = new Database(driver);
 		db.addEventListener("upgradeneeded", (ev) => {
 			const upgrade = ev as Event &

@@ -4,12 +4,12 @@ import {hostname, userInfo} from "node:os";
 import {dirname, join} from "node:path";
 
 import {Database, table, z} from "@b9g/zen";
-import BunDriver from "@b9g/zen/bun";
 
 import type {IMAPConfig} from "./imap.ts";
 import type {KeyOverrides} from "./keymap.ts";
 import {directory} from "./paths.ts";
 import type {SMTPConfig} from "./smtp.ts";
+import {openSQLite} from "./sqlite.ts";
 
 export interface Config {
 	from: string;
@@ -94,7 +94,7 @@ async function withState<T>(
 	use: (db: Database) => Promise<T>,
 ): Promise<T> {
 	await mkdir(dirname(path), {recursive: true, mode: 0o700});
-	const driver = new BunDriver(`sqlite://${path}`);
+	const driver = await openSQLite(path);
 	const db = new Database(driver);
 	db.addEventListener("upgradeneeded", (ev) => {
 		(ev as Event & {waitUntil(promise: Promise<unknown>): void}).waitUntil(

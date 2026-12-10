@@ -36,7 +36,7 @@
 		"@b9g/crankeditable": "^0.1.2",
 		"@b9g/revise": "^0.1.7",
 		"@b9g/termdom": "^0.2.8",
-		"@b9g/zen": "^0.1.7",
+		"@b9g/zen": "^0.1.8",
 		"hoodiecrow-imap": "^2.1.0",
 		"imapflow": "^2.1.2",
 		"marked": "^18.0.14",
