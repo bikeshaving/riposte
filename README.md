@@ -1,9 +1,8 @@
 # Riposte
 
-A Vim-inspired terminal email client that shows HTML mail the way the sender
-designed it. Built on [TermDOM](https://termdom.org), which renders a real
-DOM and CSS to the terminal, with [Crank](https://crank.js.org) for the
-interface and [Revise](https://github.com/bikeshaving/revise) for editing.
+A Vim-inspired terminal email client that actually renders HTML emails. Built
+on [TermDOM](https://termdom.org), which renders a real DOM and CSS to the
+terminal.
 
 ![Ada Lovelace's inbox in the demo, one row per conversation](docs/screenshots/inbox.svg)
 
@@ -26,15 +25,13 @@ riposte             # your own account, set up on first run
   suggestions from your mail and your address book.
 - **Undo** for archive, delete, read state and sending.
 - **A look under the hood:** where each link really goes, whether the
-  sender's domain vouched for the email, every header, the delivery route,
-  the message's parts and its source.
-- **A local cache,** so folders open at once and new mail shows up on its
-  own.
-- **Several accounts,** one open at a time, and every key rebindable on a
+  sender's domain vouched for the email, every header and the delivery route.
+- **A local cache,** so folders open at once.
+- **Multiple accounts,** one open at a time, and every key rebindable on a
   settings page.
 
-Not yet: a combined inbox across accounts, OAuth sign-in, PGP, scheduled send and
-snooze. The [roadmap](docs/plan.md) has the rest.
+Not yet: a combined inbox across accounts, OAuth sign-in, PGP, scheduled
+send and snooze. The [roadmap](docs/plan.md) has the rest.
 
 ## Installing
 
@@ -47,8 +44,8 @@ npm install -g @b9g/riposte
 Homebrew installs a single program for macOS and Linux, on Apple silicon,
 Intel and ARM, that needs nothing else installed. The npm package is
 riposte's JavaScript and runs on [Bun](https://bun.sh), so it needs Bun
-installed; without it, `riposte` says so. To build it yourself, see
-[Development](#development).
+installed; without it, `riposte` says so. Windows builds are tested but not
+released yet. To build it yourself, see [Development](#development).
 
 ## Getting started
 
@@ -70,8 +67,9 @@ password riposte stored for it.
 
 There is no settings file to edit: `:settings` opens a settings page, and
 your account and the choices you make there and as you go are kept in
-`~/.local/state/riposte/riposte.db`. The password stays in your keychain. Message lists cached from the server live under
-`~/.cache/riposte` and are safe to delete.
+`~/.local/state/riposte/riposte.db`. The password stays in your keychain.
+Message lists cached from the server live under `~/.cache/riposte` and are
+safe to delete.
 
 `?` shows every key wherever you are. The keys follow Vim where Vim has a
 meaning for them (`h`/`j`/`k`/`l`, `gg` and `G`, `u` to undo), and Gmail's
@@ -99,7 +97,6 @@ replying to shows a red Draft by the sender.
   The keys above then act on every selected conversation at once, `u` undoes
   the whole batch, and `Esc` clears the selection.
 - `X` unsubscribes from a mailing list, after asking
-- `u` undoes
 - `Ctrl+R` checks for new mail now
 - `:` opens a command line, and `q` or `Ctrl+Q` quits
 
@@ -117,7 +114,7 @@ terminal riposte remembers which.
 
 The mouse works too: click an email to select it, double-click to open it,
 click a folder to open it, and click the folder name in the title bar to
-show or hide the folders.
+move to the folders and back.
 
 ## Searching
 
@@ -142,7 +139,7 @@ Mail, Thunderbird, or plain `>` quotes) is folded behind "··· show quoted
 text".
 
 - `j`/`k` or `Ctrl+E`/`Ctrl+Y` scroll, `Space` pages, `Ctrl+D`/`Ctrl+U`
-  move half a page
+  move half a page, and `gg`/`G` go to the top and bottom
 - `J`/`K` go to the newer or older email in the conversation, and `n`/`p`
   to the next or previous conversation
 - `Tab` moves between links, pictures, emails and folded quotes, and
@@ -161,6 +158,8 @@ text".
   that off. riposte only does this when the sender checks pass for the
   address's domain, and never in Junk, since remote images tell the sender
   when you opened the email.
+- `r`/`R`/`f` reply, reply all and forward; `a` or `e` archives, and the
+  other mailbox keys act on the conversation
 - `h`, `Esc` or `q` go back
 
 **Links.** The status line shows where the focused link goes, and riposte
@@ -181,12 +180,9 @@ them.
 **Who sent it.** A mark after the sender shows whether their domain
 vouched for the email: a green `✓`, a yellow `?` when it's unclear, or a
 red `✗` when the checks failed. A sender whose name claims another site,
-another address, or a big brand ("Priva t via Drive" from outlook.com) gets a
-`?` however the checks went. Lookalike letters and digits in the name
-("Раураl", "Amaz0n") count, and so do a brand's other domains
-(`paypal-communications.com`, `microsoftonline.com`) as its own. "Apple"
-counts only alone or beside words like "Support" or "Music", and "UPS" only
-in capitals. Click it or press `gc` to see the checks:
+another address or a big brand ("PayPal" from outlook.com, or "Раураl" in
+lookalike letters) gets a `?` however the checks went. Click it or press
+`gc` to see the checks:
 `SPF pass · DKIM pass (example.com, matches From) · DMARC pass`. They're
 read from your provider's own `Authentication-Results` header, never from
 one the sender could have added. `gh` shows every header, grouped; `gr` the
@@ -207,15 +203,17 @@ Markdown as the plain text part and its rendering as the HTML part.
 A reply is written alongside its conversation: `r` splits the screen, with
 the conversation you were reading on top, where emails still open and fold
 and links work, and the editor in the lower half. `Ctrl+W` moves between the
-two, and so does a click. Drag the line between them to resize the editor. `Esc` saves the draft, closes the editor and
-leaves the draft at the top of the conversation as a red Draft with your
-text: `Enter`, a click or `r` carries on writing, and
-`d` on it deletes it (after a y/n check; `u` brings it back). Sending puts
-your email in its place. A new email (`c`) gets the whole screen.
+two, and so does a click. Drag the line between them to resize the editor.
+`Esc` saves the draft, closes the editor and leaves the draft at the top of
+the conversation as a red Draft with your text: `Enter`, a click or `r`
+carries on writing, and `d` on it deletes it (after a y/n check; `u` brings
+it back). Sending puts your email in its place. A new email (`c`) gets the
+whole screen.
 
 - `Ctrl+S` sends (`Ctrl+Enter` too, in terminals that report it). The email
-  waits 10 seconds first, counting down in the status line. `u` or `Ctrl+C` in the list
-  brings it back to the editor, and `Ctrl+S` again sends it at once.
+  waits 10 seconds first, counting down in the status line. `u` or `Ctrl+C`
+  in the list brings it back to the editor, and `Ctrl+S` again sends it at
+  once.
   Quitting sends anything still waiting, and an email left waiting by a
   crash is sent the next time riposte starts.
 - `Esc` closes and keeps the draft

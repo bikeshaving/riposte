@@ -5,142 +5,188 @@
 <circle cx="40" cy="20" r="6" fill="#febc2e"/>
 <circle cx="60" cy="20" r="6" fill="#28c840"/>
 <rect x="14" y="40" width="941.3" height="18.5" fill="#318798"/>
-<rect x="14" y="76" width="941.3" height="18.5" fill="#d0d0d0"/>
-<rect x="14" y="634" width="941.3" height="18.5" fill="#262626"/>
+<rect x="198.8" y="76" width="756.5" height="18.5" fill="#d0d0d0"/>
+<rect x="198.8" y="634" width="756.5" height="18.5" fill="#262626"/>
 <text x="22.4" y="54" textLength="58.8" fill="#ffffff" font-weight="bold">riposte</text>
 <text x="98" y="54" textLength="126" fill="#c4e7ee">ada@example.com</text>
 <text x="240.8" y="54" textLength="42" fill="#ffffff">Inbox</text>
 <text x="870.8" y="54" textLength="75.6" fill="#ffffff">42 unread</text>
-<text x="22.4" y="72" textLength="210" fill="#5f5f5f">── Thursday, Nov 30, 1843</text>
-<text x="240.8" y="72" textLength="705.6" fill="#5f5f5f">────────────────────────────────────────────────────────────────────────────────────</text>
-<text x="22.4" y="90" textLength="8.4" fill="#af5f00" font-weight="bold">●</text>
-<text x="39.2" y="90" textLength="100.8" fill="#000000" font-weight="bold">Menabrea, me</text>
-<text x="148.4" y="90" textLength="25.2" fill="#444444" font-weight="bold">(3)</text>
-<text x="240.8" y="90" textLength="319.2" fill="#000000" font-weight="bold">Re: Does the engine originate nothing?</text>
+<text x="22.4" y="72" textLength="8.4" fill="#6dc5d5" font-weight="bold" text-decoration="underline">i</text>
+<text x="39.2" y="72" textLength="42" fill="#ffffff" font-weight="bold">Inbox</text>
+<text x="165.2" y="72" textLength="16.8" fill="#ffaf00" font-weight="bold">42</text>
+<text x="190.4" y="72" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="72" textLength="210" fill="#5f5f5f">── Thursday, Nov 30, 1843</text>
+<text x="425.6" y="72" textLength="520.8" fill="#5f5f5f">──────────────────────────────────────────────────────────────</text>
+<text x="22.4" y="90" textLength="8.4" fill="#6dc5d5" font-weight="bold" text-decoration="underline">d</text>
+<text x="39.2" y="90" textLength="50.4" fill="#bcbcbc">Drafts</text>
+<text x="190.4" y="90" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="90" textLength="8.4" fill="#af5f00" font-weight="bold">●</text>
+<text x="224" y="90" textLength="100.8" fill="#000000" font-weight="bold">Menabrea, me</text>
+<text x="333.2" y="90" textLength="25.2" fill="#444444" font-weight="bold">(3)</text>
+<text x="425.6" y="90" textLength="319.2" fill="#000000" font-weight="bold">Re: Does the engine originate nothing?</text>
 <text x="879.2" y="90" textLength="67.2" fill="#444444" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="108" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="108" textLength="142.8" fill="#d4d4d4" font-weight="bold">Footlight Tickets</text>
-<text x="240.8" y="108" textLength="453.6" fill="#d4d4d4" font-weight="bold">Your seats for The Clockwork Heiress are still waiting</text>
+<text x="22.4" y="108" textLength="8.4" fill="#6dc5d5" font-weight="bold" text-decoration="underline">t</text>
+<text x="39.2" y="108" textLength="33.6" fill="#bcbcbc">Sent</text>
+<text x="190.4" y="108" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="108" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="108" textLength="142.8" fill="#d4d4d4" font-weight="bold">Footlight Tickets</text>
+<text x="425.6" y="108" textLength="436.8" fill="#d4d4d4" font-weight="bold">Your seats for The Clockwork Heiress are still wait…</text>
 <text x="879.2" y="108" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="126" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="126" textLength="109.2" fill="#d4d4d4" font-weight="bold">Ticket Office</text>
-<text x="240.8" y="126" textLength="16.8" fill="#d4d4d4" font-weight="bold">🎫</text>
-<text x="266" y="126" textLength="428.4" fill="#d4d4d4" font-weight="bold">TK-4821 assigned to you: Card reader jams on card 7</text>
+<text x="22.4" y="126" textLength="8.4" fill="#6dc5d5" font-weight="bold" text-decoration="underline">a</text>
+<text x="39.2" y="126" textLength="58.8" fill="#bcbcbc">Archive</text>
+<text x="190.4" y="126" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="126" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="126" textLength="109.2" fill="#d4d4d4" font-weight="bold">Ticket Office</text>
+<text x="425.6" y="126" textLength="16.8" fill="#d4d4d4" font-weight="bold">🎫</text>
+<text x="450.8" y="126" textLength="411.6" fill="#d4d4d4" font-weight="bold">TK-4821 assigned to you: Card reader jams on car…</text>
 <text x="879.2" y="126" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="144" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="144" textLength="126" fill="#d4d4d4" font-weight="bold">Charles Dickens</text>
-<text x="240.8" y="144" textLength="243.6" fill="#d4d4d4" font-weight="bold">Re: What to bring on Saturday</text>
+<text x="22.4" y="144" textLength="8.4" fill="#6dc5d5" font-weight="bold" text-decoration="underline">!</text>
+<text x="39.2" y="144" textLength="33.6" fill="#bcbcbc">Junk</text>
+<text x="173.6" y="144" textLength="8.4" fill="#ffaf00">4</text>
+<text x="190.4" y="144" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="144" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="144" textLength="126" fill="#d4d4d4" font-weight="bold">Charles Dickens</text>
+<text x="425.6" y="144" textLength="243.6" fill="#d4d4d4" font-weight="bold">Re: What to bring on Saturday</text>
 <text x="879.2" y="144" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="162" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="162" textLength="126" fill="#d4d4d4" font-weight="bold">Charles Dickens</text>
-<text x="173.6" y="162" textLength="25.2" fill="#8a8a8a" font-weight="bold">(2)</text>
-<text x="240.8" y="162" textLength="268.8" fill="#d4d4d4" font-weight="bold">Re: Dinner on Saturday (do come)</text>
+<text x="39.2" y="162" textLength="42" fill="#bcbcbc">Trash</text>
+<text x="190.4" y="162" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="162" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="162" textLength="126" fill="#d4d4d4" font-weight="bold">Charles Dickens</text>
+<text x="358.4" y="162" textLength="25.2" fill="#8a8a8a" font-weight="bold">(2)</text>
+<text x="425.6" y="162" textLength="268.8" fill="#d4d4d4" font-weight="bold">Re: Dinner on Saturday (do come)</text>
 <text x="879.2" y="162" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="180" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="180" textLength="184.8" fill="#d4d4d4" font-weight="bold">Job Alerts from Lookf…</text>
-<text x="240.8" y="180" textLength="327.6" fill="#d4d4d4" font-weight="bold">10 new jobs for "scientific translator"</text>
+<text x="190.4" y="180" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="180" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="180" textLength="184.8" fill="#d4d4d4" font-weight="bold">Job Alerts from Lookf…</text>
+<text x="425.6" y="180" textLength="327.6" fill="#d4d4d4" font-weight="bold">10 new jobs for "scientific translator"</text>
 <text x="879.2" y="180" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="198" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="198" textLength="126" fill="#d4d4d4" font-weight="bold">Michael Faraday</text>
-<text x="240.8" y="198" textLength="319.2" fill="#d4d4d4" font-weight="bold">Re: Lines of force around a bar magnet</text>
+<text x="190.4" y="198" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="198" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="198" textLength="126" fill="#d4d4d4" font-weight="bold">Michael Faraday</text>
+<text x="425.6" y="198" textLength="319.2" fill="#d4d4d4" font-weight="bold">Re: Lines of force around a bar magnet</text>
 <text x="879.2" y="198" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="39.2" y="216" textLength="92.4" fill="#d4d4d4">Faraday, me</text>
-<text x="140" y="216" textLength="25.2" fill="#8a8a8a">(4)</text>
-<text x="240.8" y="216" textLength="336" fill="#d4d4d4">Re: Could you help with a demonstration?</text>
+<text x="190.4" y="216" textLength="8.4" fill="#444444">│</text>
+<text x="224" y="216" textLength="92.4" fill="#d4d4d4">Faraday, me</text>
+<text x="324.8" y="216" textLength="25.2" fill="#8a8a8a">(4)</text>
+<text x="425.6" y="216" textLength="336" fill="#d4d4d4">Re: Could you help with a demonstration?</text>
 <text x="879.2" y="216" textLength="67.2" fill="#8a8a8a">Nov 1843</text>
-<text x="22.4" y="234" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="234" textLength="92.4" fill="#d4d4d4" font-weight="bold">Babbage, me</text>
-<text x="140" y="234" textLength="25.2" fill="#8a8a8a" font-weight="bold">(4)</text>
-<text x="240.8" y="234" textLength="285.6" fill="#d4d4d4" font-weight="bold">Re: The card reader jams on card 7</text>
+<text x="190.4" y="234" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="234" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="234" textLength="92.4" fill="#d4d4d4" font-weight="bold">Babbage, me</text>
+<text x="324.8" y="234" textLength="25.2" fill="#8a8a8a" font-weight="bold">(4)</text>
+<text x="425.6" y="234" textLength="285.6" fill="#d4d4d4" font-weight="bold">Re: The card reader jams on card 7</text>
 <text x="879.2" y="234" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="39.2" y="252" textLength="117.6" fill="#d4d4d4">Wheatstone, me</text>
-<text x="165.2" y="252" textLength="25.2" fill="#8a8a8a">(4)</text>
-<text x="240.8" y="252" textLength="336" fill="#d4d4d4">Re: Could the engine play my concertina?</text>
+<text x="190.4" y="252" textLength="8.4" fill="#444444">│</text>
+<text x="224" y="252" textLength="117.6" fill="#d4d4d4">Wheatstone, me</text>
+<text x="350" y="252" textLength="25.2" fill="#8a8a8a">(4)</text>
+<text x="425.6" y="252" textLength="336" fill="#d4d4d4">Re: Could the engine play my concertina?</text>
 <text x="879.2" y="252" textLength="67.2" fill="#8a8a8a">Nov 1843</text>
-<text x="22.4" y="270" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="270" textLength="184.8" fill="#d4d4d4" font-weight="bold">Marylebone Reading Ro…</text>
-<text x="240.8" y="270" textLength="369.6" fill="#d4d4d4" font-weight="bold">Your payment receipt: overdue book fine paid</text>
+<text x="190.4" y="270" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="270" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="270" textLength="184.8" fill="#d4d4d4" font-weight="bold">Marylebone Reading Ro…</text>
+<text x="425.6" y="270" textLength="369.6" fill="#d4d4d4" font-weight="bold">Your payment receipt: overdue book fine paid</text>
 <text x="879.2" y="270" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="288" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="288" textLength="168" fill="#d4d4d4" font-weight="bold">Hartley &amp; Voss Brass</text>
-<text x="240.8" y="288" textLength="478.8" fill="#d4d4d4" font-weight="bold">Autumn sale: 20% off every mouthpiece, mute and valve oil</text>
+<text x="190.4" y="288" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="288" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="288" textLength="168" fill="#d4d4d4" font-weight="bold">Hartley &amp; Voss Brass</text>
+<text x="425.6" y="288" textLength="436.8" fill="#d4d4d4" font-weight="bold">Autumn sale: 20% off every mouthpiece, mute and val…</text>
 <text x="879.2" y="288" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="306" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="306" textLength="100.8" fill="#d4d4d4" font-weight="bold">Grace Hopper</text>
-<text x="148.4" y="306" textLength="25.2" fill="#8a8a8a" font-weight="bold">(2)</text>
-<text x="240.8" y="306" textLength="344.4" fill="#d4d4d4" font-weight="bold">Re: Greetings from your future (the moth)</text>
+<text x="190.4" y="306" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="306" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="306" textLength="100.8" fill="#d4d4d4" font-weight="bold">Grace Hopper</text>
+<text x="333.2" y="306" textLength="25.2" fill="#8a8a8a" font-weight="bold">(2)</text>
+<text x="425.6" y="306" textLength="344.4" fill="#d4d4d4" font-weight="bold">Re: Greetings from your future (the moth)</text>
 <text x="879.2" y="306" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="324" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="324" textLength="126" fill="#d4d4d4" font-weight="bold">The Engine Room</text>
-<text x="240.8" y="324" textLength="16.8" fill="#d4d4d4" font-weight="bold">😺</text>
-<text x="266" y="324" textLength="235.2" fill="#d4d4d4" font-weight="bold">Babbage named an Engine Czar</text>
+<text x="190.4" y="324" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="324" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="324" textLength="126" fill="#d4d4d4" font-weight="bold">The Engine Room</text>
+<text x="425.6" y="324" textLength="16.8" fill="#d4d4d4" font-weight="bold">😺</text>
+<text x="450.8" y="324" textLength="235.2" fill="#d4d4d4" font-weight="bold">Babbage named an Engine Czar</text>
 <text x="879.2" y="324" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="342" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="342" textLength="84" fill="#d4d4d4" font-weight="bold">CloudVault</text>
-<text x="240.8" y="342" textLength="445.2" fill="#d4d4d4" font-weight="bold">Veiled Address was used with punchcardpuzzles.example</text>
+<text x="190.4" y="342" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="342" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="342" textLength="84" fill="#d4d4d4" font-weight="bold">CloudVault</text>
+<text x="425.6" y="342" textLength="436.8" fill="#d4d4d4" font-weight="bold">Veiled Address was used with punchcardpuzzles.examp…</text>
 <text x="879.2" y="342" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="360" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="360" textLength="92.4" fill="#d4d4d4" font-weight="bold">Babbage, me</text>
-<text x="140" y="360" textLength="25.2" fill="#8a8a8a" font-weight="bold">(3)</text>
-<text x="240.8" y="360" textLength="428.4" fill="#d4d4d4" font-weight="bold">Re: Your Notes: my preface, to be printed with them</text>
+<text x="190.4" y="360" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="360" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="360" textLength="92.4" fill="#d4d4d4" font-weight="bold">Babbage, me</text>
+<text x="324.8" y="360" textLength="25.2" fill="#8a8a8a" font-weight="bold">(3)</text>
+<text x="425.6" y="360" textLength="428.4" fill="#d4d4d4" font-weight="bold">Re: Your Notes: my preface, to be printed with them</text>
 <text x="879.2" y="360" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="378" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="378" textLength="92.4" fill="#d4d4d4" font-weight="bold">Engine Desk</text>
-<text x="240.8" y="378" textLength="218.4" fill="#d4d4d4" font-weight="bold">Reset your Engine password</text>
+<text x="190.4" y="378" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="378" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="378" textLength="92.4" fill="#d4d4d4" font-weight="bold">Engine Desk</text>
+<text x="425.6" y="378" textLength="218.4" fill="#d4d4d4" font-weight="bold">Reset your Engine password</text>
 <text x="879.2" y="378" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="396" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="396" textLength="126" fill="#d4d4d4" font-weight="bold">Charles Babbage</text>
-<text x="240.8" y="396" textLength="344.4" fill="#d4d4d4" font-weight="bold">RE: Quotation for the card-punching press</text>
+<text x="190.4" y="396" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="396" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="396" textLength="126" fill="#d4d4d4" font-weight="bold">Charles Babbage</text>
+<text x="425.6" y="396" textLength="344.4" fill="#d4d4d4" font-weight="bold">RE: Quotation for the card-punching press</text>
 <text x="879.2" y="396" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="39.2" y="414" textLength="126" fill="#d4d4d4">Charles Babbage</text>
-<text x="240.8" y="414" textLength="243.6" fill="#d4d4d4">First run of the small engine</text>
+<text x="190.4" y="414" textLength="8.4" fill="#444444">│</text>
+<text x="224" y="414" textLength="126" fill="#d4d4d4">Charles Babbage</text>
+<text x="425.6" y="414" textLength="243.6" fill="#d4d4d4">First run of the small engine</text>
 <text x="879.2" y="414" textLength="67.2" fill="#8a8a8a">Nov 1843</text>
-<text x="22.4" y="432" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="432" textLength="151.2" fill="#d4d4d4" font-weight="bold">Augustus De Morgan</text>
-<text x="198.8" y="432" textLength="25.2" fill="#8a8a8a" font-weight="bold">(2)</text>
-<text x="240.8" y="432" textLength="310.8" fill="#d4d4d4" font-weight="bold">Re: A little problem for your Tuesday</text>
+<text x="190.4" y="432" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="432" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="432" textLength="151.2" fill="#d4d4d4" font-weight="bold">Augustus De Morgan</text>
+<text x="383.6" y="432" textLength="25.2" fill="#8a8a8a" font-weight="bold">(2)</text>
+<text x="425.6" y="432" textLength="310.8" fill="#d4d4d4" font-weight="bold">Re: A little problem for your Tuesday</text>
 <text x="879.2" y="432" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="450" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="450" textLength="184.8" fill="#d4d4d4" font-weight="bold">Analytical Engine Clo…</text>
-<text x="240.8" y="450" textLength="520.8" fill="#d4d4d4" font-weight="bold">Resolved: Elevated card jams on the Reader and the Punch Queue</text>
+<text x="190.4" y="450" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="450" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="450" textLength="184.8" fill="#d4d4d4" font-weight="bold">Analytical Engine Clo…</text>
+<text x="425.6" y="450" textLength="436.8" fill="#d4d4d4" font-weight="bold">Resolved: Elevated card jams on the Reader and the …</text>
 <text x="879.2" y="450" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="468" textLength="218.4" fill="#5f5f5f">── Wednesday, Nov 29, 1843</text>
-<text x="249.2" y="468" textLength="697.2" fill="#5f5f5f">───────────────────────────────────────────────────────────────────────────────────</text>
-<text x="39.2" y="486" textLength="92.4" fill="#d4d4d4">Brass Tacks</text>
-<text x="240.8" y="486" textLength="386.4" fill="#d4d4d4">🛎️ Edinburgh's Sovereign Engine Speaks French</text>
+<text x="190.4" y="468" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="468" textLength="218.4" fill="#5f5f5f">── Wednesday, Nov 29, 1843</text>
+<text x="434" y="468" textLength="512.4" fill="#5f5f5f">─────────────────────────────────────────────────────────────</text>
+<text x="190.4" y="486" textLength="8.4" fill="#444444">│</text>
+<text x="224" y="486" textLength="92.4" fill="#d4d4d4">Brass Tacks</text>
+<text x="425.6" y="486" textLength="386.4" fill="#d4d4d4">🛎️ Edinburgh's Sovereign Engine Speaks French</text>
 <text x="870.8" y="486" textLength="67.2" fill="#8a8a8a">Nov 1843</text>
-<text x="22.4" y="504" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="504" textLength="142.8" fill="#d4d4d4" font-weight="bold">The Daily Furlong</text>
-<text x="240.8" y="504" textLength="126" fill="#d4d4d4" font-weight="bold">Outsider surges</text>
+<text x="190.4" y="504" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="504" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="504" textLength="142.8" fill="#d4d4d4" font-weight="bold">The Daily Furlong</text>
+<text x="425.6" y="504" textLength="126" fill="#d4d4d4" font-weight="bold">Outsider surges</text>
 <text x="879.2" y="504" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="39.2" y="522" textLength="117.6" fill="#d4d4d4">Somerville, me</text>
-<text x="165.2" y="522" textLength="25.2" fill="#8a8a8a">(4)</text>
-<text x="240.8" y="522" textLength="268.8" fill="#d4d4d4">Re: Come to my talk on Thursday?</text>
+<text x="190.4" y="522" textLength="8.4" fill="#444444">│</text>
+<text x="224" y="522" textLength="117.6" fill="#d4d4d4">Somerville, me</text>
+<text x="350" y="522" textLength="25.2" fill="#8a8a8a">(4)</text>
+<text x="425.6" y="522" textLength="268.8" fill="#d4d4d4">Re: Come to my talk on Thursday?</text>
 <text x="879.2" y="522" textLength="67.2" fill="#8a8a8a">Nov 1843</text>
-<text x="22.4" y="540" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="540" textLength="109.2" fill="#d4d4d4" font-weight="bold">De Morgan, me</text>
-<text x="156.8" y="540" textLength="25.2" fill="#8a8a8a" font-weight="bold">(5)</text>
-<text x="240.8" y="540" textLength="378" fill="#d4d4d4" font-weight="bold">Re: A handshake problem for Saturday's dinner</text>
+<text x="190.4" y="540" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="540" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="540" textLength="109.2" fill="#d4d4d4" font-weight="bold">De Morgan, me</text>
+<text x="341.6" y="540" textLength="25.2" fill="#8a8a8a" font-weight="bold">(5)</text>
+<text x="425.6" y="540" textLength="378" fill="#d4d4d4" font-weight="bold">Re: A handshake problem for Saturday's dinner</text>
 <text x="879.2" y="540" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="558" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="558" textLength="84" fill="#d4d4d4" font-weight="bold">Rowan Pell</text>
-<text x="240.8" y="558" textLength="260.4" fill="#d4d4d4" font-weight="bold">Notes from the bench, number 52</text>
+<text x="190.4" y="558" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="558" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="558" textLength="84" fill="#d4d4d4" font-weight="bold">Rowan Pell</text>
+<text x="425.6" y="558" textLength="260.4" fill="#d4d4d4" font-weight="bold">Notes from the bench, number 52</text>
 <text x="879.2" y="558" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="576" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="576" textLength="92.4" fill="#d4d4d4" font-weight="bold">Engine Card</text>
-<text x="240.8" y="576" textLength="294" fill="#d4d4d4" font-weight="bold">Your Engine Card statement is ready</text>
+<text x="190.4" y="576" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="576" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="576" textLength="92.4" fill="#d4d4d4" font-weight="bold">Engine Card</text>
+<text x="425.6" y="576" textLength="294" fill="#d4d4d4" font-weight="bold">Your Engine Card statement is ready</text>
 <text x="879.2" y="576" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="594" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="594" textLength="159.6" fill="#d4d4d4" font-weight="bold">Everything Emporium</text>
-<text x="240.8" y="594" textLength="621.6" fill="#d4d4d4" font-weight="bold">Delivery estimate update for your Everything Emporium order #EE-204-77183…</text>
+<text x="190.4" y="594" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="594" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="594" textLength="159.6" fill="#d4d4d4" font-weight="bold">Everything Emporium</text>
+<text x="425.6" y="594" textLength="436.8" fill="#d4d4d4" font-weight="bold">Delivery estimate update for your Everything Empori…</text>
 <text x="879.2" y="594" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="39.2" y="612" textLength="109.2" fill="#d4d4d4">Cogwheel Hire</text>
-<text x="240.8" y="612" textLength="420" fill="#d4d4d4">Your receipt for the Engine rental (Invoice #4412)</text>
+<text x="190.4" y="612" textLength="8.4" fill="#444444">│</text>
+<text x="224" y="612" textLength="109.2" fill="#d4d4d4">Cogwheel Hire</text>
+<text x="425.6" y="612" textLength="420" fill="#d4d4d4">Your receipt for the Engine rental (Invoice #4412)</text>
 <text x="879.2" y="612" textLength="67.2" fill="#8a8a8a">Nov 1843</text>
-<text x="22.4" y="630" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
-<text x="39.2" y="630" textLength="84" fill="#d4d4d4" font-weight="bold">Lee Munroe</text>
-<text x="240.8" y="630" textLength="193.2" fill="#d4d4d4" font-weight="bold">A simple call to action</text>
+<text x="190.4" y="630" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="630" textLength="8.4" fill="#ffaf00" font-weight="bold">●</text>
+<text x="224" y="630" textLength="84" fill="#d4d4d4" font-weight="bold">Lee Munroe</text>
+<text x="425.6" y="630" textLength="193.2" fill="#d4d4d4" font-weight="bold">A simple call to action</text>
 <text x="879.2" y="630" textLength="67.2" fill="#8a8a8a" font-weight="bold">Nov 1843</text>
-<text x="22.4" y="648" textLength="100.8" fill="#ffaf00">No new mail.</text>
+<text x="190.4" y="648" textLength="8.4" fill="#444444">│</text>
+<text x="207.2" y="648" textLength="100.8" fill="#ffaf00">No new mail.</text>
 <text x="912.8" y="648" textLength="33.6" fill="#9e9e9e">1/86</text>
 </svg>
