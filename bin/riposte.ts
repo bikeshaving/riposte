@@ -26,6 +26,10 @@ Options:
 `;
 
 async function main(argv: string[]): Promise<number> {
+	// Under Bun from source or npm the process is bun; this names it where
+	// the system lets a process rename itself. The compiled binary is
+	// already called riposte.
+	process.title = "riposte";
 	const {values, positionals} = parseArgs({
 		args: argv,
 		allowPositionals: true,
