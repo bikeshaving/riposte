@@ -5,7 +5,8 @@ import {
 	bindingsFor,
 	clashes,
 	DEFAULT_BINDINGS,
-	helpLines,
+	HELP_KEYS,
+	helpGroups,
 	KEY_CONTEXTS,
 	type KeyOverrides,
 	keysFor,
@@ -56,16 +57,21 @@ test("keys are shown as people write them", () => {
 	expect(showKey("<lt>")).toBe("<");
 });
 
-test("the help screen shows the keys as changed", () => {
-	const lines = helpLines(
-		"mailbox",
-		setKeys({}, "mailbox", "archive", ["y"]),
-		100,
-	).join("\n");
-	expect(lines).toContain("`y`  archive");
-	expect(lines).not.toContain("`a` `e`  archive");
-	for (const line of lines.split("\n")) {
-		expect(line.replace(/`/g, "").length).toBeLessThanOrEqual(100);
+test("the help screen shows the keys as changed, two at most", () => {
+	const overrides = setKeys({}, "mailbox", "archive", ["y"]);
+	const groups = KEY_CONTEXTS.flatMap(({context}) =>
+		helpGroups(context, context === "mailbox" ? overrides : {}),
+	);
+	const entries = groups.flatMap((group) => group.entries);
+	expect(entries.find((e) => e.label === "archive")).toEqual({
+		keys: ["y"],
+		label: "archive",
+	});
+	expect(entries.find((e) => e.label === "open")?.keys).toEqual(["l", "Right"]);
+	for (const entry of entries) {
+		expect(entry.keys.length).toBeLessThanOrEqual(2);
+		expect(entry.keys.join(" ").length).toBeLessThanOrEqual(HELP_KEYS);
+		expect(entry.label.length).toBeLessThanOrEqual(22);
 	}
 });
 

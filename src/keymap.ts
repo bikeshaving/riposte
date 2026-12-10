@@ -34,6 +34,9 @@ export interface Action {
 
 export interface ActionGroup {
 	title: string;
+
+	/** The group's name in the help screen's narrow left column. */
+	short: string;
 	actions: Action[];
 }
 
@@ -68,6 +71,7 @@ export const ACTIONS: Record<KeyContext, ActionGroup[]> = {
 	mailbox: [
 		{
 			title: "Moving",
+			short: "Moving",
 			actions: [
 				{name: "down", label: "down"},
 				{name: "up", label: "up"},
@@ -81,36 +85,39 @@ export const ACTIONS: Record<KeyContext, ActionGroup[]> = {
 				{name: "scroll-up", label: "scroll up"},
 				{name: "open", label: "open"},
 				{name: "focus-folders", label: "folders"},
-				{name: "toggle-folders", label: "show or hide the folders"},
+				{name: "toggle-folders", label: "show, hide folders"},
 			],
 		},
-		{title: "Going to a folder", actions: GO},
-		{title: "Going to an account", actions: ACCOUNTS},
+		{title: "Going to a folder", short: "Go to", actions: GO},
+		{title: "Going to an account", short: "Accounts", actions: ACCOUNTS},
 		{
 			title: "Writing",
+			short: "Writing",
 			actions: [{name: "compose", label: "compose"}, ...WRITE],
 		},
 		{
 			title: "Acting on conversations",
+			short: "Acting",
 			actions: [
 				{name: "archive", label: "archive"},
 				{name: "delete", label: "delete (asks first)"},
-				{name: "spam", label: "spam, or not spam in Spam"},
+				{name: "spam", label: "spam, or not spam"},
 				{name: "move", label: "move to"},
 				{name: "unread", label: "mark unread"},
 				{name: "read", label: "mark read"},
-				{name: "star", label: "star, or remove the star"},
+				{name: "star", label: "star or unstar"},
 				{name: "pick", label: "select and move down"},
-				{name: "unsubscribe", label: "unsubscribe (asks first)"},
+				{name: "unsubscribe", label: "unsubscribe (asks)"},
 				{name: "undo", label: "undo"},
 			],
 		},
 		{
 			title: "Other",
+			short: "Other",
 			actions: [
 				{name: "search", label: "search"},
-				{name: "clear", label: "clear the selection or search"},
-				{name: "toggle-plain", label: "open emails as HTML or plain text"},
+				{name: "clear", label: "clear search, selected"},
+				{name: "toggle-plain", label: "HTML or plain text"},
 				{name: "refresh", label: "check for new mail"},
 				{name: "command", label: "command line"},
 				{name: "help", label: "keys"},
@@ -121,6 +128,7 @@ export const ACTIONS: Record<KeyContext, ActionGroup[]> = {
 	folders: [
 		{
 			title: "In the folders",
+			short: "Folders",
 			actions: [
 				{name: "down", label: "down"},
 				{name: "up", label: "up"},
@@ -132,10 +140,11 @@ export const ACTIONS: Record<KeyContext, ActionGroup[]> = {
 				{name: "toggle-folders", label: "back to the list"},
 			],
 		},
-		{title: "Going to a folder", actions: GO},
-		{title: "Going to an account", actions: ACCOUNTS},
+		{title: "Going to a folder", short: "Go to", actions: GO},
+		{title: "Going to an account", short: "Accounts", actions: ACCOUNTS},
 		{
 			title: "Other",
+			short: "Other",
 			actions: [
 				{name: "compose", label: "compose"},
 				{name: "refresh", label: "check for new mail"},
@@ -148,6 +157,7 @@ export const ACTIONS: Record<KeyContext, ActionGroup[]> = {
 	reader: [
 		{
 			title: "Moving",
+			short: "Moving",
 			actions: [
 				{name: "down", label: "scroll down"},
 				{name: "up", label: "scroll up"},
@@ -157,34 +167,36 @@ export const ACTIONS: Record<KeyContext, ActionGroup[]> = {
 				{name: "page-up", label: "page up"},
 				{name: "top", label: "top"},
 				{name: "bottom", label: "bottom"},
-				{name: "next-message", label: "next email in the conversation"},
-				{name: "previous-message", label: "previous email in the conversation"},
+				{name: "next-message", label: "next email"},
+				{name: "previous-message", label: "previous email"},
 				{name: "next-conversation", label: "next conversation"},
 				{name: "previous-conversation", label: "previous conversation"},
 				{name: "quit", label: "back to the list"},
 			],
 		},
-		{title: "Writing", actions: WRITE},
+		{title: "Writing", short: "Writing", actions: WRITE},
 		{
 			title: "Acting on the conversation",
+			short: "Acting",
 			actions: [
 				{name: "archive", label: "archive"},
 				{name: "delete", label: "delete (asks first)"},
 				{name: "spam", label: "spam or not spam"},
 				{name: "move", label: "move to"},
 				{name: "unread", label: "mark unread"},
-				{name: "star", label: "star, or remove the star"},
-				{name: "unsubscribe", label: "unsubscribe (asks first)"},
+				{name: "star", label: "star or unstar"},
+				{name: "unsubscribe", label: "unsubscribe (asks)"},
 				{name: "undo", label: "undo"},
 			],
 		},
 		{
 			title: "The email",
+			short: "Email",
 			actions: [
 				{name: "find", label: "find"},
 				{name: "toggle-plain", label: "HTML or plain text"},
 				{name: "images", label: "show or hide images"},
-				{name: "allow-images", label: "always show this sender's images"},
+				{name: "allow-images", label: "always show images"},
 				{name: "attachments", label: "attachments"},
 				{name: "raw-headers", label: "headers"},
 				{name: "raw-route", label: "delivery route"},
@@ -195,6 +207,7 @@ export const ACTIONS: Record<KeyContext, ActionGroup[]> = {
 		},
 		{
 			title: "Other",
+			short: "Other",
 			actions: [
 				{name: "refresh", label: "check for new mail"},
 				{name: "help", label: "keys"},
@@ -362,49 +375,49 @@ export function showKey(key: string): string {
 		.join(tokenize(key).some((t) => t.length > 1) ? " " : "");
 }
 
+export interface HelpEntry {
+	/** Up to two keys, as people write them. */
+	keys: string[];
+	label: string;
+}
+
+export interface HelpGroup {
+	title: string;
+	entries: HelpEntry[];
+}
+
+/** The widest pair of keys the help screen shows before keeping only one. */
+export const HELP_KEYS = 9;
+
 /**
- * The help screen's lines for a context: each group's actions with their
- * keys, wrapped to `width`, leaving out actions with no key.
+ * The help screen for a context: each group's actions with their first
+ * one or two keys, leaving out actions with no key.
  */
-export function helpLines(
+export function helpGroups(
 	context: KeyContext,
 	overrides: KeyOverrides,
-	width: number,
 	skip: string[] = [],
-): string[] {
-	const lines: string[] = [];
+): HelpGroup[] {
+	const groups: HelpGroup[] = [];
 	for (const group of ACTIONS[context]) {
-		let line = "";
-		let shown = 0;
+		const entries: HelpEntry[] = [];
 		for (const action of group.actions) {
-			if (skip.includes(action.name)) {
+			const keys = keysFor(context, action.name, overrides).map(showKey);
+			if (!keys.length || skip.includes(action.name)) {
 				continue;
 			}
 
-			const keys = keysFor(context, action.name, overrides);
-			if (!keys.length) {
-				continue;
-			}
-
-			const entry = `${keys.map((k) => `\`${showKey(k)}\``).join(" ")}  ${
-				action.label
-			}`;
-			const visible = entry.replace(/`/g, "").length;
-			const length = line.replace(/`/g, "").length;
-			if (line && length + 3 + visible > width) {
-				lines.push(line);
-				line = `  ${entry}`;
-			} else {
-				line = line ? `${line}   ${entry}` : entry;
-			}
-
-			shown++;
+			const two = keys.slice(0, 2);
+			entries.push({
+				keys: two.join(" ").length <= HELP_KEYS ? two : [keys[0]],
+				label: action.label,
+			});
 		}
 
-		if (shown) {
-			lines.push(line);
+		if (entries.length) {
+			groups.push({title: group.short, entries});
 		}
 	}
 
-	return lines;
+	return groups;
 }

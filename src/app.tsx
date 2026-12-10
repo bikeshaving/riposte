@@ -18,7 +18,8 @@ import {markKeys, showKeys} from "./kbd.tsx";
 import {passwordCommand, storeSecret} from "./keychain.ts";
 import {
 	bindingsFor,
-	helpLines,
+	type HelpGroup,
+	helpGroups,
 	type KeyOverrides,
 	keysFor,
 	showKey,
@@ -158,18 +159,38 @@ export const APP_STYLE = `
 	.list-status .spacer { flex: 1; }
 	.list-status .pending { color: #ffd700; margin-right: 2ch; }
 	.notice { color: #ffaf00; }
-	.help {
+	.help-frame {
 		position: fixed;
-		left: 2ch;
-		right: 2ch;
-		bottom: 2lh;
+		left: 0;
+		right: 0;
+		top: 1lh;
+		bottom: 1lh;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+	}
+	.help {
+		min-height: 0;
+		overflow: auto;
 		padding: 0 1ch;
 		border: 1px solid #318798;
 		background-color: #1c1c1c;
 		color: #d0d0d0;
-		white-space: pre;
 	}
 	.help-title { color: #ffaf00; font-weight: bold; }
+	.help-hint { margin-left: 2ch; color: #6c6c6c; font-weight: normal; white-space: pre; }
+	.help-group { display: flex; }
+	.help-heading { width: 9ch; flex: none; color: #6c6c6c; }
+	.help-grid {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(33ch, 1fr));
+	}
+	.help-entry { display: flex; white-space: nowrap; }
+	.help-keys { width: 11ch; flex: none; }
+	.help-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #bcbcbc; }
+	.help-note { color: #8a8a8a; }
 	.prompt.confirm { background-color: #318798; color: #ffffff; }
 	.prompt {
 		position: fixed;
@@ -206,66 +227,167 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 	password: "Password: ",
 };
 
-const HELP_WIDTH = 100;
-
-/** The help screen for the list or an email, from the keys as they are now. */
-export function helpFor(
-	view: "list" | "message",
-	overrides: KeyOverrides = {},
-	accounts = 1,
-): string[] {
-	const keys = (context: "mailbox" | "folders" | "reader", action: string) =>
-		keysFor(context, action, overrides)
-			.map((k) => `\`${showKey(k)}\``)
-			.join(" ");
-	if (view === "list") {
-		const skip = Array.from({length: 9}, (_, i) => `account-${i + 1}`);
-		const switching = Array.from(
-			{length: Math.min(accounts, 9)},
-			(_, i) => keys("mailbox", `account-${i + 1}`),
-		).filter(Boolean);
-		return [
-			...helpLines("mailbox", overrides, HELP_WIDTH, skip),
-			...accounts > 1
-				? [
-					`${switching.join(" ")}  go to each account   \`:account add\`  add one`,
-				]
-				: [],
-			`In the folders: ${keys("folders", "open")}  open   ${
-				keys("folders", "toggle-folders")
-			}  back to the list`,
-			"Archive, delete and the rest act on every email of the conversation in this folder,",
-			"  and on every selected conversation once `x` has selected some.",
-			"`:settings`  change keys and preferences   `:signature`  write your signature",
-			"`Ctrl+C`  copy the selection, or take back a send   `Ctrl+Q`  quit",
-		];
-	}
-
-	return [
-		...helpLines("reader", overrides, HELP_WIDTH),
-		"`Tab`  links, images, emails and quotes   `Enter`  open the focused one   `o`  the picture in a focused link",
-		"While finding: `n` `N`  next, previous match   `Esc`  stop",
-		"In attachments: `j` `k`  choose   `o`  open   `s`  save to Downloads   `Esc`  back",
-		"Your reply draft sits on top: `Enter` or `r` continues it, `d` deletes it",
-		"`Ctrl+C`  copy the selection, or take back a send   `Ctrl+Q`  quit",
-	];
+export interface Help {
+	groups: HelpGroup[];
+	notes: string[];
 }
 
-export const HELP: Record<"compose", string[]> = {
-	compose: [
-		"`Ctrl+S`  send (`Ctrl+Enter` too, where the terminal reports it)",
-		"  It goes after 10 seconds; `u` takes it back, and `Ctrl+S` again sends it now",
-		"`Esc`  done, keeping the draft   `Ctrl+P`  switch to the preview and back",
-		"`Ctrl+W`  move between the draft and the list or conversation above it",
-		"`Ctrl+O`  show or fold the quoted reply   `Shift+Tab`  to the recipients",
-		"`Ctrl+Z`  undo   `Ctrl+Y`  redo   `Tab`  next field",
-		"`Ctrl+B`  add a Bcc row",
-		"`Ctrl+T`  attach a file: type its path, `Tab` or `Enter` takes a suggestion",
-		"  In Attach, `Backspace` at the start selects the last file, again to remove it",
-		"In To, Cc and Bcc: `Ctrl+N` `Ctrl+P`  choose a suggestion   `Tab` `Enter`  take it   `Esc`  hide",
-		"  `Backspace`  select the address before, again to remove   `Enter` or a click  edit it",
-	],
-};
+/** The help screen, from the keys as they are now. */
+export function helpFor(
+	view: "list" | "message" | "compose",
+	overrides: KeyOverrides = {},
+	accounts = 1,
+): Help {
+	const first = (context: "mailbox" | "folders", action: string) =>
+		keysFor(context, action, overrides).slice(0, 1).map(showKey);
+	if (view === "compose") {
+		return {
+			groups: [
+				{
+					title: "Sending",
+					entries: [
+						{keys: ["Ctrl+S"], label: "send"},
+						{keys: ["Esc"], label: "done, keep the draft"},
+						{keys: ["Ctrl+P"], label: "preview, and back"},
+					],
+				},
+				{
+					title: "Editing",
+					entries: [
+						{keys: ["Ctrl+Z"], label: "undo"},
+						{keys: ["Ctrl+Y"], label: "redo"},
+						{keys: ["Ctrl+O"], label: "show, fold the quote"},
+						{keys: ["Ctrl+W"], label: "to the email above"},
+					],
+				},
+				{
+					title: "Fields",
+					entries: [
+						{keys: ["Tab"], label: "next field"},
+						{keys: ["Shift+Tab"], label: "to the recipients"},
+						{keys: ["Ctrl+B"], label: "add a Bcc row"},
+						{keys: ["Ctrl+T"], label: "attach a file"},
+					],
+				},
+				{
+					title: "To, Cc",
+					entries: [
+						{keys: ["Ctrl+N"], label: "next suggestion"},
+						{keys: ["Ctrl+P"], label: "previous suggestion"},
+						{keys: ["Tab", "Enter"], label: "take the suggestion"},
+						{keys: ["Backspace"], label: "select, then remove"},
+					],
+				},
+			],
+			notes: [
+				"A sent email waits 10 seconds: `u` takes it back, and `Ctrl+S` again sends it now.",
+				"`Ctrl+Enter` sends too, where the terminal reports it.",
+			],
+		};
+	}
+
+	if (view === "list") {
+		const skip = Array.from({length: 9}, (_, i) => `account-${i + 1}`);
+		const switching = accounts > 1
+			? [
+				{
+					keys: [
+						...first("mailbox", "account-1"),
+						...first("mailbox", "account-2"),
+					],
+					label: "go to each account",
+				},
+			]
+			: [];
+		return {
+			groups: [
+				...helpGroups("mailbox", overrides, skip),
+				{
+					title: "Folders",
+					entries: [
+						{keys: first("folders", "open"), label: "open the folder"},
+						{
+							keys: first("folders", "toggle-folders"),
+							label: "back to the list",
+						},
+					],
+				},
+				{
+					title: "Also",
+					entries: [
+						...switching,
+						{keys: [":settings"], label: "keys and preferences"},
+						{keys: [":account"], label: "add or open accounts"},
+						{keys: [":signature"], label: "write your signature"},
+						{keys: ["Ctrl+C"], label: "copy, or unsend"},
+					],
+				},
+			],
+			notes: [
+				"Acting keys act on every email of the conversation here, or on every conversation selected with `x`.",
+			],
+		};
+	}
+
+	return {
+		groups: [
+			...helpGroups("reader", overrides),
+			{
+				title: "Also",
+				entries: [
+					{keys: ["Tab"], label: "links, images, quotes"},
+					{keys: ["Enter"], label: "open the focused one"},
+					{keys: ["o"], label: "picture in a link"},
+					{keys: ["n", "N"], label: "next, previous match"},
+					{keys: ["Ctrl+C"], label: "copy, or unsend"},
+				],
+			},
+		],
+		notes: [
+			"In attachments: `j` `k` choose, `o` opens, `s` saves to Downloads, `Esc` goes back.",
+			"Your reply draft sits on top: `Enter` or `r` carries on with it, and `d` deletes it.",
+		],
+	};
+}
+
+/** The help screen, in aligned columns that follow the terminal's width. */
+export function HelpView({help}: {help: Help}): Element {
+	return (
+		<div class="help-frame">
+			<div class="help">
+				<div class="help-title">
+					<span>Keys</span>
+					<span class="help-hint">
+						{showKeys(markKeys("`j` `k` scroll   `?` or `Esc` closes"))}
+					</span>
+				</div>
+				{help.groups.map((group) => (
+					<div class="help-group">
+						<span class="help-heading">{group.title}</span>
+						<div class="help-grid">
+							{group.entries.map((entry) => (
+								<div class="help-entry">
+									<span class="help-keys">
+										{entry.keys.map((key, i) => (
+											<>
+												{i > 0 && " "}
+												<kbd>{key}</kbd>
+											</>
+										))}
+									</span>
+									<span class="help-label">{entry.label}</span>
+								</div>
+							))}
+						</div>
+					</div>
+				))}
+				{help.notes.map((note) => (
+					<div class="help-note">{showKeys(markKeys(note))}</div>
+				))}
+			</div>
+		</div>
+	);
+}
 
 interface Shown {
 	id: string;
@@ -3050,8 +3172,19 @@ export function *App(
 
 		if (help) {
 			ev.preventDefault();
+			const box = document.querySelector<HTMLElement>(".help");
+			const by: Record<string, number> = {
+				j: 1,
+				"<Down>": 1,
+				k: -1,
+				"<Up>": -1,
+				"<C-d>": 10,
+				"<C-u>": -10,
+			};
 			if (key === "?" || key === "<Esc>" || key === "q") {
 				refresh(() => help = false);
+			} else if (box && by[key]) {
+				box.scrollTop += by[key] * lineHeight(box);
 			}
 
 			return;
@@ -3661,16 +3794,13 @@ export function *App(
 					<div class="prompt confirm">{showKeys(confirming.text)}</div>
 				)}
 				{help && (
-					<div class="help">
-						<div class="help-title">Keys</div>
-						{(draft
-							? HELP.compose
-							: helpFor(
-								view === "list" ? "list" : "message",
-								keyOverrides,
-								props.accounts ? props.accounts.list().length : 1,
-							)).map((line) => <div>{showKeys(markKeys(line))}</div>)}
-					</div>
+					<HelpView
+						help={helpFor(
+							draft ? "compose" : view === "list" ? "list" : "message",
+							keyOverrides,
+							props.accounts ? props.accounts.list().length : 1,
+						)}
+					/>
 				)}
 				{prompt && (
 					<div class="prompt">

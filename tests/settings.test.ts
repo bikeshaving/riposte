@@ -10,6 +10,14 @@ import {openApp} from "../src/start.tsx";
 import type {Folder, Store} from "../src/store.ts";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
 
+/** The keys the help screen shows for an action, by its label. */
+function helpEntry(document: any, label: string): string | undefined {
+	const entry = [...document.querySelectorAll(".help-entry")].find(
+		(el: any) => el.querySelector(".help-label").textContent === label,
+	) as any;
+	return entry ? entry.querySelector(".help-keys").textContent : undefined;
+}
+
 const store: Store = {
 	name: "settings",
 	folders: async (): Promise<Folder[]> =>
@@ -75,8 +83,8 @@ test(":settings changes a key, and the list and help use it at once", async () =
 		await press("I");
 		await until(() => text(".titlebar .where") === "Inbox");
 		await press("?");
-		expect(text(".help")).toContain("I  inbox");
-		expect(text(".help")).not.toContain("mark read");
+		expect(helpEntry(document, "inbox")).toBe("I");
+		expect(helpEntry(document, "mark read")).toBe(undefined);
 		await press("?");
 		const saved = await readState(config.statePath!);
 		expect(saved.keys).toEqual({mailbox: {"go-inbox": ["I"], read: []}});
@@ -129,7 +137,7 @@ test("g2 and :account switch accounts, closing the one left", async () => {
 		await until(() => text(".titlebar .where") === "home Inbox");
 		expect(text(".titlebar .account")).toBe("ada@home.example");
 		await press("?");
-		expect(text(".help")).toContain("g1 g2  go to each account");
+		expect(helpEntry(document, "go to each account")).toBe("g1 g2");
 		await press("?");
 		await press("g2");
 		await until(() => text(".titlebar .where") === "work Inbox");
