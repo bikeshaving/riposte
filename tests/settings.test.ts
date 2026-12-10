@@ -61,8 +61,8 @@ test(":settings changes a key, and the list and help use it at once", async () =
 		await until(() => document.querySelector(".settings"));
 		expect(text(".titlebar .where")).toBe("Settings");
 		expect(text(".setting.cursor .label")).toBe("down");
-		// Past the 13 moving keys to "Going to a folder": inbox.
-		for (let i = 0; i < 13; i++) {
+		// Past the 14 moving keys to "Going to a folder": inbox.
+		for (let i = 0; i < 14; i++) {
 			await press("j");
 		}
 

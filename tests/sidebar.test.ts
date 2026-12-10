@@ -260,6 +260,20 @@ test("a wide terminal keeps the folders beside the list", async () => {
 		expect(side()).not.toBe(null);
 		expect(document.querySelector(".side .cursor")).toBe(null);
 		await until(() => current() === "Drafts");
+		await press("\x17");
+		expect(document.querySelector(".side .cursor").textContent).toBe("Drafts");
+		await press("\x17");
+		expect(document.querySelector(".side .cursor")).toBe(null);
+		await press("\x0e");
+		expect(document.querySelector(".side")).toBe(null);
+		await press("h");
+		expect(document.querySelector(".side.docked")).toBe(null);
+		expect(document.querySelector(".side .cursor").textContent).toBe("Drafts");
+		await press("\x0e");
+		expect(side()).not.toBe(null);
+		expect(document.querySelector(".side .cursor").textContent).toBe("Drafts");
+		await press("l");
+		expect(side()).not.toBe(null);
 	} finally {
 		terminal.send("\x11");
 		await session.closed;

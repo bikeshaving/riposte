@@ -106,9 +106,14 @@ replying to shows a red Draft by the sender.
 `gi`, `gs`, `gd`, `gt`, `ga` and `g!` go to Inbox, Starred, Drafts, Sent, All
 Mail and Spam, as in Gmail, and `g/` to any folder by name. The folders, with
 unread counts, sit beside the list when the terminal is at least 110 columns
-wide; otherwise they appear over it when you press `h` or `g`. In the folders,
-`j`/`k` pick one, `l`, `Enter` or `Esc` go back to the list, and the letters
-above work without the `g`.
+wide; otherwise they appear over it when you press `h`, and briefly while
+`g` waits for its second key. In the folders, `j`/`k` pick one, `l`, `Enter`
+or `Esc` go back to the list, and the letters above work without the `g`.
+
+`Ctrl+W` moves between panes wherever there are two: the folders and the
+list, a conversation and your reply, and the settings page's sections and
+their settings. `Ctrl+N` shows or hides the folders, and on a wide
+terminal riposte remembers which.
 
 The mouse works too: click an email to select it, double-click to open it,
 click a folder to open it, and click the folder name in the title bar to
@@ -270,8 +275,9 @@ none` goes back to the account's server.
 
 ## Settings
 
-`:settings` opens the settings page. `Tab` or `1`/`2`/`3` switch between
-its sections, and `Esc` closes it.
+`:settings` opens the settings page. `Ctrl+W` moves to the list of
+sections on the left and back, `Tab` or `1`/`2`/`3` switch sections
+directly, and `Esc` closes it.
 
 **Keys** lists every action in the mailbox, the folders and an email, with
 up to two keys each, the way a game's controls screen does. `j`/`k` choose

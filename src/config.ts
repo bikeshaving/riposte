@@ -25,6 +25,9 @@ export interface Config {
 	offline?: boolean;
 	keys?: KeyOverrides;
 
+	/** The folder pane hidden, even where there's room for it. */
+	hideFolders?: boolean;
+
 	/** Every account set up, including the one open now. */
 	accounts?: AccountConfig[];
 }
@@ -48,6 +51,7 @@ export interface State {
 	senders?: Record<string, SMTPConfig>;
 	signatures?: Record<string, string>;
 	keys?: KeyOverrides;
+	hideFolders?: boolean;
 }
 
 const VERSION = 2;
@@ -129,6 +133,8 @@ export function readState(path: string): Promise<State> {
 				state.senders = JSON.parse(row.value) as Record<string, SMTPConfig>;
 			} else if (row.key === "signatures") {
 				state.signatures = JSON.parse(row.value) as Record<string, string>;
+			} else if (row.key === "hideFolders") {
+				state.hideFolders = row.value === "true";
 			} else if (row.key === "keys") {
 				state.keys = JSON.parse(row.value) as KeyOverrides;
 			}
@@ -166,6 +172,9 @@ export function saveState(path: string, state: State): Promise<void> {
 				? [{key: "signatures", value: JSON.stringify(state.signatures)}]
 				: [],
 			...state.keys ? [{key: "keys", value: JSON.stringify(state.keys)}] : [],
+			...state.hideFolders === undefined
+				? []
+				: [{key: "hideFolders", value: String(state.hideFolders)}],
 		];
 		if (settings.length) {
 			await db.exec`
@@ -225,6 +234,7 @@ export async function loadConfig(
 		senders: state.senders ?? {},
 		signatures: state.signatures ?? {},
 		keys: state.keys ?? {},
+		hideFolders: state.hideFolders ?? false,
 		accounts,
 		statePath: path,
 	};

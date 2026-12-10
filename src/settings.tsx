@@ -25,6 +25,7 @@ export const SETTINGS_STYLE = `
 	.settings-nav { flex: none; width: 22ch; border-right: 1px solid #444444; }
 	.settings-nav .section { padding: 0 1ch; color: #bcbcbc; }
 	.settings-nav .section.current { background-color: #303030; color: #ffffff; font-weight: bold; }
+	.settings-nav.focused .section.current { background-color: #6dc5d5; color: #000000; }
 	.settings-pane { flex: 1; min-width: 0; overflow: auto; }
 	.setting { display: flex; padding: 0 1ch; white-space: nowrap; }
 	.setting.cursor { background-color: #303030; }
@@ -108,6 +109,9 @@ export class Settings {
 	resetting: boolean;
 	removing: string | null;
 
+	/** Whether the section list on the left has the keys, after Ctrl+W. */
+	onNav: boolean;
+
 	constructor(host: SettingsHost, section = 0) {
 		this.host = host;
 		this.section = 0;
@@ -118,6 +122,7 @@ export class Settings {
 		this.message = "";
 		this.resetting = false;
 		this.removing = null;
+		this.onNav = false;
 		this.goTo(section);
 	}
 
@@ -127,7 +132,7 @@ export class Settings {
 			if (!accounts) {
 				return [
 					{kind: "heading", text: "Accounts"},
-					{kind: "note", text: "This mailbox is the only one here."},
+					{kind: "note", text: "None here"},
 				];
 			}
 
@@ -150,12 +155,7 @@ export class Settings {
 				{kind: "heading", text: "Always show images from"},
 				...allowed.length
 					? allowed.map((address): Row => ({kind: "allowed", address}))
-					: [
-						{
-							kind: "note",
-							text: "Nobody yet. `I` on an email adds its sender.",
-						} as Row,
-					],
+					: [{kind: "note", text: "None"} as Row],
 			];
 		}
 
@@ -202,6 +202,17 @@ export class Settings {
 
 		if (this.choice) {
 			this.feedChoice(key);
+			return;
+		}
+
+		if (key === "<C-w>") {
+			this.onNav = !this.onNav;
+			this.message = "";
+			return;
+		}
+
+		if (this.onNav) {
+			this.feedNav(key);
 			return;
 		}
 
@@ -298,10 +309,10 @@ export class Settings {
 			case "R":
 				if (resetting) {
 					this.host.setOverrides({});
-					this.message = "Every key is back to its default.";
+					this.message = "All keys reset.";
 				} else {
 					this.resetting = true;
-					this.message = "`R` again puts every key back to its default.";
+					this.message = "`R` again resets all keys";
 				}
 
 				break;
@@ -314,8 +325,7 @@ export class Settings {
 
 	forget(row: {id: string; label: string}, confirmed: boolean): void {
 		if ((this.host.accounts() ?? []).length < 2) {
-			this.message =
-				"riposte needs an account. `riposte setup` replaces this one.";
+			this.message = "The last account stays.";
 		} else if (confirmed) {
 			this.host.removeAccount(row.id);
 			this.message = `Removed ${row.label}.`;
@@ -325,8 +335,35 @@ export class Settings {
 			}
 		} else {
 			this.removing = row.id;
-			this.message =
-				`\`x\` again removes ${row.label} and the password riposte stored for it.`;
+			this.message = `\`x\` again removes ${row.label}`;
+		}
+	}
+
+	feedNav(key: string): void {
+		switch (key) {
+			case "j":
+			case "<Down>":
+				this.goTo(Math.min(SECTIONS.length - 1, this.section + 1));
+				break;
+			case "k":
+			case "<Up>":
+				this.goTo(Math.max(0, this.section - 1));
+				break;
+			case "1":
+			case "2":
+			case "3":
+				this.goTo(Number(key) - 1);
+				break;
+			case "<CR>":
+			case "l":
+			case "<Right>":
+			case "<Tab>":
+				this.onNav = false;
+				break;
+			case "<Esc>":
+			case "q":
+				this.host.close();
+				break;
 		}
 	}
 
@@ -350,13 +387,13 @@ export class Settings {
 
 		if (RESERVED.has(key)) {
 			this.stop();
-			this.message = `${showKey(key)} can't be bound: it cancels, copies or quits.`;
+			this.message = `${showKey(key)} can't be bound.`;
 			return;
 		}
 
 		if (!capture.keys.length && /^[1-9]$/.test(key)) {
 			this.stop();
-			this.message = "A key can't start with a number: numbers are counts.";
+			this.message = "Numbers are counts, not keys.";
 			return;
 		}
 
@@ -419,9 +456,7 @@ export class Settings {
 				: theirs.filter((k) => k !== clash.key);
 			if (!next.length && REQUIRED[context].includes(clash.action)) {
 				this.choice = null;
-				this.message = `${
-					capitalize(labelOf(context, clash.action))
-				} needs a key. Give it another first.`;
+				this.message = `${capitalize(labelOf(context, clash.action))} needs a key.`;
 				return;
 			}
 
@@ -440,9 +475,7 @@ export class Settings {
 
 		const next = keys.filter((_, i) => i !== this.slot);
 		if (!next.length && REQUIRED[context].includes(action)) {
-			this.message = `${
-				capitalize(labelOf(context, action))
-			} needs a key. Give it another first.`;
+			this.message = `${capitalize(labelOf(context, action))} needs a key.`;
 			return;
 		}
 
@@ -468,8 +501,8 @@ export class Settings {
 						: `\`${showKey(clash.key)}\` ${labelOf(context, clash.action)}`)
 				.join(", ");
 			const what = found.length === 1 && found[0].same
-				? `\`${showKey(key)}\` is ${names}.`
-				: `\`${showKey(key)}\` gets in the way of ${names}.`;
+				? `\`${showKey(key)}\` is ${names}`
+				: `\`${showKey(key)}\` clashes with ${names}`;
 			const swap = found.length === 1 && found[0].same ? "   `s`  swap" : "";
 			return {
 				text: `${what}   \`r\`  take it${swap}   \`Esc\`  cancel`,
@@ -481,31 +514,35 @@ export class Settings {
 			return {text: this.message, asking: false};
 		}
 
+		if (this.onNav) {
+			return {
+				text: "`j` `k`  section   `Enter` `Ctrl+W`  to its settings   `Esc`  close",
+				asking: false,
+			};
+		}
+
 		const row = this.current();
 		if (row?.kind === "key") {
 			return {
 				text:
-					"`Enter`  change   `h` `l`  which key   `x`  clear   `r`  default   `R`  all defaults   `Tab`  section   `Esc`  close",
+					"`Enter`  change   `h` `l`  which key   `x`  clear   `r`  default   `R`  all defaults   `Ctrl+W`  sections   `Esc`  close",
 				asking: false,
 			};
 		}
 
 		if (row?.kind === "account") {
 			return {
-				text: "`Enter`  open   `x`  remove   `Tab`  section   `Esc`  close",
+				text: "`Enter`  open   `x`  remove   `Ctrl+W`  sections   `Esc`  close",
 				asking: false,
 			};
 		}
 
 		if (row?.kind === "allowed") {
-			return {
-				text: "`x`  stop showing their images   `Esc`  close",
-				asking: false,
-			};
+			return {text: "`x`  remove   `Esc`  close", asking: false};
 		}
 
 		return {
-			text: "`Enter`  change   `Tab`  next section   `Esc`  close",
+			text: "`Enter`  change   `Ctrl+W`  sections   `Esc`  close",
 			asking: false,
 		};
 	}
@@ -517,7 +554,7 @@ export class Settings {
 		return (
 			<>
 				<div class="settings">
-					<div class="settings-nav">
+					<div class={this.onNav ? "settings-nav focused" : "settings-nav"}>
 						{SECTIONS.map((name, i) => (
 							<div
 								class={i === this.section ? "section current" : "section"}

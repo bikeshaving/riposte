@@ -162,7 +162,7 @@ test("a sequence is captured whole, and a clash with its start can be cancelled"
 	expect(keysFor("mailbox", "archive", state.overrides)).toEqual(["za", "e"]);
 	bind("g");
 	expect(settings.choice?.found.length).toBeGreaterThan(1);
-	expect(settings.status().text).toContain("gets in the way of");
+	expect(settings.status().text).toContain("clashes with");
 	settings.feed("<Esc>");
 	expect(settings.choice).toBe(null);
 	expect(keysFor("mailbox", "archive", state.overrides)).toEqual(["za", "e"]);
@@ -234,8 +234,30 @@ test("the accounts section opens, adds and removes accounts, keeping the last on
 	expect(state.accounts).toEqual(["home"]);
 	settings.feed("k");
 	settings.feed("x");
-	expect(settings.message).toContain("needs an account");
+	expect(settings.message).toContain("last account stays");
 	settings.feed("j");
 	settings.feed("<CR>");
 	expect(state.adding).toBe(true);
+});
+
+test("Ctrl+W moves between the sections and their settings", () => {
+	const {settings, state} = settingsWith();
+	settings.feed("<C-w>");
+	expect(settings.onNav).toBe(true);
+	settings.feed("j");
+	expect(settings.section).toBe(1);
+	settings.feed("j");
+	settings.feed("j");
+	expect(settings.section).toBe(2);
+	settings.feed("<C-w>");
+	expect(settings.onNav).toBe(false);
+	expect(settings.current()?.kind).toBe("account");
+	settings.feed("<C-w>");
+	settings.feed("k");
+	settings.feed("<CR>");
+	expect(settings.onNav).toBe(false);
+	expect(settings.current()?.kind).toBe("plain");
+	settings.feed("<C-w>");
+	settings.feed("<Esc>");
+	expect(state.closed).toBe(true);
 });

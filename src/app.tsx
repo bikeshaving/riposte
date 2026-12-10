@@ -190,7 +190,7 @@ export const APP_STYLE = `
 	.help-entry { display: flex; white-space: nowrap; }
 	.help-keys { width: 11ch; flex: none; }
 	.help-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #bcbcbc; }
-	.help-note { color: #8a8a8a; }
+
 	.prompt.confirm { background-color: #318798; color: #ffffff; }
 	.prompt {
 		position: fixed;
@@ -229,7 +229,6 @@ const PROMPT_LABELS: Record<Prompt["kind"], string> = {
 
 export interface Help {
 	groups: HelpGroup[];
-	notes: string[];
 }
 
 /** The help screen, from the keys as they are now. */
@@ -247,6 +246,8 @@ export function helpFor(
 					title: "Sending",
 					entries: [
 						{keys: ["Ctrl+S"], label: "send"},
+						{keys: ["Ctrl+Enter"], label: "send"},
+						{keys: ["u"], label: "take back a send"},
 						{keys: ["Esc"], label: "done, keep the draft"},
 						{keys: ["Ctrl+P"], label: "preview, and back"},
 					],
@@ -257,7 +258,7 @@ export function helpFor(
 						{keys: ["Ctrl+Z"], label: "undo"},
 						{keys: ["Ctrl+Y"], label: "redo"},
 						{keys: ["Ctrl+O"], label: "show, fold the quote"},
-						{keys: ["Ctrl+W"], label: "to the email above"},
+						{keys: ["Ctrl+W"], label: "to the other pane"},
 					],
 				},
 				{
@@ -278,10 +279,6 @@ export function helpFor(
 						{keys: ["Backspace"], label: "select, then remove"},
 					],
 				},
-			],
-			notes: [
-				"A sent email waits 10 seconds: `u` takes it back, and `Ctrl+S` again sends it now.",
-				"`Ctrl+Enter` sends too, where the terminal reports it.",
 			],
 		};
 	}
@@ -323,9 +320,6 @@ export function helpFor(
 					],
 				},
 			],
-			notes: [
-				"Acting keys act on every email of the conversation here, or on every conversation selected with `x`.",
-			],
 		};
 	}
 
@@ -335,6 +329,7 @@ export function helpFor(
 			{
 				title: "Also",
 				entries: [
+					{keys: ["Ctrl+W"], label: "to your reply draft"},
 					{keys: ["Tab"], label: "links, images, quotes"},
 					{keys: ["Enter"], label: "open the focused one"},
 					{keys: ["o"], label: "picture in a link"},
@@ -342,10 +337,21 @@ export function helpFor(
 					{keys: ["Ctrl+C"], label: "copy, or unsend"},
 				],
 			},
-		],
-		notes: [
-			"In attachments: `j` `k` choose, `o` opens, `s` saves to Downloads, `Esc` goes back.",
-			"Your reply draft sits on top: `Enter` or `r` carries on with it, and `d` deletes it.",
+			{
+				title: "Attached",
+				entries: [
+					{keys: ["j", "k"], label: "choose"},
+					{keys: ["o", "Enter"], label: "open"},
+					{keys: ["s"], label: "save to Downloads"},
+				],
+			},
+			{
+				title: "Draft",
+				entries: [
+					{keys: ["Enter", "r"], label: "continue your reply"},
+					{keys: ["d"], label: "delete your reply"},
+				],
+			},
 		],
 	};
 }
@@ -380,9 +386,6 @@ export function HelpView({help}: {help: Help}): Element {
 							))}
 						</div>
 					</div>
-				))}
-				{help.notes.map((note) => (
-					<div class="help-note">{showKeys(markKeys(note))}</div>
 				))}
 			</div>
 		</div>
@@ -521,6 +524,7 @@ export function *App(
 	};
 	labelFolders();
 	let settings: Settings | null = null;
+	let foldersHidden = config.hideFolders ?? false;
 	let folders: Folder[] = [];
 	let folder = 0;
 	let summaries: Summary[] = [];
@@ -2973,6 +2977,28 @@ export function *App(
 			return;
 		}
 
+		if (name === "toggle-sidebar") {
+			if (window.matchMedia(DOCKED).matches) {
+				foldersHidden = !foldersHidden;
+				config.hideFolders = foldersHidden;
+				if (config.statePath) {
+					void saveState(config.statePath, {hideFolders: foldersHidden})
+						.catch(fail);
+				}
+
+				if (foldersHidden && focus === "folders") {
+					focusList();
+				}
+			} else if (focus === "folders") {
+				focusList();
+			} else {
+				focus = "folders";
+				cursor = folder;
+			}
+
+			return;
+		}
+
 		if (name === "focus-folders" || name === "toggle-folders") {
 			focus = "folders";
 			cursor = folder;
@@ -3467,7 +3493,7 @@ export function *App(
 	let drawnView = view;
 	let listScroll = 0;
 	for (props of this) {
-		const docked = window.matchMedia(DOCKED).matches;
+		const docked = window.matchMedia(DOCKED).matches && !foldersHidden;
 		const shownSettings = settings as Settings | null;
 		if (drawnView === "list" && view !== "list") {
 			const element = document.querySelector<HTMLElement>(".list");
