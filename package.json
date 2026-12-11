@@ -6,9 +6,9 @@
 	"author": "Brian Kim",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/bikeshaving/riposte.git"
+		"url": "git+https://github.com/bikeshaving/ripost.git"
 	},
-	"homepage": "https://github.com/bikeshaving/riposte",
+	"homepage": "https://github.com/bikeshaving/ripost",
 	"type": "module",
 	"private": true,
 	"bin": {

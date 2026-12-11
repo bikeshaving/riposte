@@ -340,7 +340,7 @@ through `src/fixturefiles.ts`, which `bun run fixtures` writes.
    `TAP_TOKEN` secret). A prerelease goes to npm's `next` tag and leaves the
    tap alone.
 
-`gh attestation verify ripost-0.1.0-linux-x64.tar.gz --repo bikeshaving/riposte`
+`gh attestation verify ripost-0.1.0-linux-x64.tar.gz --repo bikeshaving/ripost`
 checks a Linux download against the commit and workflow that built it.
 
 The roadmap, and the reasons behind it, is in [`docs/plan.md`](./docs/plan.md).
