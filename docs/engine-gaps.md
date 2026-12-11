@@ -1,7 +1,7 @@
-# Engine gaps found while building Ripost
+# Engine gaps found while building Riposte
 
-A record of the TermDOM bugs ripost ran into, with small reproductions,
-the spec each one breaks and what it did to ripost. It started against
+A record of the TermDOM bugs riposte ran into, with small reproductions,
+the spec each one breaks and what it did to riposte. It started against
 `@b9g/termdom` 0.1.9. Every gap marked fixed below, on whichever branch, has
 since shipped in a TermDOM release.
 
@@ -17,7 +17,7 @@ since shipped in a TermDOM release.
 | 8. `<center>` centers text inside tables | Fixed on `maintenance-3` |
 | 9. A table row doesn't make room for its cells' bottom border | Fixed on `maintenance-3` |
 | 10. Table cells default to `vertical-align: baseline`, not `middle` | Fixed on `maintenance-3`. First-line baselines line up across a row in 0.2.8 (`scratch/small.ts`) |
-| 11. The UA stylesheet has no default margins or padding (`p`, `blockquote`, lists, headings) | Decided: none in any mode. Ripost adds HTML's defaults for message content |
+| 11. The UA stylesheet has no default margins or padding (`p`, `blockquote`, lists, headings) | Decided: none in any mode. Riposte adds HTML's defaults for message content |
 | 12. `direction: rtl` doesn't reverse inline-blocks (MJML columns) | Fixed on `maintenance-5` |
 | 13. `max-width` in % on an inline-block resolves against its own width | Fixed on `maintenance-5` |
 | 14. `color: #000000` paints as the terminal's default foreground | Fixed on `maintenance-6` |
@@ -59,20 +59,20 @@ since shipped in a TermDOM release.
 | 51. A removed element with a shadow root is never freed, so every email read stays in memory and scrolling slows until restart (`scratch/leak3.ts`) | Fixed on `maintenance-8` (the cascade and the document's observer let go of removed roots) |
 | 52. A removed `<a href>` is never freed, in or out of a shadow root, so emails with many links still leak about 3 MB each (`scratch/leak4.ts`) | Fixed on `maintenance-8` (the cascade lets go of elements it gave pseudo-elements) |
 | 53. Mounting and removing real emails still grows memory about 26 MB per pass over the fixtures, with no plateau in 12 passes (`scratch/leak2.ts scratch/fixtures`) | Fixed on `maintenance-8` (a shadow tree's shared style tables live on the tree). The smaller growth left after that came from the test's FakeTerminal keeping every write; cleared between emails, memory is flat |
-| 54. A `display: table-cell` directly inside a `display: table` (no row) is 0×0 with everything in it, so Klaviyo emails (Bookshop.org) render blank | Fixed on `maintenance-11` (stray cells get an anonymous row); in ripost's preview by cherry-pick |
+| 54. A `display: table-cell` directly inside a `display: table` (no row) is 0×0 with everything in it, so Klaviyo emails (Bookshop.org) render blank | Fixed on `maintenance-11` (stray cells get an anonymous row); in riposte's preview by cherry-pick |
 | 55. A scroll container that has been scrolled (by scrollBy, or by focus scrolling a link into view) is never freed after removal, so every long email scrolled through stays in memory (`scratch/leak8.ts`) | Fixed on `maintenance-11` (removed boxes leave the scrolled set and the scrollend wait) |
 | 56. Typing one character runs 4 full layouts in a bare contenteditable (7 in the composer), so the cost per key grows with the editor: 4 ms at 100 lines, 45 ms at 20,000 (`scratch/edit-cost.ts`) | Fixed. Measured again on 0.2.6 and 0.2.8, key to frame: 3 ms at 100 lines, 4 ms at 2,000, 6 ms at 20,000, the same on both |
 | 57. One `:has()` rule anywhere (even in an email that has been closed) makes typing in the composer 8–9× slower, so after reading a Substack newsletter replies stay slow until restart (`scratch/composer-replay.ts crank emailcss`) | Fixed on `maintenance-11` (:has() changes restyle only possible anchors, and removed roots turn it off) |
-| 58. Adding one line element to an editable box re-lays out every line: 96 ms per key at 2,000 lines against 10 for typing, so Enter and the first key in a reply cost 130–340 ms (`scratch/edit-cost.ts 2000 newline`) | Fixed. Enter at 2,000 lines in a bare editable box takes 7–11 ms on 0.2.6 and 0.2.8. What is left is ripost's own: in the composer a key takes 7 ms at 100 lines and 21 ms at 2,000, and Enter 22 ms and 57 ms, the same on both versions (`scratch/composer-cost.ts`) |
+| 58. Adding one line element to an editable box re-lays out every line: 96 ms per key at 2,000 lines against 10 for typing, so Enter and the first key in a reply cost 130–340 ms (`scratch/edit-cost.ts 2000 newline`) | Fixed. Enter at 2,000 lines in a bare editable box takes 7–11 ms on 0.2.6 and 0.2.8. What is left is riposte's own: in the composer a key takes 7 ms at 100 lines and 21 ms at 2,000, and Enter 22 ms and 57 ms, the same on both versions (`scratch/composer-cost.ts`) |
 | 59. The focus fix-up run on every frame (`dropUnfocusableFocus`) costs about 3 ms per keystroke in the composer | Withdrawn (0.7% on a later profile; Bun's profiler misattributed inlined work) |
 | 60. The rows of a `<table style="display:block">` sit side by side instead of stacking (The Intercept's sections show as three columns) (`scratch/blocktable.ts`) | Fixed on `maintenance-11` (stray row groups get the anonymous table of §17.2.1 rule 3) |
 | 61. Text line height is rounded from pixels against the cell height, so 20px text at line-height 1.5 is double-spaced at 15px cells and single at 16px. Proposed: rows = max(1, floor(line-height / font-size)) | Fixed on `maintenance-11` (rows = max(1, floor(line-height / font-size)), approved by the user) |
 | 62. Opening a `<details>` below the caret in an editable box scrolls the box though the caret stays in view (the composer's Ctrl+O on short screens) (`scratch/details-scroll.ts`) | Fixed on `maintenance-11` (toggling a details never scrolls; the marker is now `summary::marker`) |
 | 63. In an editable box, the arrow keys stop on a `<details>` around a non-editable `<summary>` and then skip the next line, so moving into the composer's folded quote with the arrows misbehaves (`scratch/summary-caret.ts`) | Fixed on `maintenance-11` (line moves consider only editable text) |
-| 64. In an auto table, a column with a declared width (`<td width="96">` or `width: 96px`) gets less than that width when another column's text is long: 48px of 96 in a 540px table. Browsers keep the declared width as the column's minimum and shrink the auto column. A picture styled `width: auto; max-width: 100%` in such a column, as newsletters do, is squeezed to a sliver (`scratch/table-column-width.ts`, the same on 0.2.8 and on `main` at 462134b9) | Fixed on `main` as 71947daf, for 0.2.9. With ripost's message styles at 8×16 cells the newsletter's row gets its 96px column and 80×80 avatars |
+| 64. In an auto table, a column with a declared width (`<td width="96">` or `width: 96px`) gets less than that width when another column's text is long: 48px of 96 in a 540px table. Browsers keep the declared width as the column's minimum and shrink the auto column. A picture styled `width: auto; max-width: 100%` in such a column, as newsletters do, is squeezed to a sliver (`scratch/table-column-width.ts`, the same on 0.2.8 and on `main` at 462134b9) | Fixed on `main` as 71947daf, for 0.2.9. With riposte's message styles at 8×16 cells the newsletter's row gets its 96px column and 80×80 avatars |
 | 29. An `<img>` with no `src` paints nothing instead of its alt text | Fixed, checked on 0.2.8 (`<img alt="LOGO">` paints LOGO) |
 
-Ripost's tests pass against `@b9g/termdom` 0.2.8, and no gap in this table
+Riposte's tests pass against `@b9g/termdom` 0.2.8, and no gap in this table
 is open there. The `scratch` scripts named above are not in the
 repository. On 0.1.9, the three pager scrolling tests fail because of gap 1.
 
@@ -97,7 +97,7 @@ container. CSS Grid 2, §6.6 has the same rule for grid items.
 **Where:** `getAutoMinimumMainSize` in `src/internal/layoutsolver.ts` does
 not check `overflow`.
 
-**Effect on Ripost:** the pager's message pane (`.scroller`, `flex: 1;
+**Effect on Riposte:** the pager's message pane (`.scroller`, `flex: 1;
 overflow: auto`) grows to the message's full height, so `j`, `k`, `G` and
 the rest cannot scroll it. Three tests in `tests/pager.test.ts` are marked
 `test.todo` until this is fixed.
@@ -121,7 +121,7 @@ overflow area includes content that overflows the root and body boxes.
 `documentPaintHeight()`, which seems to stop at the body box rather than the
 scrollable overflow.
 
-**Effect on Ripost:** `html, body { height: 100% }` is a common email reset
+**Effect on Riposte:** `html, body { height: 100% }` is a common email reset
 (Cerberus uses it), so rendering those messages to text cut them off after
 24 lines.
 
@@ -142,7 +142,7 @@ left and right padding take space on the line.
 **Where:** `src/internal/layout.ts:938` zeroes `margin` and `padding` for
 every inline box.
 
-**Effect on Ripost:** email buttons are often an `<a>` with
+**Effect on Riposte:** email buttons are often an `<a>` with
 `padding: 12px 24px` and a background. Here they shrink to their text.
 
 ## 4. A document printed to a pipe comes out twice
@@ -168,7 +168,7 @@ escapes, the same as `renderANSI`. `examples/markdown.ts` says a piped run
 undefined, so a pipe counts as interactive. Even with `isTTY: false`,
 attach, one frame and `dispose()` write the document twice.
 
-**Effect on Ripost:** none now. Ripost no longer prints documents to a
+**Effect on Riposte:** none now. Riposte no longer prints documents to a
 pipe.
 
 ## 5. Scroll height ignores content that overflows a child
@@ -189,7 +189,7 @@ not scroll containers themselves.
 **Where:** `Layout.getScrollExtent` in `src/internal/layout.ts` counts
 only each direct child's border box.
 
-**Effect on Ripost:** mail with `html, body { height: 100% }`, like the
+**Effect on Riposte:** mail with `html, body { height: 100% }`, like the
 Postmark receipt, can't be scrolled in the message pane.
 
 ## Checked and not a gap
@@ -234,7 +234,7 @@ with the `<p>` directly in the cell, it fits.
 table inside a cell adds only its min-content width to the cell's
 max-content width.
 
-**Effect on Ripost:** the Postmark templates nest tables this way, so
+**Effect on Riposte:** the Postmark templates nest tables this way, so
 they come out 136 to 211 columns wide in a 100-column pane.
 
 ## 8. `<center>` centers text inside tables
@@ -252,7 +252,7 @@ centered.
 center, which browsers implement as `-webkit-center`/`-moz-center`, a value
 tables reset.
 
-**Effect on Ripost:** Cerberus wraps the whole message in `<center>`, so
+**Effect on Riposte:** Cerberus wraps the whole message in `<center>`, so
 its paragraphs and lists are centered.
 
 ## 14. Pure black paints as the terminal's default color
@@ -309,15 +309,15 @@ owner.
   every size. The proposal sent to TermDOM (#118) is to convert px using
   the cell size the terminal reports, keep borders one cell wide, and
   compare media queries in px. **Decided:** the whole document uses real
-  pixels (`cellSize: "auto"`), and ripost's interface is written in `ch`
+  pixels (`cellSize: "auto"`), and riposte's interface is written in `ch`
   and `lh`. Later, messages may move to a nested document of their own.
 - **Table cells are ruled by default.** TermDOM's UA sheet gives every
   `td` a 1px solid border. In a browser, cells have no border unless the
   table has a `border` attribute other than 0 (HTML §15.3.10). Email
   lays out with nested `border="0"` tables, so every message renders as
-  boxes inside boxes. **Decided:** TermDOM keeps its default, and ripost
+  boxes inside boxes. **Decided:** TermDOM keeps its default, and riposte
   removes cell borders for borderless tables in the stylesheet it puts in
   front of every message (`MESSAGE_BASE_STYLE`).
 
 Presentational hints (`bgcolor`, `cellpadding`, `<center>` and the rest)
-are implemented on `maintenance-3`, and ripost's tests pass against it.
+are implemented on `maintenance-3`, and riposte's tests pass against it.

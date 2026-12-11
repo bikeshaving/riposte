@@ -65,7 +65,7 @@ test("a plain-text message is shown as Markdown, with its HTML escaped", async (
 	const message = await readMessage(encoder.encode(raw));
 	expect(message.html).toContain("&lt;b&gt;not bold&lt;/b&gt;");
 	expect(message.html).toContain("<h1>Title</h1>");
-	expect(message.html.startsWith('<body class="ripost-markdown">')).toBe(true);
+	expect(message.html.startsWith('<body class="riposte-markdown">')).toBe(true);
 });
 
 test("an encrypted email says so, and hides its control part", async () => {

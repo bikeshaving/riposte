@@ -112,7 +112,7 @@ test("matching looks at the start of each word of the name and address", () => {
 });
 
 test("typing in To suggests people from the mail, and Tab picks one", async () => {
-	const root = await mkdtemp(join(tmpdir(), "ripost-contacts-"));
+	const root = await mkdtemp(join(tmpdir(), "riposte-contacts-"));
 	const store = await FakeIMAPStore.start();
 	const mail = async (fields: Record<string, string>) =>
 		new MailComposer({text: "Hello.", ...fields}).compile().build();
@@ -139,7 +139,7 @@ test("typing in To suggests people from the mail, and Tab picks one", async () =
 		from: "Ada Lovelace <ada@example.com>",
 		smtp: null,
 		imap: null,
-		statePath: join(root, "ripost.db"),
+		statePath: join(root, "riposte.db"),
 	};
 	const terminal = new FakeTerminal({cols: 100, rows: 30});
 	const session = await openApp(store, config, {

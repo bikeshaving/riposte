@@ -1,8 +1,8 @@
 /**
- * Records the demo mailbox as an asciinema cast: the bytes ripost writes,
+ * Records the demo mailbox as an asciinema cast: the bytes riposte writes,
  * on a clock the script moves by hand, so every run gives the same timing.
  *
- *   bun scripts/record.ts > ripost.cast
+ *   bun scripts/record.ts > riposte.cast
  */
 import {makeRecorder, openDemo, toCast, until, wait} from "./recorder.ts";
 
@@ -12,7 +12,7 @@ const document = session.term.document as unknown as Document;
 const subject = () =>
 	document.querySelector(".row.selected .subject")?.textContent ?? "";
 
-/** Press keys, let ripost draw, then let `seconds` pass in the recording. */
+/** Press keys, let riposte draw, then let `seconds` pass in the recording. */
 async function press(
 	keys: string,
 	seconds: number,

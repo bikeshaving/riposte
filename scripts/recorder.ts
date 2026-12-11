@@ -1,6 +1,6 @@
 /**
  * A pretend terminal for scripts/screenshots.ts and scripts/record.ts. It
- * keeps what ripost writes twice: as timed events for an asciinema cast,
+ * keeps what riposte writes twice: as timed events for an asciinema cast,
  * and as the screen a headless xterm ends up showing, for an SVG.
  */
 import {EventEmitter} from "node:events";
@@ -106,7 +106,7 @@ export function makeRecorder(cols: number, rows: number): Recorder {
 	};
 }
 
-/** The demo mailbox, as `ripost --demo` opens it, on a fixed day. */
+/** The demo mailbox, as `riposte --demo` opens it, on a fixed day. */
 export async function openDemo(recorder: Recorder): Promise<AppSession> {
 	const store = await FakeIMAPStore.start();
 	await writeDemo(store, Date.parse("2026-11-30T15:00:00Z"), {

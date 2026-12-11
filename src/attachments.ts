@@ -119,7 +119,7 @@ function quarantine(path: string): Promise<void> {
 	return new Promise((resolve) => {
 		execFile(
 			"xattr",
-			["-w", "com.apple.quarantine", `0081;${stamp};ripost;`, path],
+			["-w", "com.apple.quarantine", `0081;${stamp};riposte;`, path],
 			() => resolve(),
 		);
 	});
@@ -160,10 +160,10 @@ export async function openAttachment(
 ): Promise<string> {
 	const name = safeName(attachment);
 	if (isRisky(name)) {
-		throw new Error(`ripost won't open ${extname(name)} files. s saves it.`);
+		throw new Error(`riposte won't open ${extname(name)} files. s saves it.`);
 	}
 
-	scratch ??= mkdtemp(join(tmpdir(), "ripost-attachments-"));
+	scratch ??= mkdtemp(join(tmpdir(), "riposte-attachments-"));
 	const directory = await scratch;
 	const path = freePath(directory, name);
 	await writeFile(path, attachment.content, {flag: "wx", mode: 0o600});

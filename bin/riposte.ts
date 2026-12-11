@@ -10,15 +10,14 @@ import {errorLogPath, logStrayErrors} from "../src/errors.ts";
 import {FakeIMAPStore} from "../src/fakeimap.ts";
 import {IMAPStore} from "../src/imap.ts";
 import {readMessage} from "../src/message.ts";
-import {moveOldFolders} from "../src/paths.ts";
 import {openApp} from "../src/start.tsx";
 import {openPager} from "../src/view.tsx";
 
 const USAGE = `Usage:
-  ripost                 Open your mail account, or set one up
-  ripost setup           Add a Gmail or iCloud account
-  ripost <message.eml>   Open one message
-  ripost --demo          Open a sample mailbox
+  riposte                 Open your mail account, or set one up
+  riposte setup           Add a Gmail or iCloud account
+  riposte <message.eml>   Open one message
+  riposte --demo          Open a sample mailbox
 
 Options:
   --demo            Open a sample mailbox, kept in memory and offline
@@ -29,8 +28,8 @@ Options:
 async function main(argv: string[]): Promise<number> {
 	// Under Bun from source or npm the process is bun; this names it where
 	// the system lets a process rename itself. The compiled binary is
-	// already called ripost.
-	process.title = "ripost";
+	// already called riposte.
+	process.title = "riposte";
 	const {values, positionals} = parseArgs({
 		args: argv,
 		allowPositionals: true,
@@ -47,11 +46,10 @@ async function main(argv: string[]): Promise<number> {
 	}
 
 	if (values.version) {
-		process.stdout.write(`ripost ${pkg.version}\n`);
+		process.stdout.write(`riposte ${pkg.version}\n`);
 		return 0;
 	}
 
-	moveOldFolders(process.env);
 	logStrayErrors(errorLogPath(process.env));
 	const config = await loadConfig();
 	if (values.demo) {
@@ -89,7 +87,7 @@ async function main(argv: string[]): Promise<number> {
 	const path = positionals[0];
 	if (!existsSync(path) || !statSync(path).isFile()) {
 		process.stderr.write(
-			`ripost: ${path} is not an email file. Pass a .eml file, or try ripost --demo.\n`,
+			`riposte: ${path} is not an email file. Pass a .eml file, or try riposte --demo.\n`,
 		);
 		return 1;
 	}
@@ -102,7 +100,7 @@ async function main(argv: string[]): Promise<number> {
 
 process.exitCode = await main(process.argv.slice(2)).catch((error: unknown) => {
 	process.stderr.write(
-		`ripost: ${error instanceof Error ? error.message : String(error)}\n`,
+		`riposte: ${error instanceof Error ? error.message : String(error)}\n`,
 	);
 	return 1;
 });

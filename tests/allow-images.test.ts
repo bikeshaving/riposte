@@ -86,12 +86,12 @@ test("images from an allowed sender load on their own, but only when the sender 
 		),
 		{seen: true},
 	);
-	const root = await mkdtemp(join(tmpdir(), "ripost-allow-"));
+	const root = await mkdtemp(join(tmpdir(), "riposte-allow-"));
 	const config: Config = {
 		from: "Ada Lovelace <ada@example.com>",
 		smtp: null,
 		imap: null,
-		statePath: join(root, "ripost.db"),
+		statePath: join(root, "riposte.db"),
 	};
 	const terminal = new FakeTerminal({cols: 100, rows: 30});
 	const session = await openApp(store, config, {

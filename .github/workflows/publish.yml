@@ -50,7 +50,7 @@ jobs:
       - name: All four archives are there
         run: |
           for target in darwin-arm64 darwin-x64 linux-arm64 linux-x64; do
-            test -f "build/ripost-${TAG#v}-$target.tar.gz" || {
+            test -f "build/riposte-${TAG#v}-$target.tar.gz" || {
               echo "The release has no archive for $target"
               exit 1
             }
@@ -66,7 +66,7 @@ jobs:
           for archive in build/*-darwin-*.tar.gz; do
             directory="$(mktemp -d)"
             tar -xzf "$archive" -C "$directory"
-            codesign --verify --strict --check-notarization --test-requirement="=notarized" "$directory/ripost"
+            codesign --verify --strict --check-notarization --test-requirement="=notarized" "$directory/riposte"
           done
       - name: Write the formula
         run: bunx libuild formula
@@ -79,10 +79,10 @@ jobs:
         run: |
           git clone "https://x-access-token:${TAP_TOKEN}@github.com/bikeshaving/homebrew-tap.git" tap
           mkdir -p tap/Formula
-          cp build/ripost.rb tap/Formula/ripost.rb
+          cp build/riposte.rb tap/Formula/riposte.rb
           cd tap
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula/ripost.rb
-          git commit -m "ripost ${TAG#v}"
+          git add Formula/riposte.rb
+          git commit -m "riposte ${TAG#v}"
           git push

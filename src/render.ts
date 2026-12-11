@@ -30,20 +30,20 @@ export const MESSAGE_BASE_STYLE = `
 	:where(dir, menu, ol, ul) { padding-inline-start: 40px; }
 	:where(dd) { margin-inline-start: 40px; }
 	:where(hr) { margin-block: 0.5em; }
-	:where(.ripost-markdown) :where(h1, h2, h3, h4, h5, h6) {
+	:where(.riposte-markdown) :where(h1, h2, h3, h4, h5, h6) {
 		font-size: 1em;
 		margin-block: 1em;
 	}
-	:where(.ripost-markdown) :where(h1) { color: #ff8700; text-decoration: underline; }
-	:where(.ripost-markdown) :where(h2) { color: #ffaf00; }
-	:where(.ripost-markdown) :where(h3, h4, h5, h6) { color: #ffd700; }
-	:where(.ripost-markdown) :where(code) { color: #ff5f5f; }
-	:where(.ripost-markdown) :where(pre code) { color: #6dc5d5; }
-	:where(.ripost-markdown) :where(a) { color: #6dc5d5; text-decoration: underline; }
-	:where(.ripost-markdown) :where(blockquote) { color: #8a8a8a; }
-	:where(.ripost-markdown) :where(ul, ol) { padding-inline-start: 2ch; }
-	:where(.ripost-markdown) :where(li)::marker { color: #d7d7af; }
-	:where(.ripost-markdown) :where(hr) { border: none; border-top: 1px solid #5f5f5f; }
+	:where(.riposte-markdown) :where(h1) { color: #ff8700; text-decoration: underline; }
+	:where(.riposte-markdown) :where(h2) { color: #ffaf00; }
+	:where(.riposte-markdown) :where(h3, h4, h5, h6) { color: #ffd700; }
+	:where(.riposte-markdown) :where(code) { color: #ff5f5f; }
+	:where(.riposte-markdown) :where(pre code) { color: #6dc5d5; }
+	:where(.riposte-markdown) :where(a) { color: #6dc5d5; text-decoration: underline; }
+	:where(.riposte-markdown) :where(blockquote) { color: #8a8a8a; }
+	:where(.riposte-markdown) :where(ul, ol) { padding-inline-start: 2ch; }
+	:where(.riposte-markdown) :where(li)::marker { color: #d7d7af; }
+	:where(.riposte-markdown) :where(hr) { border: none; border-top: 1px solid #5f5f5f; }
 	:focus-visible {
 		outline: none !important;
 		background-color: #318798 !important;
@@ -138,7 +138,7 @@ export function preparePlain(
 
 	const {document} = prepare(window, textToHTML(source));
 	if (markdown) {
-		document.body.setAttribute("data-ripost-made", "");
+		document.body.setAttribute("data-riposte-made", "");
 	}
 
 	foldQuotes(document, message.subject);

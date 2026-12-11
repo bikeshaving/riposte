@@ -62,14 +62,14 @@ const aliasPort = (aliasServer.server.address() as {port: number}).port;
 const checked: Array<{host: string; user?: string; secret: string}> = [];
 const secrets: Array<[string, string]> = [];
 
-const root = await mkdtemp(join(tmpdir(), "ripost-app-"));
+const root = await mkdtemp(join(tmpdir(), "riposte-app-"));
 const store = await FakeIMAPStore.start();
 await writeDemo(store, Date.parse("2026-09-29T12:00:00Z"));
 const config: Config = {
 	from: "You <you@example.com>",
 	smtp: null,
 	imap: null,
-	statePath: join(root, "state", "ripost.db"),
+	statePath: join(root, "state", "riposte.db"),
 	sendDelay: 0,
 };
 const terminal = new FakeTerminal({cols: 100, rows: 30});
@@ -176,7 +176,7 @@ test("t in the list sets plain text for all mail, and t in a message for that em
 			.querySelector(".email.active .version:not(.hidden) mail-view")
 			.shadowRoot
 			.querySelector("mail-body")
-			.classList.contains("ripost-markdown");
+			.classList.contains("riposte-markdown");
 	await press("t");
 	expect(document.querySelector(".titlebar .mode").textContent).toBe(
 		"plain text",
@@ -1216,7 +1216,7 @@ test("a waiting email counts down in the status line, and Ctrl+S sends it now", 
 	}
 });
 
-test("Ctrl+C takes back a waiting email and keeps ripost open", async () => {
+test("Ctrl+C takes back a waiting email and keeps riposte open", async () => {
 	config.sendDelay = 60;
 	delivered.length = 0;
 	try {

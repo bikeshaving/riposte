@@ -38,7 +38,7 @@ jobs:
       - name: Build the Linux archives
         run: |
           bunx libuild compile linux-arm64 linux-x64
-          build/linux-x64/ripost --version
+          build/linux-x64/riposte --version
           bunx libuild archive
       - uses: actions/attest-build-provenance@v2
         with:

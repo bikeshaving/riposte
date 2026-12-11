@@ -1,5 +1,5 @@
 /**
- * ripost under Node rather than Bun: the saved state and the mail cache
+ * riposte under Node rather than Bun: the saved state and the mail cache
  * open through node:sqlite, and the npm package's command starts.
  *
  *   node scripts/node-check.ts    (after bun run build; Node 22.18 or later)
@@ -16,9 +16,9 @@ if ((globalThis as {Bun?: unknown}).Bun) {
 	throw new Error("Run this with node, not bun.");
 }
 
-const root = await mkdtemp(join(tmpdir(), "ripost-node-"));
+const root = await mkdtemp(join(tmpdir(), "riposte-node-"));
 try {
-	const path = join(root, "state", "ripost.db");
+	const path = join(root, "state", "riposte.db");
 	await saveState(path, {plain: true, keys: {mailbox: {archive: ["y"]}}});
 	const state = await readState(path);
 	if (
@@ -34,7 +34,7 @@ try {
 
 	const version = execFileSync(
 		process.execPath,
-		[join(import.meta.dirname, "..", "dist", "bin", "ripost.js"), "--version"],
+		[join(import.meta.dirname, "..", "dist", "bin", "riposte.js"), "--version"],
 		{encoding: "utf8"},
 	);
 	console.info(`node ${process.version}: state, cache and ${version.trim()}`);

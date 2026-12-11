@@ -57,7 +57,7 @@ async function serve(count: number): Promise<Server> {
 }
 
 async function withCache<T>(fn: (path: string) => Promise<T>): Promise<T> {
-	const dir = await mkdtemp(join(tmpdir(), "ripost-cache-"));
+	const dir = await mkdtemp(join(tmpdir(), "riposte-cache-"));
 	try {
 		return await fn(join(dir, "cache.db"));
 	} finally {

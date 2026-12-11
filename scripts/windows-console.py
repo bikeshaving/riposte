@@ -1,10 +1,10 @@
-"""Runs ripost --demo in a real Windows console (ConPTY) and says what it saw.
+"""Runs riposte --demo in a real Windows console (ConPTY) and says what it saw.
 
 CI runs this, since nobody here has a Windows machine: it is the nearest
-thing to opening ripost in Windows Terminal, which is a ConPTY host too.
+thing to opening riposte in Windows Terminal, which is a ConPTY host too.
 
     pip install pywinpty pyte
-    python scripts/windows-console.py dist/ripost.exe
+    python scripts/windows-console.py dist/riposte.exe
 """
 import sys
 import threading

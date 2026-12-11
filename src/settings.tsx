@@ -51,7 +51,7 @@ export interface SettingsHost {
 	allowed(): string[];
 	disallow(address: string): void;
 
-	/** The accounts, or null where there's only the one ripost was given. */
+	/** The accounts, or null where there's only the one riposte was given. */
 	accounts(): Array<{id: string; label: string; current: boolean}> | null;
 	switchAccount(id: string): void;
 	addAccount(): void;

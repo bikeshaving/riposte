@@ -612,7 +612,7 @@ test("Apple Notes hide everywhere except the Notes folder", async () => {
 	});
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 	const port = (server.server ?? server).address().port;
-	const dir = await mkdtemp(join(tmpdir(), "ripost-notes-"));
+	const dir = await mkdtemp(join(tmpdir(), "riposte-notes-"));
 	for (const cache of [null, join(dir, "cache.db")]) {
 		const store = new IMAPStore(
 			{
@@ -645,7 +645,7 @@ test("Apple Notes hide everywhere except the Notes folder", async () => {
 
 test("listing again soon does not sync again until new mail arrives", async () => {
 	const server = await serve();
-	const dir = await mkdtemp(join(tmpdir(), "ripost-sync-"));
+	const dir = await mkdtemp(join(tmpdir(), "riposte-sync-"));
 	const store = new IMAPStore(
 		{
 			host: "127.0.0.1",
@@ -680,7 +680,7 @@ test("listing again soon does not sync again until new mail arrives", async () =
 
 test("the app opens the cached folders and inbox without the server", async () => {
 	const server = await serve();
-	const dir = await mkdtemp(join(tmpdir(), "ripost-offline-"));
+	const dir = await mkdtemp(join(tmpdir(), "riposte-offline-"));
 	const account = {
 		host: "127.0.0.1",
 		port: server.port,
@@ -720,9 +720,9 @@ test("the app opens the cached folders and inbox without the server", async () =
 	}
 });
 
-test("opening ripost shows mail that came while it was closed", async () => {
+test("opening riposte shows mail that came while it was closed", async () => {
 	const server = await serve();
-	const dir = await mkdtemp(join(tmpdir(), "ripost-startup-"));
+	const dir = await mkdtemp(join(tmpdir(), "riposte-startup-"));
 	const account = {
 		host: "127.0.0.1",
 		port: server.port,
@@ -818,7 +818,7 @@ test("contacts come from Sent recipients and Inbox senders", async () => {
 
 test("mail moved away by another client leaves the list on the next sync", async () => {
 	const server = await serve();
-	const dir = await mkdtemp(join(tmpdir(), "ripost-sync-"));
+	const dir = await mkdtemp(join(tmpdir(), "riposte-sync-"));
 	const store = new IMAPStore(
 		{
 			host: "127.0.0.1",
@@ -878,7 +878,7 @@ test(
 	"drafts save, list once, reopen and save again over IMAP with a cache",
 	async () => {
 		const server = await serve();
-		const dir = await mkdtemp(join(tmpdir(), "ripost-drafts-"));
+		const dir = await mkdtemp(join(tmpdir(), "riposte-drafts-"));
 		const store = new IMAPStore(
 			{
 				host: "127.0.0.1",
@@ -963,7 +963,7 @@ test(
 	"R picks up a reply draft made in another client",
 	async () => {
 		const server = await serve();
-		const dir = await mkdtemp(join(tmpdir(), "ripost-reload-"));
+		const dir = await mkdtemp(join(tmpdir(), "riposte-reload-"));
 		const store = new IMAPStore(
 			{
 				host: "127.0.0.1",

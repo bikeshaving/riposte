@@ -417,7 +417,7 @@ interface Opened extends Shown {
 	reveal: number;
 }
 
-/** The accounts ripost knows, and switching between them. */
+/** The accounts riposte knows, and switching between them. */
 export interface AccountControl {
 	list(): AccountConfig[];
 
@@ -1560,7 +1560,7 @@ export function *App(
 		const allowing = !allowList.has(sender);
 		if (allowing && !checkedSender(message)) {
 			say(
-				`ripost can't confirm this email came from ${sender}, so it won't load its images on its own. ${markKeys("`i` shows them for this email.")}`,
+				`riposte can't confirm this email came from ${sender}, so it won't load its images on its own. ${markKeys("`i` shows them for this email.")}`,
 			);
 			return;
 		}
@@ -2466,7 +2466,7 @@ export function *App(
 				.save("drafts", outgoing.copy ?? outgoing.raw, outgoing.messageId)
 				.then(() => true, () => false);
 			if (!saved) {
-				say(`Not sent: ${reason}. ripost will try again when it next starts.`);
+				say(`Not sent: ${reason}. riposte will try again when it next starts.`);
 				throw error;
 			}
 
@@ -3576,7 +3576,7 @@ export function *App(
 					class="titlebar"
 					busy={loading || busy.size > 0 || view === "opening"}
 				>
-					<span class="name">ripost</span>
+					<span class="name">riposte</span>
 					<span class="account">{addressOf(config.from)}</span>
 					<span class="where" onclick={ontitleclick}>
 						{shownSettings

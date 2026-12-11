@@ -1,6 +1,6 @@
 # Plan
 
-Ripost is a Vim-inspired email client for the terminal that shows HTML mail
+Riposte is a Vim-inspired email client for the terminal that shows HTML mail
 the way the sender designed it. This file keeps the plan and the reasons
 behind it. Engine problems are tracked separately in
 [`engine-gaps.md`](./engine-gaps.md).
@@ -11,12 +11,12 @@ behind it. Engine problems are tracked separately in
 
 Vim is a language of motions, text objects and operators over units of text.
 Markdown gives a document richer units: sections, list items, quotes,
-emphasis, links, code and table cells. Ripost joins the two, so every
+emphasis, links, code and table cells. Riposte joins the two, so every
 Markdown construct can be moved to, selected and changed with Vim keys. A
 received HTML email has the same structure (headings, paragraphs, lists,
 quotes, links), so the reader uses the same keys.
 
-Ripost also aims to be the client that shows what is really in a message:
+Riposte also aims to be the client that shows what is really in a message:
 the raw headers, how it was authenticated, and where its links really go.
 
 ## Built
@@ -31,7 +31,7 @@ the raw headers, how it was authenticated, and where its links really go.
   route with delays, `gm` the MIME parts and `gs` the source.
 - **Links.** Where each link really goes, through known redirects; warnings
   when the text names a different site, and for lookalike international
-  names. Ripost opens links itself, after asking, and only `http`, `https`
+  names. Riposte opens links itself, after asking, and only `http`, `https`
   and `mailto`. TermDOM does not emit terminal hyperlinks (OSC 8), because
   then the terminal would open them unchecked.
 - **The mailbox.** Gmail-style conversations, folders (beside the list on a
@@ -53,7 +53,7 @@ the raw headers, how it was authenticated, and where its links really go.
   move, drafts and sent saved to the server (except Sent on Gmail, which
   files it itself), and new mail through IDLE.
 - **A local cache** of message lists (ZenDB on SQLite, under
-  `~/.cache/ripost`), so folders open before the server answers. Older mail
+  `~/.cache/riposte`), so folders open before the server answers. Older mail
   loads 200 at a time as you scroll.
 - **Writing.** Markdown with a preview, sent as `multipart/alternative`;
   replies with quoting and threading headers; recipient chips with
@@ -87,7 +87,7 @@ the raw headers, how it was authenticated, and where its links really go.
 - **A default per sender** for HTML or plain text, and a flag when a text
   part disagrees with the HTML.
 - **PGP reading.** Check signatures and decrypt through the user's own
-  `gpg`. The status line lives in ripost's interface, outside the message's
+  `gpg`. The status line lives in riposte's interface, outside the message's
   shadow root, so no message can fake it. Decrypted mail never loads remote
   content.
 - **A first release,** as a technical preview.
@@ -133,11 +133,11 @@ the raw headers, how it was authenticated, and where its links really go.
 ### Drafts on the server
 
 - Saved to the server's Drafts folder with IMAP `APPEND`. Each save uploads
-  a new copy and removes the old one, found by an `X-Ripost-Draft` header.
-- Ripost rebuilds the Markdown from its own HTML. The HTML is regular, with
+  a new copy and removes the old one, found by an `X-Riposte-Draft` header.
+- Riposte rebuilds the Markdown from its own HTML. The HTML is regular, with
   small `data-md` hints where it is ambiguous, and tests check that Markdown
   → HTML → Markdown gives back the input.
-- An `X-Ripost-Source` hash tells when the draft was edited elsewhere, for
+- An `X-Riposte-Source` hash tells when the draft was edited elsewhere, for
   example in Gmail's web app. Then the conversion is best effort, with a
   note.
 - No `text/markdown` part, for now. Almost no client knows the type, one
@@ -153,7 +153,7 @@ everyday showcase for typed classification. In order:
 1. A local index. Every message's headers in SQLite (FTS5 for full text),
    with Gmail labels (X-GM-LABELS) as tags. One building block: a message
    plus tags, not a model per feature. Kept current by UID; body text added
-   later, recent mail first. The query language ripost already has (`from:`
+   later, recent mail first. The query language riposte already has (`from:`
    `subject:` `is:unread` and quoted phrases) grows `to:`, `date:` and
    `tag:` and answers offline, with the server's search for unindexed mail.
    Saved searches are first-class.
@@ -168,12 +168,12 @@ everyday showcase for typed classification. In order:
    short snippet, behind a small interface (questions in, typed answers out)
    so rules, a local model or another provider can replace it.
 3. Pipes and a scriptable command line: a `|` key that pipes the current
-   message to a shell command, and `ripost search QUERY --json` and
+   message to a shell command, and `riposte search QUERY --json` and
    friends, so a single binary still works with other tools.
 
 ### Calendar
 
-Ripost stands apart from webmail-in-a-terminal clients by being
+Riposte stands apart from webmail-in-a-terminal clients by being
 terminal-fluent: dense screens designed for the terminal, not a web layout
 ported over. The calendar must follow that rule too. It starts from
 invitations: a dense card at the top of the message (title, local time,
@@ -188,7 +188,7 @@ with events stored like messages with tags.
   continuous scroll of newsletters; tabs of saved searches; a triage mode
   that acts and moves on; Reply Later with a focus mode.
 - **Timed actions:** snooze, scheduled send, "remind me if nobody replies".
-  These need something running at the time: ripost open, ripost on a
+  These need something running at the time: riposte open, riposte on a
   server, or Gmail's API.
 - **Vim power:** macros with `:g`, marks (uppercase marks as lasting
   bookmarks), the jump list, splits, drafts as buffers, redo for mailbox
@@ -198,7 +198,7 @@ with events stored like messages with tags.
   `Ctrl-x Ctrl-o`; signatures and templates as Markdown files.
 - **Security:** PGP writing and Autocrypt, with drafts of encrypted mail
   stored encrypted to yourself; key lookups only with consent; then S/MIME.
-- **Unix:** subcommands (`ripost search`, `ripost send`, `ripost
+- **Unix:** subcommands (`riposte search`, `riposte send`, `riposte
   unread`); hooks on new mail; working with mbsync and notmuch; Sieve.
 - **The terminal:** dark mode that follows the terminal's background (needs
   TermDOM); notifications.
@@ -217,20 +217,20 @@ with events stored like messages with tags.
 
 ## Out of scope
 
-- Running a mail server. Ripost works on top of Gmail, iCloud, Yahoo,
+- Running a mail server. Riposte works on top of Gmail, iCloud, Yahoo,
   Fastmail and the like, over IMAP and SMTP, with provider extras when a
   server offers them.
 - Read receipts and tracking of recipients.
-- Owning contacts, calendars or files. They stay in your tools. Ripost
+- Owning contacts, calendars or files. They stay in your tools. Riposte
   reads them through commands you configure or through CardDAV and CalDAV,
   answers invites by email, and opens attachments and links in your apps.
 - A mode that renders mail for other clients.
 - Reading Apple Mail's local store. It needs Full Disk Access for the whole
   terminal, its format is undocumented and changes between macOS versions,
   and changes can't be written back. Speed and offline reading come from
-  ripost's own cache instead.
+  riposte's own cache instead.
 
-## Beyond ripost (ideas, not plans)
+## Beyond riposte (ideas, not plans)
 
 A Unix-style suite: small TermDOM programs that each own one thing and share
 open formats rather than a database. Mail in Maildir, contacts as vCard
@@ -248,6 +248,6 @@ become shared packages only when a second program needs them.
 - Gmail sign-in: app passwords work for now; OAuth with full mailbox access
   needs Google's security review.
 - Whether PGP reading comes before the first release.
-- Whether copying belongs in TermDOM. For now ripost does it: `Ctrl+C` with
+- Whether copying belongs in TermDOM. For now riposte does it: `Ctrl+C` with
   text selected copies it (cancelling TermDOM's close through
   `beforeunload`), and with nothing selected it quits; `Ctrl+Q` always quits.

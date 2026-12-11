@@ -75,22 +75,22 @@ if (import.meta.main) {
 		fail("No Developer ID Application certificate in the keychain.");
 	}
 
-	process.stdout.write(`Signing ripost ${version} as ${identity}\n`);
+	process.stdout.write(`Signing riposte ${version} as ${identity}\n`);
 
 	// Only what this run makes is archived.
 	await rm(build, {recursive: true, force: true});
 	libuild("compile", ...MAC);
 	for (const platform of MAC) {
-		const binary = join(build, platform, "ripost");
+		const binary = join(build, platform, "riposte");
 		run("codesign", [
 			"--force",
 			"--options",
 			"runtime",
 			"--timestamp",
 			"--identifier",
-			"org.bikeshaving.ripost",
+			"org.bikeshaving.riposte",
 			"--entitlements",
-			join(root, "scripts", "ripost.entitlements"),
+			join(root, "scripts", "riposte.entitlements"),
 			"--sign",
 			identity,
 			binary,
@@ -99,7 +99,7 @@ if (import.meta.main) {
 
 		// The notary takes a zip. A bare binary has nowhere to staple the
 		// ticket, so macOS asks Apple about it the first time it runs.
-		const zip = join(build, `ripost-${platform}.zip`);
+		const zip = join(build, `riposte-${platform}.zip`);
 		run("ditto", ["-c", "-k", binary, zip]);
 		process.stdout.write(`Notarizing ${platform}…\n`);
 		run("xcrun", [
@@ -122,7 +122,7 @@ if (import.meta.main) {
 
 	libuild("archive");
 	const archives = MAC.map((platform) =>
-		join(build, `ripost-${version}-${platform}.tar.gz`),
+		join(build, `riposte-${version}-${platform}.tar.gz`),
 	);
 	if (upload) {
 		run("gh", ["release", "upload", `v${version}`, ...archives]);

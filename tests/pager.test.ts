@@ -214,7 +214,7 @@ test("t switches between the HTML and plain text made from it", async () => {
 			expect(shown()).toContain("Rich version");
 			expect(
 				document.querySelector(".version:not(.hidden) mail-view").shadowRoot
-					.querySelector(".ripost-markdown strong").textContent,
+					.querySelector(".riposte-markdown strong").textContent,
 			).toBe("Rich");
 			expect(document.querySelector(".notice").textContent).toBe(
 				"Plain text, made from the HTML",
@@ -239,7 +239,7 @@ test("t on HTML-only mail makes a plain version from what is shown", async () =>
 			const root =
 				document.querySelector(".version:not(.hidden) mail-view").shadowRoot;
 			expect(
-				root.querySelector("mail-body").classList.contains("ripost-markdown"),
+				root.querySelector("mail-body").classList.contains("riposte-markdown"),
 			).toBe(true);
 			expect(root.querySelector("h1").textContent).toBe("Sale");
 			expect(root.querySelector("strong").textContent).toBe("days");
@@ -367,7 +367,7 @@ test("links to other schemes are refused", async () => {
 			await type("\t");
 			await type("\r");
 			expect(document.querySelector(".status .notice").textContent)
-				.toBe("Ripost does not open file: links");
+				.toBe("Riposte does not open file: links");
 			expect(document.querySelector(".link-dialog")).toBe(null);
 		},
 		{onopen: (url: URL) => opened.push(url.href)},
@@ -411,7 +411,7 @@ test("A lists the attachments, and o opens the chosen one", async () => {
 		await frame(session.term);
 		expect(opened).toEqual([]);
 		expect(text(".status .notice"))
-			.toBe("ripost won't open .command files. s saves it.");
+			.toBe("riposte won't open .command files. s saves it.");
 		await press("k");
 		await press("o");
 		for (let i = 0; i < 100 && !opened.length; i++) {

@@ -20,7 +20,7 @@ import {
 import {installGlobals} from "./globals.ts";
 import {IMAPStore} from "./imap.ts";
 import {MAIL_CELL, MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
-import {deleteSecret, storedService, storeSecret} from "./keychain.ts";
+import {deleteSecret, passwordCommand, storeSecret} from "./keychain.ts";
 import {openExternal} from "./links.ts";
 import {
 	Onboarding,
@@ -48,7 +48,7 @@ export interface AppOptions {
 	createStore?(account: AccountConfig): Store;
 	clipboard?: Partial<ClipboardOptions>;
 	sending?: AppProps["sending"];
-	deleteSecret?(account: string, service: string): Promise<unknown>;
+	deleteSecret?(account: string): Promise<unknown>;
 }
 
 export async function openApp(
@@ -77,7 +77,7 @@ export async function openApp(
 	const style = document.createElement("style");
 	style.textContent = APP_STYLE + ONBOARDING_STYLE;
 	document.head.append(style);
-	document.title = "ripost";
+	document.title = "riposte";
 	const root = document.createElement("div");
 	root.className = "root";
 	document.body.append(root);
@@ -246,13 +246,11 @@ export async function openApp(
 			}
 
 			const {user, passwordCommand: command} = removed.imap;
-			const service = storedService(command ?? "", user);
-			if (service && !left.some((a) => a.imap.user === user)) {
-				const remove =
-					options.deleteSecret ??
-					((account: string, from: string) =>
-						deleteSecret(account, {service: from}));
-				await remove(user, service);
+			if (
+				command === passwordCommand(user) &&
+				!left.some((a) => a.imap.user === user)
+			) {
+				await (options.deleteSecret ?? deleteSecret)(user);
 			}
 
 			if (id === currentId()) {

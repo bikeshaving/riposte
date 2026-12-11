@@ -1,4 +1,4 @@
-# Ripost
+# Riposte
 
 A Vim-inspired terminal email client that actually renders HTML emails. Built
 on [TermDOM](https://termdom.org), which renders a real DOM and CSS to the
@@ -9,8 +9,8 @@ terminal.
 ![A newsletter from the demo with its product pictures drawn in half blocks](docs/screenshots/newsletter.svg)
 
 ```sh
-ripost --demo      # a sample mailbox, kept in memory and offline
-ripost             # your own account, set up on first run
+riposte --demo      # a sample mailbox, kept in memory and offline
+riposte             # your own account, set up on first run
 ```
 
 ## What works
@@ -30,45 +30,45 @@ ripost             # your own account, set up on first run
 - **Multiple accounts,** one open at a time, and every key rebindable on a
   settings page.
 
-Not yet: OAuth sign-in, PGP, scheduled send and snooze. The
-[roadmap](docs/plan.md) has the rest.
+Not yet: a combined inbox across accounts, OAuth sign-in, PGP, scheduled
+send and snooze. The [roadmap](docs/plan.md) has the rest.
 
 ## Installing
 
 ```sh
-brew install bikeshaving/tap/ripost
+brew install bikeshaving/tap/riposte
 # or
-npm install -g @b9g/ripost
+npm install -g @b9g/riposte
 ```
 
 Homebrew installs a single program for macOS and Linux, on Apple silicon,
 Intel and ARM, that needs nothing else installed. The npm package is
-ripost's JavaScript and runs on [Bun](https://bun.sh), so it needs Bun
-installed; without it, `ripost` says so. Windows builds are tested but not
+riposte's JavaScript and runs on [Bun](https://bun.sh), so it needs Bun
+installed; without it, `riposte` says so. Windows builds are tested but not
 released yet. To build it yourself, see [Development](#development).
 
 ## Getting started
 
-Run `ripost`. If no account is set up, it walks you through adding one:
+Run `riposte`. If no account is set up, it walks you through adding one:
 your address, your name, and an app password. Gmail and iCloud need one
-(with two-step verification on), not your normal password; ripost
+(with two-step verification on), not your normal password; riposte
 shows where to create it and `Ctrl+O` opens the page. It signs in to check,
 stores the password in your system keychain (macOS Keychain, or Secret
 Service on Linux), remembers the account, and opens your inbox.
-`ripost setup` adds another account, as does `:account add` inside ripost.
+`riposte setup` adds another account, as does `:account add` inside riposte.
 
 With more than one account, `g1`, `g2` and so on open each one, and so does
-`:account` followed by its number or part of its address. ripost opens the
+`:account` followed by its number or part of its address. riposte opens the
 account you used last. Leaving an account sends any email still waiting to
 go, as quitting does. An email is always sent through the server of the
 account it's from, whichever account is open. `:account` alone lists the
 accounts on the settings page, where `x` twice removes one along with the
-password ripost stored for it.
+password riposte stored for it.
 
 There is no settings file to edit: `:settings` opens a settings page, and
 your account and the choices you make there and as you go are kept in
-`~/.local/state/ripost/ripost.db`. The password stays in your keychain.
-Message lists cached from the server live under `~/.cache/ripost` and are
+`~/.local/state/riposte/riposte.db`. The password stays in your keychain.
+Message lists cached from the server live under `~/.cache/riposte` and are
 safe to delete.
 
 `?` shows every key wherever you are. The keys follow Vim where Vim has a
@@ -110,7 +110,7 @@ or `Esc` go back to the list, and the letters above work without the `g`.
 `Ctrl+W` moves between panes wherever there are two: the folders and the
 list, a conversation and your reply, and the settings page's sections and
 their settings. `Ctrl+N` shows or hides the folders, and on a wide
-terminal ripost remembers which.
+terminal riposte remembers which.
 
 The mouse works too: click an email to select it, double-click to open it,
 click a folder to open it, and click the folder name in the title bar to
@@ -155,18 +155,18 @@ text".
 - `i` shows the email's remote images, and `i` again hides them. Images sent
   inside the message are always shown.
 - `I` always shows images from this sender's address, and `I` again turns
-  that off. ripost only does this when the sender checks pass for the
+  that off. riposte only does this when the sender checks pass for the
   address's domain, and never in Junk, since remote images tell the sender
   when you opened the email.
 - `r`/`R`/`f` reply, reply all and forward; `a` or `e` archives, and the
   other mailbox keys act on the conversation
 - `h`, `Esc` or `q` go back
 
-**Links.** The status line shows where the focused link goes, and ripost
+**Links.** The status line shows where the focused link goes, and riposte
 asks before opening it, in a box that shows the whole link. When a link
 passes through a known redirect
 (Google, Outlook Safe Links and others), the real destination is shown
-first. ripost warns when the link's text names one site but the link goes
+first. riposte warns when the link's text names one site but the link goes
 to another, and when an address uses characters that can imitate another
 name (`аpple.com` with a Cyrillic а).
 
@@ -174,7 +174,7 @@ name (`аpple.com` with a Cyrillic а).
 into the list: `j`/`k` choose, `o` or `Enter` opens one in its app, `s`
 saves it to Downloads (never over a file already there), and `Esc` goes
 back. Saved files are marked as downloaded, so macOS checks them as it does
-browser downloads, and ripost won't open programs or scripts, only save
+browser downloads, and riposte won't open programs or scripts, only save
 them.
 
 **Who sent it.** A mark after the sender shows whether their domain
@@ -191,7 +191,7 @@ message's parts; and `gs` its source.
 
 **Copying.** Drag with the mouse to select text, and `Ctrl+C` copies it.
 With nothing selected, `Ctrl+C` takes back an email that is waiting to
-send, and otherwise quits. ripost copies with `pbcopy` (or
+send, and otherwise quits. riposte copies with `pbcopy` (or
 `wl-copy`, `xclip` or `xsel` on Linux), and over SSH it asks the terminal
 to copy, which needs a terminal that supports OSC 52.
 
@@ -215,7 +215,7 @@ whole screen.
   in the list brings it back to the editor, and `Ctrl+S` again sends it at
   once.
   Quitting sends anything still waiting, and an email left waiting by a
-  crash is sent the next time ripost starts.
+  crash is sent the next time riposte starts.
 - `Esc` closes and keeps the draft
 - `Ctrl+P` switches between the editor and a preview
 - `Ctrl+Z`/`Ctrl+Y` undo and redo
@@ -225,7 +225,7 @@ whole screen.
   starts the next file in the same folder. `Backspace` at the
   start of the row selects the last file and a second one removes it.
   Attachments stay with a saved draft, and a forward carries the original's.
-  ripost asks before sending an email that mentions an attachment and has
+  riposte asks before sending an email that mentions an attachment and has
   none.
 - `Ctrl+B` adds a Bcc row. People in Bcc get the email without the others
   seeing them; your copy in Sent and a saved draft keep the Bcc line.
@@ -236,7 +236,7 @@ whole screen.
 
 From, To, Cc and Subject sit above the body. `Shift+Tab` moves up into
 them, and `Tab` moves through them and back to the body. In To, Cc and
-Bcc, ripost suggests people as you type: those
+Bcc, riposte suggests people as you type: those
 you've written to first, then those who've written to you, then your
 address book (over CardDAV, for Gmail and iCloud). `Ctrl+N`/`Ctrl+P` choose,
 `Tab` or `Enter` takes one, and `Esc` hides them. Each address becomes a
@@ -246,7 +246,7 @@ or a click on any chip, turns it back into text to edit. A pasted list
 becomes chips.
 
 You can send from more than one address, such as an alias set up as "Send
-mail as" in Gmail. ripost knows your account's address, the From addresses
+mail as" in Gmail. riposte knows your account's address, the From addresses
 in your Sent folder, and any you add with `:from add Name <address>`
 (`:from remove address` drops one, `:from` lists them). A reply goes out
 from the address the email was sent to. To change it, go up to From and use
@@ -266,9 +266,9 @@ as" setting names:
 :from server brian@example.org smtp.example.org:465 username
 ```
 
-ripost asks for the password, checks it with the server, and keeps it in
+riposte asks for the password, checks it with the server, and keeps it in
 your keychain. Mail from that address then goes straight to that server,
-and ripost files a copy in Sent itself. `:from server brian@example.org
+and riposte files a copy in Sent itself. `:from server brian@example.org
 none` goes back to the account's server.
 
 ## Settings
@@ -281,7 +281,7 @@ directly, and `Esc` closes it.
 up to two keys each, the way a game's controls screen does. `j`/`k` choose
 an action, `h`/`l` its first or second key, and `Enter` waits for you to
 press the new one; a sequence such as `gh` is typed quickly, and a pause
-ends it. When the key already does something else, ripost says what, and
+ends it. When the key already does something else, riposte says what, and
 `r` takes it from that action, `s` swaps the two, or `Esc` cancels. `x`
 clears a key, `r` puts an action's keys back to the defaults, and `R` twice
 puts every key back. Only your changes are saved, so improvements to the
@@ -299,22 +299,22 @@ and the last row adds another.
 ## Reading one file
 
 ```sh
-ripost message.eml     # a saved message
-ripost part.html       # or an HTML file
+riposte message.eml     # a saved message
+riposte part.html       # or an HTML file
 ```
 
 ## Development
 
-ripost runs on [Bun](https://bun.sh).
+riposte runs on [Bun](https://bun.sh).
 
 ```sh
 bun install
-bun bin/ripost.ts --demo   # run from source
+bun bin/riposte.ts --demo   # run from source
 bun test ./tests
 bun run typecheck
 bun run lint -- --fix
 bun run build               # the npm package in dist/
-bun run compile             # a ripost binary for this machine in build/
+bun run compile             # a riposte binary for this machine in build/
 bunx libuild compile --all  # binaries for macOS and Linux, arm64 and x64
 bun run fixtures            # after adding or removing a file in fixtures/
 ```
@@ -340,7 +340,7 @@ through `src/fixturefiles.ts`, which `bun run fixtures` writes.
    `TAP_TOKEN` secret). A prerelease goes to npm's `next` tag and leaves the
    tap alone.
 
-`gh attestation verify ripost-0.1.0-linux-x64.tar.gz --repo bikeshaving/ripost`
+`gh attestation verify riposte-0.1.0-linux-x64.tar.gz --repo bikeshaving/riposte`
 checks a Linux download against the commit and workflow that built it.
 
 The roadmap, and the reasons behind it, is in [`docs/plan.md`](./docs/plan.md).

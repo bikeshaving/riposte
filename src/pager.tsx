@@ -531,7 +531,7 @@ export function *Pager(
 
 	const plainNotice = () => {
 		const plain = props.plainMail ? props.plainMail() : null;
-		return plain && !plain.body.hasAttribute("data-ripost-made")
+		return plain && !plain.body.hasAttribute("data-riposte-made")
 			? "Plain text"
 			: "Plain text, made from the HTML";
 	};
@@ -666,7 +666,7 @@ export function *Pager(
 
 	const onclick = (ev: Event) => {
 		const fold = ev.composedPath().find((node) =>
-			(node as HTMLElement).hasAttribute?.("data-ripost-fold")) as
+			(node as HTMLElement).hasAttribute?.("data-riposte-fold")) as
 				HTMLElement | undefined;
 		if (fold) {
 			ev.preventDefault();
@@ -697,7 +697,7 @@ export function *Pager(
 				if (props.onmailto) {
 					props.onmailto(parseMailto(decision.url));
 				} else {
-					notice = "Open a mailbox with ripost to write mail";
+					notice = "Open a mailbox with riposte to write mail";
 				}
 			} else {
 				pending = decision.url;

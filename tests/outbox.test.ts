@@ -24,10 +24,10 @@ async function until(check: () => Promise<boolean>): Promise<void> {
 }
 
 async function statePath(): Promise<string> {
-	return join(await mkdtemp(join(tmpdir(), "ripost-outbox-")), "ripost.db");
+	return join(await mkdtemp(join(tmpdir(), "riposte-outbox-")), "riposte.db");
 }
 
-test("an email still waiting when ripost stops is sent on the next start", async () => {
+test("an email still waiting when riposte stops is sent on the next start", async () => {
 	const path = await statePath();
 	const first = createOutbox({path, send: () => Promise.resolve()});
 	const file = {

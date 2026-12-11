@@ -74,7 +74,7 @@ test("sizes read like Finder's", () => {
 });
 
 test("saving never replaces a file that is already there", async () => {
-	const directory = await mkdtemp(join(tmpdir(), "ripost-save-"));
+	const directory = await mkdtemp(join(tmpdir(), "riposte-save-"));
 	await writeFile(join(directory, "notes.pdf"), "old");
 	expect(freePath(directory, "notes.pdf")).toBe(
 		join(directory, "notes (1).pdf"),
@@ -95,7 +95,7 @@ test("saving never replaces a file that is already there", async () => {
 });
 
 test("a typed path completes to files and folders, and a file is read with its type", async () => {
-	const home = await mkdtemp(join(tmpdir(), "ripost-attach-"));
+	const home = await mkdtemp(join(tmpdir(), "riposte-attach-"));
 	await mkdir(join(home, "Documents"));
 	await writeFile(join(home, "Documents", "report.pdf"), "%PDF");
 	await writeFile(join(home, "draft.txt"), "words");

@@ -357,5 +357,5 @@ export function newMessageId(from: string): string {
 
 function domainOf(from: string): string {
 	const match = /@([^\s>]+)>?\s*$/.exec(from);
-	return match ? match[1] : "ripost.invalid";
+	return match ? match[1] : "riposte.invalid";
 }
