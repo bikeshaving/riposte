@@ -72,7 +72,14 @@ export interface Outbox {
 	readonly pending: number;
 	add(outgoing: Outgoing, draft: Draft, delay: number): Waiting;
 	cancel(id: string): Waiting | null;
+
+	/**
+	 * The emails left on disk by an earlier run: ones that were waiting when
+	 * it stopped, or that failed to send. They aren't sent; they stay on disk
+	 * until `release` says they're dealt with.
+	 */
 	restore(): Promise<Waiting[]>;
+	release(id: string): void;
 	sendNow(): void;
 	flush(): Promise<void>;
 	dispose(): void;
@@ -165,15 +172,22 @@ export function createOutbox({path, send}: OutboxOptions): Outbox {
 				return [];
 			}
 
-			const known = new Set([...waiting.map(({id}) => id), ...sending.keys()]);
+			const known = new Set([
+				...waiting.map(({id}) => id),
+				...sending.keys(),
+				...kept.map(({id}) => id),
+			]);
 			const found = (await readOutbox(path)).map(decode)
 				.filter((entry) => !known.has(entry.id));
-			for (const entry of found) {
-				waiting.push(entry);
-				fire(entry.id);
-			}
-
+			kept.push(...found);
 			return found;
+		},
+		release(id) {
+			const index = kept.findIndex((entry) => entry.id === id);
+			if (index >= 0) {
+				kept.splice(index, 1);
+				save();
+			}
 		},
 		sendNow,
 		async flush() {

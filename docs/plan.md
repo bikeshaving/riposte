@@ -60,7 +60,8 @@ the raw headers, how it was authenticated, and where its links really go.
   suggestions from your mail and from CardDAV; Bcc; several From addresses,
   each with its own signature.
 - **Undo** for archive, delete and read state, and undo send: an email waits
-  10 seconds in an outbox saved to disk before it goes.
+  10 seconds in an outbox saved to disk before it goes. One still there
+  when riposte next starts goes to Drafts, not out.
 - **Shipping.** Built with libuild: an npm package that runs on Bun, and a
   standalone binary per platform for GitHub Releases and a Homebrew tap,
   from workflows on `v*` tags and published releases. `scripts/macos.ts`

@@ -2466,7 +2466,7 @@ export function *App(
 				.save("drafts", outgoing.copy ?? outgoing.raw, outgoing.messageId)
 				.then(() => true, () => false);
 			if (!saved) {
-				say(`Not sent: ${reason}. riposte will try again when it next starts.`);
+				say(`Not sent: ${reason}. It goes to Drafts when riposte next starts.`);
 				throw error;
 			}
 
@@ -3411,7 +3411,28 @@ export function *App(
 
 		await outbox.flush();
 	});
-	void outbox.restore().catch(fail);
+	const draftLeftovers = async () => {
+		let filed = 0;
+		for (const {id, outgoing} of await outbox.restore()) {
+			const saved = await store
+				.save("drafts", outgoing.copy ?? outgoing.raw, outgoing.messageId)
+				.then(() => true, () => false);
+			if (saved) {
+				outbox.release(id);
+				filed++;
+			}
+		}
+
+		if (filed) {
+			await refreshFolders("drafts").catch(() => undefined);
+			say(
+				filed === 1
+					? "Unsent email moved to Drafts."
+					: `${filed} unsent emails moved to Drafts.`,
+			);
+		}
+	};
+	void draftLeftovers().catch(fail);
 	this.cleanup(() => {
 		unwatch?.();
 		clearTimeout(searchTimer);

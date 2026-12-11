@@ -27,7 +27,7 @@ async function statePath(): Promise<string> {
 	return join(await mkdtemp(join(tmpdir(), "riposte-outbox-")), "riposte.db");
 }
 
-test("an email still waiting when riposte stops is sent on the next start", async () => {
+test("an email still waiting when riposte stops isn't sent on the next start", async () => {
 	const path = await statePath();
 	const first = createOutbox({path, send: () => Promise.resolve()});
 	const file = {
@@ -54,16 +54,21 @@ test("an email still waiting when riposte stops is sent on the next start", asyn
 	});
 	const found = await second.restore();
 	expect(found.length).toBe(1);
-	await second.flush();
-	expect(sent.length).toBe(1);
-	expect(new TextDecoder().decode(sent[0].outgoing.raw))
+	expect(new TextDecoder().decode(found[0].outgoing.raw))
 		.toContain("Subject: Left behind");
-	expect(sent[0].draft.to).toBe("ada");
-	expect(sent[0].draft.attachments).toEqual([file]);
+	expect(found[0].draft.to).toBe("ada");
+	expect(found[0].draft.attachments).toEqual([file]);
+	expect(second.pending).toBe(0);
+	await second.flush();
+	expect(sent).toEqual([]);
+	expect((await readOutbox(path)).length).toBe(1);
+
+	second.release(found[0].id);
+	await second.flush();
 	expect(await readOutbox(path)).toEqual([]);
 });
 
-test("cancelling takes an email out of the outbox, and a failed send stays on disk", async () => {
+test("cancelling takes an email out of the outbox, and a failed send stays on disk without being resent", async () => {
 	const path = await statePath();
 	let fail = false;
 	const outbox = createOutbox({
@@ -91,8 +96,10 @@ test("cancelling takes an email out of the outbox, and a failed send stays on di
 			return Promise.resolve();
 		},
 	});
-	await next.restore();
+	const found = await next.restore();
 	await next.flush();
-	expect(subjects.length).toBe(1);
-	expect(subjects[0]).toContain("Subject: Offline");
+	expect(subjects).toEqual([]);
+	expect(found.length).toBe(1);
+	expect(new TextDecoder().decode(found[0].outgoing.raw))
+		.toContain("Subject: Offline");
 });

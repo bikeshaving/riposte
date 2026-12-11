@@ -89,7 +89,31 @@ async function readJSON(path: string): Promise<Record<string, unknown>> {
 	}
 }
 
-async function withState<T>(
+const stateTurns = new Map<string, Promise<unknown>>();
+
+/**
+ * Runs `use` on the state file once every earlier use of it in this process
+ * has finished. Each use opens its own connection, and two at once can fail
+ * with SQLITE_BUSY, most easily while the first creates the tables.
+ */
+function withState<T>(
+	path: string,
+	use: (db: Database) => Promise<T>,
+): Promise<T> {
+	const turn = (stateTurns.get(path) ?? Promise.resolve())
+		.catch(() => undefined)
+		.then(() => openState(path, use));
+	const settled = turn.catch(() => undefined);
+	stateTurns.set(path, settled);
+	void settled.then(() => {
+		if (stateTurns.get(path) === settled) {
+			stateTurns.delete(path);
+		}
+	});
+	return turn;
+}
+
+async function openState<T>(
 	path: string,
 	use: (db: Database) => Promise<T>,
 ): Promise<T> {
