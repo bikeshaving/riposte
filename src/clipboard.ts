@@ -1,4 +1,4 @@
-import {runWithInput} from "./keychain.ts";
+import {runWithInput} from "./config.ts";
 
 export type Run = (
 	command: string,

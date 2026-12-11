@@ -6,11 +6,16 @@ import {
 } from "@b9g/termdom";
 
 import type {ClipboardOptions} from "./clipboard.ts";
-import {MAIL_CELL, MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
-import {type Bindings, PAGER_BINDINGS} from "./keys.ts";
-import type {Message} from "./message.ts";
+import {type Bindings, PAGER_BINDINGS} from "./keys.tsx";
+import {
+	MAIL_CELL,
+	MAIL_POLICY,
+	type MailLoads,
+	type Message,
+	serveMail,
+} from "./message.ts";
 import {Pager, PAGER_STYLE} from "./pager.tsx";
-import {type ParserWindow, prepareMail, preparePlain} from "./render.ts";
+import {type ParserWindow, prepareMail, preparePlain} from "./render.tsx";
 
 export interface PagerOptions {
 	transport?: TerminalTransport;

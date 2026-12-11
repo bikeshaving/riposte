@@ -1,35 +1,67 @@
 import type {Children, Context, Element} from "@b9g/crank";
 
 import {Activity, ACTIVITY_STYLE, Countdown, Glow} from "./activity.tsx";
-import {readAddressBook} from "./addressbook.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
 import {Compose, COMPOSE_STYLE, writtenPart} from "./compose.tsx";
 import {
 	type AccountConfig,
 	accountId,
 	type Config,
+	passwordCommand,
 	saveState,
+	storeSecret,
 } from "./config.ts";
-import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
-import {createDraftBook} from "./drafts.ts";
-import {listIdentities, pickIdentity} from "./identities.ts";
-import type {MailLoads} from "./inline.ts";
-import {markKeys, showKeys} from "./kbd.tsx";
-import {passwordCommand, storeSecret} from "./keychain.ts";
 import {
 	bindingsFor,
 	type HelpGroup,
 	helpGroups,
+	isTyping,
+	keyName,
 	type KeyOverrides,
+	KeyReader,
 	keysFor,
+	markKeys,
 	showKey,
-} from "./keymap.ts";
-import {isTyping, keyName, KeyReader} from "./keys.ts";
-import {type MailtoFields, openExternal} from "./links.ts";
-import {isTextOnly, type Message, readMessage} from "./message.ts";
-import {createOutbox, type Waiting} from "./outbox.ts";
+	showKeys,
+} from "./keys.tsx";
+import {
+	describeUnsubscribe,
+	findUnsubscribe,
+	listName,
+	type MailtoFields,
+	openExternal,
+	postUnsubscribe,
+	type Unsubscribe,
+	unsubscribeDraft,
+} from "./links.ts";
+import {
+	isTextOnly,
+	type MailLoads,
+	type Message,
+	readMessage,
+} from "./message.ts";
+import {Pager, PAGER_STYLE, Skeleton} from "./pager.tsx";
+import {
+	addAddressBook,
+	type Contact,
+	listIdentities,
+	pickIdentity,
+	rankContacts,
+	readAddressBook,
+} from "./people.ts";
+import {highlight, isEmpty, matches, parseQuery, queryTerms} from "./query.ts";
+import {
+	lineHeight,
+	type ParserWindow,
+	prepare,
+	prepareMail,
+	preparePlain,
+} from "./render.tsx";
 import {
 	buildMessage,
+	checkSMTP,
+	createOutbox,
+	deliver,
 	type Draft,
 	draftFrom,
 	emptyDraft,
@@ -38,30 +70,23 @@ import {
 	parseAddress,
 	replyAllDraft,
 	replyDraft,
-} from "./outgoing.ts";
-import {Pager, PAGER_STYLE, Skeleton} from "./pager.tsx";
-import {highlight, isEmpty, matches, parseQuery, queryTerms} from "./query.ts";
-import {
-	type ParserWindow,
-	prepare,
-	prepareMail,
-	preparePlain,
-} from "./render.ts";
+	type SMTPConfig,
+	type Waiting,
+} from "./sending.ts";
 import {Settings, SETTINGS_STYLE} from "./settings.tsx";
-import {checkSMTP, deliver, type SMTPConfig} from "./smtp.ts";
-import type {Folder, Role, Sighting, Store, Summary} from "./store.ts";
-import {buildThreads, messageKey, type Thread} from "./threads.ts";
+import {
+	buildThreads,
+	createDraftBook,
+	type Folder,
+	messageKey,
+	type Role,
+	type Sighting,
+	type Store,
+	type Summary,
+	type Thread,
+} from "./store.ts";
 import {markdownFromHTML} from "./tomarkdown.ts";
 import {authVerdict, trustedServers} from "./trust.ts";
-import {lineHeight} from "./units.ts";
-import {
-	describeUnsubscribe,
-	findUnsubscribe,
-	listName,
-	postUnsubscribe,
-	type Unsubscribe,
-	unsubscribeDraft,
-} from "./unsubscribe.ts";
 
 type Undo =
 	{kind: "group"; entries: Undo[]} |

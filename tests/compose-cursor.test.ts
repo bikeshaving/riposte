@@ -1,7 +1,6 @@
 import {expect, test} from "@b9g/libuild/test";
 
-import {writeDemo} from "../src/demo.ts";
-import {FakeIMAPStore} from "../src/fakeimap.ts";
+import {FakeIMAPStore, writeDemo} from "../src/demo.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
 

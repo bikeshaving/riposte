@@ -3,11 +3,74 @@ import {readdir, readFile} from "node:fs/promises";
 import {expect, test} from "@b9g/libuild/test";
 import {TermDOM} from "@b9g/termdom";
 
-import {writeDemo} from "../src/demo.ts";
-import {FakeIMAPStore} from "../src/fakeimap.ts";
+import {FakeIMAPStore, writeDemo} from "../src/demo.ts";
 import {readMessage} from "../src/message.ts";
-import {type ParserWindow, prepare} from "../src/render.ts";
-import {FakeTerminal} from "./terminal.ts";
+import {type ParserWindow, prepare} from "../src/render.tsx";
+import {openPager} from "../src/view.tsx";
+import {CELL, FakeTerminal, frame} from "./terminal.ts";
+
+const root = new URL("../fixtures/", import.meta.url);
+
+const files = [
+	...(await readdir(root)).filter((name) => name.endsWith(".html")),
+	...(await readdir(new URL("eml/", root))).map((name) => `eml/${name}`),
+	...(await readdir(new URL("mail/", root)))
+		.filter((name) => name.endsWith(".eml"))
+		.map((name) => `mail/${name}`),
+];
+
+for (const file of files) {
+	test(`${file} opens in the message view`, async () => {
+		const message = await readMessage(await readFile(new URL(file, root)));
+		const terminal = new FakeTerminal({cols: 100, rows: 30});
+		const session = await openPager(message, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		try {
+			await frame(session.term);
+			const document = session.term.document as any;
+			const shadow = document.querySelector("mail-view").shadowRoot;
+			expect(shadow.querySelector("mail-body").textContent.trim().length)
+				.toBeGreaterThan(0);
+			expect(shadow.querySelector("script")).toBe(null);
+			const scroller = document.querySelector(".scroller");
+			const body = shadow.querySelector("mail-body");
+			if (body.getBoundingClientRect().height > scroller.clientHeight) {
+				expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+			}
+		} finally {
+			await session.term.dispose();
+		}
+	});
+}
+
+test("the fixture module lists the fixtures on disk", async () => {
+	const {fixtureModule, target} = await import("../scripts/fixtures.ts");
+	expect(await readFile(target, "utf8")).toBe(await fixtureModule());
+});
+
+test("the fake server holds the demo, and keeps UTF-8 intact", async () => {
+	const store = await FakeIMAPStore.start();
+	try {
+		await writeDemo(store, Date.parse("2026-09-29T12:00:00Z"), {ada: true});
+		const folders = await store.folders();
+		expect(folders.map((folder) => folder.role).filter(Boolean).sort())
+			.toEqual(["archive", "drafts", "inbox", "junk", "sent", "trash"]);
+		const inbox = folders.find((folder) => folder.role === "inbox")!;
+		expect((await store.list(inbox)).length).toBeGreaterThan(20);
+		const id = await store.saveTo(
+			".",
+			new TextEncoder().encode(
+				"From: a@example.com\r\nSubject: Café\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nNaïve café — ✓\r\n",
+			),
+		);
+		const message = await readMessage(await store.read(id));
+		expect(message.text.trim()).toBe("Naïve café — ✓");
+	} finally {
+		await store.close();
+	}
+});
 
 const wild = new URL("../fixtures/wild/", import.meta.url);
 const mail = new URL("../fixtures/mail/", import.meta.url);

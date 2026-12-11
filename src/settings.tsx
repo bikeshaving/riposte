@@ -2,9 +2,9 @@
  * The settings page: keys first, set the way a game's controls screen sets
  * them, then reading preferences. The app feeds it keys and draws view().
  */
+
 import type {Children} from "@b9g/crank";
 
-import {markKeys, showKeys} from "./kbd.tsx";
 import {
 	actionLabel,
 	ACTIONS,
@@ -14,11 +14,13 @@ import {
 	type KeyContext,
 	type KeyOverrides,
 	keysFor,
+	markKeys,
 	REQUIRED,
 	RESERVED,
 	setKeys,
 	showKey,
-} from "./keymap.ts";
+	showKeys,
+} from "./keys.tsx";
 
 export const SETTINGS_STYLE = `
 	.settings { display: flex; flex: 1; min-height: 0; }

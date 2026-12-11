@@ -4,13 +4,14 @@
  *
  *   node scripts/node-check.ts    (after bun run build; Node 22.18 or later)
  */
+
 import {execFileSync} from "node:child_process";
 import {mkdtemp, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
-import {Cache} from "../src/cache.ts";
 import {readState, saveState} from "../src/config.ts";
+import {Cache} from "../src/store.ts";
 
 if ((globalThis as {Bun?: unknown}).Bun) {
 	throw new Error("Run this with node, not bun.");

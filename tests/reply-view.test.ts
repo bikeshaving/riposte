@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {expect, test} from "@b9g/libuild/test";
 
 import type {Config} from "../src/config.ts";
-import {FakeIMAPStore} from "../src/fakeimap.ts";
+import {FakeIMAPStore} from "../src/demo.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, click, FakeTerminal, frame, type} from "./terminal.ts";
 

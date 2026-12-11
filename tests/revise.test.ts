@@ -1,7 +1,7 @@
 import {expect, test} from "@b9g/libuild/test";
 import {TermDOM} from "@b9g/termdom";
 
-import {installGlobals} from "../src/globals.ts";
+import {installGlobals} from "../src/start.tsx";
 import {FakeTerminal, frame, type} from "./terminal.ts";
 
 const terminal = new FakeTerminal({cols: 40, rows: 12});

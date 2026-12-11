@@ -1,10 +1,9 @@
 import {expect, test} from "@b9g/libuild/test";
 
 import type {AccountConfig, Config} from "../src/config.ts";
-import {writeDemo} from "../src/demo.ts";
-import {FakeIMAPStore} from "../src/fakeimap.ts";
+import {FakeIMAPStore, writeDemo} from "../src/demo.ts";
+import type {AccountSettings} from "../src/sending.ts";
 import {openApp} from "../src/start.tsx";
-import type {AccountSettings} from "../src/verify.ts";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
 
 const config: Config = {from: "", smtp: null, imap: null};

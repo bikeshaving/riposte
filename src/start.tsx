@@ -6,30 +6,57 @@ import {
 } from "@b9g/termdom";
 
 import {type AccountControl, App, APP_STYLE, type AppProps} from "./app.tsx";
-import {cachePath} from "./cache.ts";
 import type {ClipboardOptions} from "./clipboard.ts";
 import {loadEditor} from "./compose.tsx";
 import {
 	type AccountConfig,
 	accountId,
 	type Config,
+	deleteSecret,
+	passwordCommand,
 	removeAccount,
 	saveAccount,
+	storeSecret,
 	useAccount,
 } from "./config.ts";
-import {installGlobals} from "./globals.ts";
 import {IMAPStore} from "./imap.ts";
-import {MAIL_CELL, MAIL_POLICY, type MailLoads, serveMail} from "./inline.ts";
-import {deleteSecret, passwordCommand, storeSecret} from "./keychain.ts";
 import {openExternal} from "./links.ts";
+import {MAIL_CELL, MAIL_POLICY, type MailLoads, serveMail} from "./message.ts";
 import {
 	Onboarding,
 	ONBOARDING_STYLE,
 	type OnboardingProps,
 } from "./onboarding.tsx";
+import {verifyAccount} from "./sending.ts";
 import {statsDirectory, watchStats} from "./stats.ts";
-import type {Store} from "./store.ts";
-import {verifyAccount} from "./verify.ts";
+import {cachePath, type Store} from "./store.ts";
+
+const NAMES = [
+	"document",
+	"window",
+	"customElements",
+	"HTMLElement",
+	"Node",
+	"Element",
+	"Text",
+	"NodeFilter",
+	"Range",
+	"Selection",
+	"Event",
+	"CustomEvent",
+	"MutationObserver",
+	"getComputedStyle",
+];
+
+export function installGlobals(window: object): void {
+	for (const name of NAMES) {
+		Object.defineProperty(globalThis, name, {
+			value: (window as Record<string, unknown>)[name],
+			configurable: true,
+			writable: true,
+		});
+	}
+}
 
 export interface AppSession {
 	term: TermDOM;

@@ -3,14 +3,14 @@
  * keeps what riposte writes twice: as timed events for an asciinema cast,
  * and as the screen a headless xterm ends up showing, for an SVG.
  */
+
 import {EventEmitter} from "node:events";
 
 import {type TerminalTransport, transportFromProcess} from "@b9g/termdom";
 import {Unicode11Addon} from "@xterm/addon-unicode11";
 import {Terminal} from "@xterm/headless";
 
-import {writeDemo} from "../src/demo.ts";
-import {FakeIMAPStore} from "../src/fakeimap.ts";
+import {FakeIMAPStore, writeDemo} from "../src/demo.ts";
 import {type AppSession, openApp} from "../src/start.tsx";
 
 export const CELL = {width: 8, height: 16};

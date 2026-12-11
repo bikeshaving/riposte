@@ -1,16 +1,15 @@
 #!/usr/bin/env -S bun --smol
+
 import {existsSync, readFileSync, statSync} from "node:fs";
 import {parseArgs} from "node:util";
 
 import pkg from "../package.json" with {type: "json"};
-import {cachePath} from "../src/cache.ts";
-import {loadConfig} from "../src/config.ts";
-import {writeDemo} from "../src/demo.ts";
-import {errorLogPath, logStrayErrors} from "../src/errors.ts";
-import {FakeIMAPStore} from "../src/fakeimap.ts";
+import {errorLogPath, loadConfig, logStrayErrors} from "../src/config.ts";
+import {FakeIMAPStore, writeDemo} from "../src/demo.ts";
 import {IMAPStore} from "../src/imap.ts";
 import {readMessage} from "../src/message.ts";
 import {openApp} from "../src/start.tsx";
+import {cachePath} from "../src/store.ts";
 import {openPager} from "../src/view.tsx";
 
 const USAGE = `Usage:

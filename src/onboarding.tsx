@@ -1,16 +1,16 @@
 import type {Context, Element} from "@b9g/crank";
 
-import type {AccountConfig} from "./config.ts";
-import {passwordCommand} from "./keychain.ts";
-import {keyName} from "./keys.ts";
 import {
+	type AccountConfig,
 	detectProvider,
 	isAddress,
 	normalizeAppPassword,
+	passwordCommand,
 	type Provider,
 	PROVIDERS,
-} from "./providers.ts";
-import type {AccountSettings} from "./verify.ts";
+} from "./config.ts";
+import {keyName} from "./keys.tsx";
+import type {AccountSettings} from "./sending.ts";
 
 export const ONBOARDING_STYLE = `
 	.onboarding { display: flex; flex-direction: column; height: 100%; }

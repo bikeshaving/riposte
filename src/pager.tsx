@@ -14,27 +14,35 @@ import {
 	safeName,
 } from "./attachments.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
-import {findText} from "./find.ts";
-import {KBD_STYLE, markKeys, showKeys} from "./kbd.tsx";
 import {
 	type Bindings,
 	isTyping,
+	KBD_STYLE,
 	keyName,
 	KeyReader,
+	markKeys,
 	PAGER_BINDINGS,
-} from "./keys.ts";
+	showKeys,
+} from "./keys.tsx";
 import {
 	decideLink,
 	describeLink,
+	findUnsubscribe,
 	type LinkReport,
+	listName,
 	type MailtoFields,
 	openExternal,
 	parseMailto,
 	unwrapRedirect,
 } from "./links.ts";
-import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
 import {htmlFromText, isTextOnly, type Message} from "./message.ts";
-import {toggleQuote} from "./quotes.ts";
+import {
+	findText,
+	lineHeight,
+	MESSAGE_VIEW_STYLE,
+	MessageView,
+	toggleQuote,
+} from "./render.tsx";
 import {markdownFromHTML} from "./tomarkdown.ts";
 import {
 	authVerdict,
@@ -45,8 +53,6 @@ import {
 	type Verdict,
 	verdictMark,
 } from "./trust.ts";
-import {lineHeight} from "./units.ts";
-import {findUnsubscribe, listName} from "./unsubscribe.ts";
 
 export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}

@@ -6,9 +6,8 @@ import {expect, test} from "@b9g/libuild/test";
 import {SMTPServer} from "smtp-server";
 
 import {type Config, readOutbox} from "../src/config.ts";
-import {FakeIMAPStore} from "../src/fakeimap.ts";
-import {createOutbox} from "../src/outbox.ts";
-import {emptyDraft} from "../src/outgoing.ts";
+import {FakeIMAPStore} from "../src/demo.ts";
+import {createOutbox, emptyDraft} from "../src/sending.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
 

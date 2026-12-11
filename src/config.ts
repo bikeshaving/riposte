@@ -1,15 +1,310 @@
+import {spawn} from "node:child_process";
 import {existsSync} from "node:fs";
-import {chmod, mkdir, readFile} from "node:fs/promises";
-import {hostname, userInfo} from "node:os";
+import {appendFile, chmod, mkdir, readFile} from "node:fs/promises";
+import {homedir, hostname, userInfo} from "node:os";
 import {dirname, join} from "node:path";
 
-import {Database, table, z} from "@b9g/zen";
+import {Database, type Driver, table, z} from "@b9g/zen";
 
 import type {IMAPConfig} from "./imap.ts";
-import type {KeyOverrides} from "./keymap.ts";
-import {directory} from "./paths.ts";
-import type {SMTPConfig} from "./smtp.ts";
-import {openSQLite} from "./sqlite.ts";
+import type {KeyOverrides} from "./keys.tsx";
+import type {SMTPConfig} from "./sending.ts";
+
+export type Kind = "config" | "state" | "cache";
+
+const XDG = {
+	config: ["XDG_CONFIG_HOME", ".config"],
+	state: ["XDG_STATE_HOME", join(".local", "state")],
+	cache: ["XDG_CACHE_HOME", ".cache"],
+} as const;
+
+/**
+ * Where riposte keeps a kind of file. An XDG variable wins everywhere. Without
+ * one, Windows uses its AppData folders and every other system the XDG
+ * defaults under the home folder.
+ */
+export function directory(
+	kind: Kind,
+	env: Record<string, string | undefined>,
+	platform: string = process.platform,
+): string {
+	const [variable, fallback] = XDG[kind];
+	if (env[variable]) {
+		return join(env[variable]!, "riposte");
+	}
+
+	if (platform !== "win32") {
+		return join(homedir(), fallback, "riposte");
+	}
+
+	if (kind === "config") {
+		const roaming = env.APPDATA || join(homedir(), "AppData", "Roaming");
+		return join(roaming, "riposte");
+	}
+
+	const local = env.LOCALAPPDATA || join(homedir(), "AppData", "Local");
+	return join(local, "riposte", kind === "cache" ? "Cache" : "State");
+}
+
+/**
+ * A driver for the SQLite file at `path`: Bun's own under Bun, and Node's
+ * built-in node:sqlite (22.13 and later) under Node, so neither needs a
+ * native module installed.
+ */
+export async function openSQLite(path: string): Promise<Driver> {
+	if ((globalThis as {Bun?: unknown}).Bun) {
+		const {default: BunDriver} = await import("@b9g/zen/bun");
+		return new BunDriver(`sqlite://${path}`);
+	}
+
+	const {default: NodeDriver} = await import("@b9g/zen/node");
+	return new NodeDriver(`file:${path}`);
+}
+
+export interface Provider {
+	id: "gmail" | "icloud";
+	name: string;
+	domains: string[];
+	imap: Omit<IMAPConfig, "user" | "passwordCommand">;
+	smtp: Omit<SMTPConfig, "user" | "passwordCommand">;
+	appPasswordURL: string;
+	steps: string[];
+}
+
+export const PROVIDERS: Provider[] = [
+	{
+		id: "gmail",
+		name: "Gmail",
+		domains: ["gmail.com", "googlemail.com"],
+		imap: {host: "imap.gmail.com", port: 993, secure: true},
+		smtp: {host: "smtp.gmail.com", port: 465, secure: true},
+		appPasswordURL: "https://myaccount.google.com/apppasswords",
+		steps: [
+			"Gmail needs an app password, not your normal password.",
+			"2-Step Verification has to be on for your Google account.",
+			"Create one named riposte, then paste the 16 letters here.",
+		],
+	},
+	{
+		id: "icloud",
+		name: "iCloud Mail",
+		domains: ["icloud.com", "me.com", "mac.com"],
+		imap: {host: "imap.mail.me.com", port: 993, secure: true},
+		smtp: {
+			host: "smtp.mail.me.com",
+			port: 587,
+			secure: false,
+			requireTLS: true,
+		},
+		appPasswordURL: "https://account.apple.com/account/manage",
+		steps: [
+			"iCloud needs an app-specific password, not your Apple Account password.",
+			"Open Sign-In and Security, then App-Specific Passwords.",
+			"Create one named riposte, then paste it here.",
+		],
+	},
+];
+
+export function detectProvider(address: string): Provider | undefined {
+	const domain = address.trim().toLowerCase().split("@")[1] ?? "";
+	return PROVIDERS.find((provider) => provider.domains.includes(domain));
+}
+
+export function isAddress(address: string): boolean {
+	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim());
+}
+
+export function normalizeAppPassword(password: string): string {
+	return password.replace(/\s+/g, "");
+}
+
+export interface Runner {
+	(command: string, args: string[], input: string): Promise<void>;
+}
+
+export const SERVICE = "riposte";
+
+/** The runtime's own door to the system's credential store. */
+export interface Secrets {
+	get(options: {service: string; name: string}): Promise<string | null>;
+	set(
+		options: {service: string; name: string; value: string},
+	): Promise<void>;
+	delete?(options: {service: string; name: string}): Promise<boolean>;
+}
+
+const builtIn = (globalThis as {Bun?: {secrets?: Secrets}}).Bun?.secrets;
+
+// A password command of this form is read from the credential store by
+// riposte itself. Windows has no program that prints a stored credential.
+const STORED = "secret:";
+
+export function canStoreSecrets(
+	platform = process.platform,
+	secrets: Secrets | undefined = builtIn,
+): boolean {
+	return platform === "darwin" ||
+		platform === "linux" ||
+		(platform === "win32" && !!secrets);
+}
+
+export async function storeSecret(
+	account: string,
+	secret: string,
+	{platform = process.platform, run = runWithInput, secrets = builtIn}: {
+		platform?: string;
+		run?: Runner;
+		secrets?: Secrets;
+	} = {},
+): Promise<void> {
+	if (platform === "win32" && secrets) {
+		await secrets.set({service: SERVICE, name: account, value: secret});
+		return;
+	}
+
+	if (/["\\\n\r]/.test(secret) || /["\\\n\r]/.test(account)) {
+		throw new Error(
+			"Passwords with quotes, backslashes or line breaks can't be stored",
+		);
+	}
+
+	if (platform === "darwin") {
+		await run(
+			"security",
+			["-i"],
+			`add-generic-password -U -a "${account}" -s "${SERVICE}" -w "${secret}"\n`,
+		);
+	} else if (platform === "linux") {
+		await run(
+			"secret-tool",
+			[
+				"store",
+				`--label=riposte (${account})`,
+				"service",
+				SERVICE,
+				"account",
+				account,
+			],
+			secret,
+		);
+	} else {
+		throw new Error("Riposte can't store passwords on this system yet");
+	}
+}
+
+/** Removes a password storeSecret kept. A missing one is not an error. */
+export async function deleteSecret(
+	account: string,
+	{platform = process.platform, run = runWithInput, secrets = builtIn}: {
+		platform?: string;
+		run?: Runner;
+		secrets?: Secrets;
+	} = {},
+): Promise<void> {
+	if (platform === "win32") {
+		if (secrets && secrets.delete) {
+			await secrets.delete({service: SERVICE, name: account});
+		}
+
+		return;
+	}
+
+	if (/["\\\n\r]/.test(account)) {
+		return;
+	}
+
+	const attempt = platform === "darwin"
+		? run(
+			"security",
+			["-i"],
+			`delete-generic-password -a "${account}" -s "${SERVICE}"\n`,
+		)
+		: platform === "linux"
+		? run("secret-tool", ["clear", "service", SERVICE, "account", account], "")
+		: Promise.resolve();
+	await attempt.catch(() => undefined);
+}
+
+export function passwordCommand(
+	account: string,
+	platform = process.platform,
+): string {
+	if (platform === "win32") {
+		return STORED + account;
+	}
+
+	const quoted = shellQuote(account);
+	return platform === "darwin"
+		? `security find-generic-password -a ${quoted} -s ${SERVICE} -w`
+		: `secret-tool lookup service ${SERVICE} account ${quoted}`;
+}
+
+/**
+ * The secret a `secret:` password command names, or undefined when the
+ * command is an ordinary one for the shell.
+ */
+export async function storedSecret(
+	command: string,
+	secrets: Secrets | undefined = builtIn,
+): Promise<string | undefined> {
+	if (!command.startsWith(STORED)) {
+		return undefined;
+	}
+
+	const account = command.slice(STORED.length);
+	const secret = await secrets?.get({service: SERVICE, name: account});
+	if (secret == null) {
+		throw new Error(`No password is stored for ${account}.`);
+	}
+
+	return secret;
+}
+
+export function shellQuote(value: string): string {
+	return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+export function runWithInput(
+	command: string,
+	args: string[],
+	input: string,
+): Promise<void> {
+	return new Promise((resolve, reject) => {
+		const child = spawn(command, args, {stdio: ["pipe", "ignore", "pipe"]});
+		let errors = "";
+		child.stderr.on("data", (chunk) => errors += String(chunk));
+		child.on("error", reject);
+		child.on("close", (code) => {
+			if (code === 0) {
+				resolve();
+			} else {
+				reject(
+					new Error(`${command} failed: ${errors.trim() || `exit ${code}`}`),
+				);
+			}
+		});
+		child.stdin.end(input);
+	});
+}
+
+export function errorLogPath(env: Record<string, string | undefined>): string {
+	return join(directory("cache", env), "errors.log");
+}
+
+export function logStrayErrors(path: string): void {
+	const write = (kind: string) => (error: unknown) => {
+		const detail = error instanceof Error
+			? error.stack ?? error.message
+			: String(error);
+		void mkdir(dirname(path), {recursive: true, mode: 0o700})
+			.then(() =>
+				appendFile(path, `${new Date().toISOString()} ${kind}\n${detail}\n\n`),
+			)
+			.catch(() => undefined);
+	};
+	process.on("unhandledRejection", write("unhandled rejection"));
+	process.on("uncaughtException", write("uncaught exception"));
+}
 
 export interface Config {
 	from: string;

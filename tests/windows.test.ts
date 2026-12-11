@@ -3,12 +3,8 @@ import {execFile} from "node:child_process";
 import {expect, test} from "@b9g/libuild/test";
 
 import {copyText} from "../src/clipboard.ts";
-import {
-	canStoreSecrets,
-	passwordCommand,
-	storeSecret,
-} from "../src/keychain.ts";
-import {password} from "../src/smtp.ts";
+import {canStoreSecrets, passwordCommand, storeSecret} from "../src/config.ts";
+import {password} from "../src/sending.ts";
 
 // These run the real thing, so they only mean something on Windows.
 const windows = process.platform === "win32";

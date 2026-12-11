@@ -2,7 +2,7 @@ import {execFile} from "node:child_process";
 import {appendFile, mkdir, writeFile} from "node:fs/promises";
 import {dirname, join} from "node:path";
 
-import {directory} from "./paths.ts";
+import {directory} from "./config.ts";
 
 interface Runtime {
 	gc(force: boolean): void;

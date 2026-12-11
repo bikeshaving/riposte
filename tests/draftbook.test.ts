@@ -1,8 +1,7 @@
 import {expect, test} from "@b9g/libuild/test";
 
-import {createDraftBook} from "../src/drafts.ts";
-import {emptyDraft} from "../src/outgoing.ts";
-import type {Summary} from "../src/store.ts";
+import {emptyDraft} from "../src/sending.ts";
+import {createDraftBook, type Summary} from "../src/store.ts";
 
 const summary = (
 	id: string,

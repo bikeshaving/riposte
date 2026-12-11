@@ -1,14 +1,190 @@
 import {expect, test} from "@b9g/libuild/test";
 import {TermDOM} from "@b9g/termdom";
 
-import {htmlFromText} from "../src/message.ts";
+import {readFixture} from "../src/demo.ts";
+import {htmlFromText, readMessage} from "../src/message.ts";
 import {
+	foldQuotes,
 	mountMessage,
+	type ParserWindow,
 	prepare,
 	rewriteSelector,
+	sanitize,
+	toggleQuote,
 	usesOwnColors,
-} from "../src/render.ts";
+} from "../src/render.tsx";
 import {FakeTerminal, frame} from "./terminal.ts";
+
+function parse(html: string): Document {
+	const {window} = new TermDOM() as any;
+	return new window.DOMParser().parseFromString(html, "text/html");
+}
+
+test("scripts, frames and handlers are removed", () => {
+	const document = parse(
+		`
+		<script>alert(1)</script>
+		<iframe src="https://example.com"></iframe>
+		<object data="x.swf"></object>
+		<p onclick="alert(1)" onmouseover="x()">text</p>
+		<a href="javascript:alert(1)">link</a>
+		<a href=" java\tscript:alert(1)">tricky</a>
+		<a href="https://example.com">fine</a>
+	`,
+	);
+	sanitize(document);
+	const html = document.body.innerHTML;
+	expect(html).not.toContain("script>");
+	expect(html).not.toContain("iframe");
+	expect(html).not.toContain("object");
+	expect(html).not.toContain("onclick");
+	expect(html).not.toContain("onmouseover");
+	expect(html).not.toContain("javascript");
+	expect(html).toContain('href="https://example.com"');
+});
+
+test("remote images are blocked and counted", () => {
+	const document = parse(
+		`
+		<img src="https://tracker.example/p.gif">
+		<img srcset="https://example.com/a.png 2x">
+		<table background="http://example.com/bg.png"></table>
+		<img src="cid:logo@example.com">
+		<img src="data:image/png;base64,AAAA">
+	`,
+	);
+	const {blocked} = sanitize(document);
+	expect(blocked.length).toBe(3);
+	expect(document.querySelectorAll("img[src]").length).toBe(2);
+	expect(document.querySelector("table")!.hasAttribute("background")).toBe(
+		false,
+	);
+});
+
+test("remote loads in CSS are blocked", () => {
+	const document = parse(
+		`
+		<style>
+			@import url("https://example.com/a.css");
+			@import "https://example.com/b.css";
+			body { background: url(https://example.com/bg.png) #fff; }
+			.logo { background-image: url('cid:logo'); }
+		</style>
+		<div style="background: url(http://example.com/x.png)">x</div>
+	`,
+	);
+	const {blocked} = sanitize(document);
+	const css = document.querySelector("style")!.textContent!;
+	expect(css).not.toContain("example.com");
+	expect(css).toContain("#fff");
+	expect(css).toContain("cid:logo");
+	expect(document.querySelector("div")!.getAttribute("style")).not.toContain(
+		"http",
+	);
+	expect(blocked.length).toBe(4);
+});
+
+test("escaped url() drops the whole stylesheet", () => {
+	const document = parse(
+		"<style>p { color: red; background: \\75rl(https://example.com/x.png) }</style>",
+	);
+	const {blocked} = sanitize(document);
+	expect(document.querySelector("style")!.textContent).toBe("");
+	expect(blocked.length).toBe(1);
+});
+
+test("template contents are sanitized", () => {
+	const document = parse(
+		'<div><template shadowrootmode="open"><img src="https://x.example/p.gif"><script>1</script></template></div>',
+	);
+	sanitize(document);
+	const template = document.querySelector("template");
+	const root: ParentNode = template
+		? template.content
+		: document.querySelector("div")!.shadowRoot!;
+	expect(root.querySelector("script")).toBe(null);
+	expect(root.querySelector("img")!.hasAttribute("src")).toBe(false);
+});
+
+test("remote loads are kept when allowed", () => {
+	const document = parse(
+		'<img src="https://example.com/a.png"><style>p{background:url(https://example.com/b.png)}</style>',
+	);
+	const {blocked} = sanitize(document, {remote: true});
+	expect(blocked.length).toBe(0);
+	expect(document.querySelector("img")!.getAttribute("src")).toBe(
+		"https://example.com/a.png",
+	);
+});
+
+const term = new TermDOM({transport: new FakeTerminal().transport});
+const window = term.window as unknown as ParserWindow;
+
+async function folded(
+	file: string,
+	kind: "html" | "text" = "html",
+): Promise<{did: boolean; start: string; document: Document}> {
+	const message = await readMessage(await readFixture(`mail/${file}`));
+	const html = kind === "html" ? message.html : htmlFromText(message.text);
+	const {document} = prepare(window, html);
+	const did = foldQuotes(document, message.subject);
+	const after = document.querySelector("[data-riposte-fold] + *");
+	const start = after
+		? (after.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 20)
+		: "";
+	return {did, start, document};
+}
+
+test("each mail client's quoted history is folded", async () => {
+	const cases: Array<[string, "html" | "text", string]> = [
+		["client-gmail-thread.eml", "html", "On Tue, 10 Oct 1843"],
+		["client-gmail-thread.eml", "text", "On Tue, 10 Oct 1843"],
+		["client-apple-mail.eml", "html", "On 9 Oct 1843, at 14"],
+		["client-ios-mail.eml", "html", "On Oct 11, 1843, at"],
+		["client-outlook-desktop.eml", "html", "From: Ada Lovelace <"],
+		["client-outlook-desktop.eml", "text", "From: Ada Lovelace <"],
+		["client-outlook-web.eml", "html", ""],
+		["client-long-chain.eml", "html", ""],
+	];
+	for (const [file, kind, start] of cases) {
+		const result = await folded(file, kind);
+		expect({
+			file,
+			kind,
+			did: result.did,
+			start: result.start.slice(0, start.length),
+		})
+			.toEqual({file, kind, did: true, start});
+	}
+});
+
+test("interleaved replies, forwards and short quotes stay open", async () => {
+	for (const file of [
+		"client-mutt-plain.eml",
+		"client-thunderbird.eml",
+		"client-gmail-forward.eml",
+		"mime-flowed-qp.eml",
+	]) {
+		for (const kind of ["html", "text"] as const) {
+			expect({file, kind, did: (await folded(file, kind)).did})
+				.toEqual({file, kind, did: false});
+		}
+	}
+});
+
+test("the fold button shows and hides the quote", async () => {
+	const {document} = await folded("client-gmail-thread.eml");
+	const body = document.createElement("mail-body");
+	body.append(...document.body.childNodes);
+	document.body.append(body);
+	const button = document.querySelector("[data-riposte-fold]")!;
+	expect(button.textContent).toBe("··· show quoted text");
+	toggleQuote(button);
+	expect(body.classList.contains("riposte-quotes")).toBe(true);
+	expect(button.textContent).toBe("··· hide quoted text");
+	toggleQuote(button);
+	expect(body.classList.contains("riposte-quotes")).toBe(false);
+});
 
 test("html and body selectors are rewritten for a shadow root", () => {
 	expect(rewriteSelector("body")).toBe("mail-body");

@@ -14,9 +14,8 @@ import {pathToFileURL} from "node:url";
 
 import {detectMimeType} from "nodemailer/lib/mime-funcs/mime-types";
 
-import {findPart} from "./inline.ts";
 import {openExternal} from "./links.ts";
-import type {InlinePart} from "./message.ts";
+import {findPart, type InlinePart} from "./message.ts";
 
 export interface Attachment {
 	filename: string;
