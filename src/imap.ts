@@ -544,7 +544,7 @@ export class IMAPStore implements Store {
 				draft: message.flags ? message.flags.has("\\Draft") : false,
 				messageId: envelope.messageId ?? "",
 				inReplyTo: envelope.inReplyTo ?? "",
-				references: referencesOf(message.headers),
+				references: parseReferences(message.headers),
 				threadId: message.threadId ?? "",
 			});
 		}
@@ -969,7 +969,7 @@ function hideNotes(folder: Folder, list: Summary[]): Summary[] {
 		: list.filter((summary) => !summary.note);
 }
 
-export function referencesOf(headers: Buffer | undefined): string[] {
+export function parseReferences(headers: Buffer | undefined): string[] {
 	const text = headers ? headers.toString("latin1") : "";
 	const field = text.match(/^references:((?:.*(?:\r?\n[ \t].*)*))/im);
 	return field ? field[1].match(/<[^<>\s]+>/g) ?? [] : [];

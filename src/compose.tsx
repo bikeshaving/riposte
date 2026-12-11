@@ -15,11 +15,11 @@ import {
 } from "./markdown-lines.tsx";
 import {MessageView} from "./message-view.tsx";
 import {
-	addressOf,
-	chipsOf,
 	type Draft,
 	messageHTML,
+	parseAddress,
 	splitAddresses,
+	splitChips,
 } from "./outgoing.ts";
 import {type ParserWindow, prepare} from "./render.ts";
 
@@ -291,11 +291,11 @@ export function *Compose(
 		if (step) {
 			ev.preventDefault();
 			const at = list.findIndex((entry) =>
-				addressOf(entry) === addressOf(sendingAs()));
+				parseAddress(entry) === parseAddress(sendingAs()));
 			const next = list[(at + step + list.length) % list.length];
 			this.refresh(
 				() =>
-				draft.from = addressOf(next) === addressOf(props.from)
+				draft.from = parseAddress(next) === parseAddress(props.from)
 					? undefined
 					: next,
 			);
@@ -359,7 +359,7 @@ export function *Compose(
 							<div class="suggest">
 								{fromList().map((entry) => (
 									<div
-										class={addressOf(entry) === addressOf(sendingAs())
+										class={parseAddress(entry) === parseAddress(sendingAs())
 											? "pick selected"
 											: "pick"}
 									>
@@ -448,7 +448,7 @@ function person(entry: string): {name: string; address: string} {
 	const name = /<[^>]*>$/.test(trimmed)
 		? trimmed.replace(/\s*<[^>]*>$/, "").replace(/^"|"$/g, "")
 		: "";
-	return {name, address: addressOf(trimmed)};
+	return {name, address: parseAddress(trimmed)};
 }
 
 function Person({entry}: {entry: string}): Element {
@@ -463,24 +463,24 @@ function *Recipients(
 	props: RecipientsProps,
 ): Generator<Element> {
 	const {EditableState, Editable} = editable!;
-	const initial = chipsOf(props.value).rest.trim()
+	const initial = splitChips(props.value).rest.trim()
 		? `${props.value.trimEnd()}, `
 		: props.value;
 	const state = new EditableState({value: `${initial}\n`});
 	let suggest = null as {items: Contact[]; index: number} | null;
 	let picked = null as number | null;
 	let text: HTMLElement | null = null;
-	const listOf = () => state.value.replace(/\n$/, "");
+	const listText = () => state.value.replace(/\n$/, "");
 	const area = () => text && text.parentElement as ContentArea | null;
 
 	const suggestNow = () => {
-		const list = listOf();
-		const {chips, rest} = chipsOf(list);
+		const list = listText();
+		const {chips, rest} = splitChips(list);
 		const token = rest.trim();
 		const focused = !!text && text.ownerDocument.activeElement === text;
 		const items = focused && props.contacts && token && !token.includes("<")
 			? matchContacts(props.contacts, token, {
-				skip: splitAddresses(chips.join("")).map(addressOf),
+				skip: splitAddresses(chips.join("")).map(parseAddress),
 			})
 			: [];
 		const typed = token.toLowerCase();
@@ -500,7 +500,7 @@ function *Recipients(
 	};
 
 	const edit = (index: number) => {
-		const {chips, rest} = chipsOf(listOf());
+		const {chips, rest} = splitChips(listText());
 		const entry = chips[index].trim().replace(/,$/, "").trim();
 		const others = chips.filter((_, i) => i !== index).join("");
 		const typed = rest.trim() ? `${rest.trim()}, ` : "";
@@ -510,15 +510,15 @@ function *Recipients(
 
 	const accept = () => {
 		if (suggest) {
-			const done = splitAddresses(chipsOf(listOf()).chips.join(""));
+			const done = splitAddresses(splitChips(listText()).chips.join(""));
 			const picked = formatContact(suggest.items[suggest.index]);
 			setList([...done, picked].join(", ") + ", ");
 		}
 	};
 
 	const commit = () => {
-		const list = listOf();
-		if (chipsOf(list).rest.trim()) {
+		const list = listText();
+		if (splitChips(list).rest.trim()) {
 			setList(`${list.trimEnd()}, `);
 		}
 	};
@@ -556,8 +556,8 @@ function *Recipients(
 			const index = picked;
 			if (key === "<BS>" || key === "Delete") {
 				ev.preventDefault();
-				const list = listOf();
-				const {chips} = chipsOf(list);
+				const list = listText();
+				const {chips} = splitChips(list);
 				const at = chips.slice(0, index).join("").length;
 				setList(list.slice(0, at) + list.slice(at + chips[index].length), at);
 				return;
@@ -576,9 +576,9 @@ function *Recipients(
 
 		const step = key === "<BS>" || key === "<Left>" || key === "<Right>";
 		if (step && range && range.start === range.end) {
-			const list = listOf();
+			const list = listText();
 			let at = 0;
-			for (const [index, raw] of chipsOf(list).chips.entries()) {
+			for (const [index, raw] of splitChips(list).chips.entries()) {
 				const next = at + raw.length;
 				if (key === "<Right>" ? range.start === at : range.start === next) {
 					ev.preventDefault();
@@ -605,7 +605,7 @@ function *Recipients(
 	};
 
 	const onfocus = () => {
-		const end = listOf().length;
+		const end = listText().length;
 		area()?.setSelectionRange(end, end);
 	};
 
@@ -619,13 +619,13 @@ function *Recipients(
 	};
 
 	this.addEventListener("statechange", () => {
-		const list = listOf();
+		const list = listText();
 		if (list.includes("\n")) {
 			setList(list.replace(/\s*\n\s*/g, ", "));
 			return;
 		}
 
-		const {chips, rest} = chipsOf(list);
+		const {chips, rest} = splitChips(list);
 		if (chips.some((raw) => !raw.endsWith(" "))) {
 			const cursor = area()?.getSelectionRange().start ?? list.length;
 			let moved = cursor;
@@ -655,7 +655,7 @@ function *Recipients(
 			suggestNow();
 		}
 
-		const {chips, rest} = chipsOf(listOf());
+		const {chips, rest} = splitChips(listText());
 		let offset = 0;
 		const shown = chips.map((raw, index) => {
 			const at = offset;
@@ -664,7 +664,7 @@ function *Recipients(
 				return raw;
 			}
 
-			const bad = !addressOf(raw.trim().replace(/,$/, "")).includes("@");
+			const bad = !parseAddress(raw.trim().replace(/,$/, "")).includes("@");
 			const body = raw.replace(/ +$/, "");
 			const classes = ["chip", bad && "bad", index === picked && "picked"]
 				.filter(Boolean).join(" ");
@@ -846,7 +846,7 @@ function *Body(this: Context<BodyProps>, props: BodyProps): Generator<Element> {
 	let region = undefined as QuoteRegion | null | undefined;
 	for (props of this) {
 		this.after(markCursorLine);
-		const lines = linesOf(props.state.value, props.state.keyer);
+		const lines = splitLines(props.state.value, props.state.keyer);
 		if (region === undefined) {
 			region = findQuote(lines);
 		}
@@ -954,7 +954,7 @@ function withNewline(value: string): string {
 	return value.endsWith("\n") ? value : value + "\n";
 }
 
-function linesOf(value: string, keyer: Keyer): Line[] {
+function splitLines(value: string, keyer: Keyer): Line[] {
 	const lines = value.split("\n");
 	lines.pop();
 	let cursor = 0;

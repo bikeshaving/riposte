@@ -81,7 +81,7 @@ export async function readMessage(
 	};
 }
 
-function bytesOf(part: Part): Uint8Array<ArrayBuffer> {
+function toBytes(part: Part): Uint8Array<ArrayBuffer> {
 	return typeof part.content === "string"
 		? new TextEncoder().encode(part.content)
 		: new Uint8Array(part.content);
@@ -91,7 +91,7 @@ function toInline(part: Part): InlinePart {
 	return {
 		contentId: part.contentId!.replace(/^<|>$/g, ""),
 		mimeType: part.mimeType,
-		content: bytesOf(part),
+		content: toBytes(part),
 	};
 }
 
@@ -106,7 +106,7 @@ function isShown(part: Part): boolean {
 }
 
 function toAttachment(part: Part): Attachment {
-	const content = bytesOf(part);
+	const content = toBytes(part);
 	return {
 		filename: part.filename ?? "",
 		mimeType: part.mimeType,

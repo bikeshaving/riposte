@@ -142,7 +142,7 @@ export async function writeDemo(
 			.filter((m) => ada && m.from.includes("ada@example.com"))
 			.map((m) => m.inReplyTo),
 	);
-	const referencesOf = (id: string | undefined): string[] => {
+	const referenceChain = (id: string | undefined): string[] => {
 		const chain: string[] = [];
 		for (let at = id; at && !chain.includes(at); at = parents.get(at)) {
 			chain.unshift(at);
@@ -167,7 +167,7 @@ export async function writeDemo(
 			date: new Date(now - message.hoursAgo * 3600_000),
 			messageId: message.messageId,
 			inReplyTo: message.inReplyTo,
-			references: referencesOf(message.inReplyTo),
+			references: referenceChain(message.inReplyTo),
 			text: message.markdown ?? message.text,
 			html,
 			attachments: await Promise.all([

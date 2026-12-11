@@ -7,13 +7,13 @@ export type Unsubscribe =
 	{method: "mail"; url: URL} |
 	{method: "web"; url: URL};
 
-function valuesOf(headers: Header[], key: string): string[] {
+function headerValues(headers: Header[], key: string): string[] {
 	return headers
 		.filter((header) => header.key.toLowerCase() === key)
 		.map((header) => header.value);
 }
 
-function linksOf(value: string): URL[] {
+function parseLinks(value: string): URL[] {
 	const links: URL[] = [];
 	for (const match of value.matchAll(/<([^>]*)>/g)) {
 		try {
@@ -28,12 +28,13 @@ function linksOf(value: string): URL[] {
 	return links;
 }
 
-export function unsubscribeOf(headers: Header[]): Unsubscribe | null {
-	const links = valuesOf(headers, "list-unsubscribe").flatMap(linksOf);
+export function findUnsubscribe(headers: Header[]): Unsubscribe | null {
+	const links = headerValues(headers, "list-unsubscribe").flatMap(parseLinks);
 	const web = links.find((url) =>
 		url.protocol === "https:" || url.protocol === "http:");
-	const oneClick = valuesOf(headers, "list-unsubscribe-post").some((value) =>
-		/^\s*List-Unsubscribe=One-Click\s*$/i.test(value));
+	const oneClick = headerValues(headers, "list-unsubscribe-post").some(
+		(value) => /^\s*List-Unsubscribe=One-Click\s*$/i.test(value),
+	);
 	if (web && web.protocol === "https:" && oneClick) {
 		return {method: "post", url: web};
 	}
@@ -47,7 +48,7 @@ export function unsubscribeOf(headers: Header[]): Unsubscribe | null {
 }
 
 export function listName(headers: Header[], from: string): string {
-	const id = valuesOf(headers, "list-id")[0]?.trim();
+	const id = headerValues(headers, "list-id")[0]?.trim();
 	if (id) {
 		const named = id.replace(/\s*<[^>]*>\s*$/, "").replace(/^"|"$/g, "").trim();
 		return named || id.replace(/^<|>$/g, "");

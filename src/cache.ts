@@ -70,7 +70,7 @@ export interface CachedMessage extends Summary {
 	uid: number;
 }
 
-function summaryOf(row: Row<typeof Messages>): Summary {
+function toSummary(row: Row<typeof Messages>): Summary {
 	return {
 		id: row.id,
 		from: row.from,
@@ -209,7 +209,7 @@ export class Cache {
 			ORDER BY date DESC, uid DESC
 			LIMIT ${limit}
 		`;
-		return rows.map(summaryOf);
+		return rows.map(toSummary);
 	}
 
 	async relatives(
@@ -228,7 +228,7 @@ export class Cache {
 				`;
 				found.push(
 					...rows.map((row) => ({
-						...summaryOf(row),
+						...toSummary(row),
 						folder: row.folder,
 						uid: row.uid,
 					})),

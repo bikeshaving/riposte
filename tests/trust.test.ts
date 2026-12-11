@@ -7,8 +7,8 @@ import {
 	formatVerdict,
 	groupHeaders,
 	mimeTree,
+	parseRoute,
 	rawText,
-	routeOf,
 	trustedServers,
 } from "../src/trust.ts";
 
@@ -166,7 +166,7 @@ test("a name's claim spares real senders and catches disguised ones", () => {
 });
 
 test("the route runs oldest first with the delay at each hop", () => {
-	const hops = routeOf(headers);
+	const hops = parseRoute(headers);
 	expect(hops.map((hop) => [hop.from, hop.by])).toEqual([
 		["MTU", "relay-1"],
 		["mail.shop.example", "mx.google.com"],

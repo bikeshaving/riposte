@@ -1,4 +1,4 @@
-import {DOMAIN, siteOf} from "./links.ts";
+import {DOMAIN, toSite} from "./links.ts";
 
 export interface Header {
 	key: string;
@@ -243,7 +243,7 @@ const LIST_HOSTS = new Set([
 const ADDRESS = /[^\s<>"'(),;:@]+@((?:[a-z0-9-]+\.)+[a-z]{2,24})/gi;
 const VIA_LIST = /^\s*\S+\s+via\s+\S/i;
 
-function nameOf(from: string): string {
+function displayName(from: string): string {
 	const angle = from.indexOf("<");
 	return angle < 0 ? "" : from.slice(0, angle).replace(/"/g, "").trim();
 }
@@ -299,7 +299,7 @@ function isClaimedDomain(domain: string, site: string): boolean {
 		return false;
 	}
 
-	const claimed = siteOf(domain);
+	const claimed = toSite(domain);
 	const sameName =
 		claimed.split(".")[0] === site.split(".")[0] &&
 		!CHEAP_TLDS.has(lastLabel(site));
@@ -307,11 +307,11 @@ function isClaimedDomain(domain: string, site: string): boolean {
 }
 
 export function claimIn(from: string): string {
-	const name = nameOf(from).normalize("NFKC").replace(/\p{Cf}/gu, "");
-	const site = siteOf(domainOf(from));
+	const name = displayName(from).normalize("NFKC").replace(/\p{Cf}/gu, "");
+	const site = toSite(addressDomain(from));
 	const addresses = [...name.matchAll(ADDRESS)];
 	const other = addresses.find(
-		(each) => siteOf(each[1].toLowerCase()) !== site,
+		(each) => toSite(each[1].toLowerCase()) !== site,
 	);
 	if (other && !(LIST_HOSTS.has(site) && VIA_LIST.test(name))) {
 		return other[0];
@@ -351,13 +351,13 @@ export function trustedServers(imapHost?: string | null): string[] | null {
 	return imapHost ? PROVIDERS[imapHost.toLowerCase()] ?? null : null;
 }
 
-function domainOf(address: string): string {
+function addressDomain(address: string): string {
 	const match = address.match(/<([^>]+)>/);
 	const bare = (match ? match[1] : address).trim();
 	return bare.slice(bare.lastIndexOf("@") + 1).toLowerCase();
 }
 
-function serverOf(value: string): string {
+function serverName(value: string): string {
 	return value.split(";")[0].trim().split(/\s+/)[0].toLowerCase();
 }
 
@@ -387,15 +387,15 @@ export function authVerdict(
 		return null;
 	}
 
-	const first = serverOf(results[0].value);
+	const first = serverName(results[0].value);
 	const kept = results.filter((header) =>
-		isTrusted(serverOf(header.value), trusted, first),
+		isTrusted(serverName(header.value), trusted, first),
 	);
 	if (!kept.length) {
 		return null;
 	}
 
-	const fromSite = siteOf(domainOf(from));
+	const fromSite = toSite(addressDomain(from));
 	let spf = "";
 	let dmarc = "";
 	const dkim: DKIMResult[] = [];
@@ -420,7 +420,7 @@ export function authVerdict(
 				dkim.push({
 					result,
 					domain,
-					aligned: !!domain && siteOf(domain) === fromSite,
+					aligned: !!domain && toSite(domain) === fromSite,
 				});
 			}
 		}
@@ -437,7 +437,7 @@ export function authVerdict(
 			: !claim && (dmarc === "pass" || (alignedPass && spf !== "fail"))
 		? "good"
 		: "unsure";
-	return {server: serverOf(kept[0].value), spf, dkim, dmarc, level, claim};
+	return {server: serverName(kept[0].value), spf, dkim, dmarc, level, claim};
 }
 
 export function formatVerdict(verdict: Verdict): string {
@@ -466,7 +466,7 @@ export function verdictMark(verdict: Verdict): string {
 }
 
 export function describeVerdict(verdict: Verdict, from: string): string {
-	const domain = domainOf(from);
+	const domain = addressDomain(from);
 	const found = verdict.level === "bad"
 		? `This email failed ${verdict.server}'s checks for ${domain}`
 		: verdict.claim
@@ -502,7 +502,7 @@ function parseDate(text: string): Date | null {
 	return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export function routeOf(headers: Header[]): Hop[] {
+export function parseRoute(headers: Header[]): Hop[] {
 	const hops = headers
 		.filter((header) => header.key === "received")
 		.reverse()
@@ -661,7 +661,7 @@ function headerName(key: string): string {
 		dash + letter.toUpperCase());
 }
 
-function sizeOf(bytes: number): string {
+function formatBinarySize(bytes: number): string {
 	return bytes < 1024
 		? `${bytes} B`
 		: bytes < 1024 * 1024
@@ -684,7 +684,7 @@ export function rawText(
 	}
 
 	if (view === "route") {
-		const hops = routeOf(headers);
+		const hops = parseRoute(headers);
 		if (!hops.length) {
 			return "This message has no Received headers.";
 		}
@@ -709,7 +709,7 @@ export function rawText(
 		return mimeTree(source)
 			.map((part) =>
 				`${"  ".repeat(part.depth)}${part.type}${part.name ? `  ${part.name}` : ""}  ${
-					sizeOf(part.size)
+					formatBinarySize(part.size)
 				}${part.encoding ? `  ${part.encoding}` : ""}`,
 			)
 			.join("\n");
@@ -719,6 +719,6 @@ export function rawText(
 		source.subarray(0, SOURCE_LIMIT),
 	);
 	return source.length > SOURCE_LIMIT
-		? `${text}\n\n(${sizeOf(source.length - SOURCE_LIMIT)} more not shown)`
+		? `${text}\n\n(${formatBinarySize(source.length - SOURCE_LIMIT)} more not shown)`
 		: text;
 }

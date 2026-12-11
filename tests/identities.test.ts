@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {expect, test} from "@b9g/libuild/test";
 
 import {FakeIMAPStore} from "../src/fakeimap.ts";
-import {identitiesOf, pickIdentity} from "../src/identities.ts";
+import {listIdentities, pickIdentity} from "../src/identities.ts";
 import type {Message} from "../src/message.ts";
 
 const message = (fields: Partial<Message>): Message => ({
@@ -26,7 +26,7 @@ test("your addresses: the account, then saved ones, then those you've sent from"
 	const seen = (address: string, name = "") =>
 		({name, address, date: null, sent: true, mine: true});
 	expect(
-		identitiesOf(
+		listIdentities(
 			"Brian Kim <brian@gmail.example>",
 			["brian@bikeshaving.example"],
 			[
@@ -82,10 +82,11 @@ test("Sent mail tells which addresses are yours", async () => {
 		const sightings = await store.sightings();
 		expect(sightings.filter((each) => each.mine).map((each) => each.address))
 			.toEqual(["brian@bikeshaving.example"]);
-		expect(identitiesOf("Brian <brian@gmail.example>", [], sightings)).toEqual([
-			"Brian <brian@gmail.example>",
-			"Brian <brian@bikeshaving.example>",
-		]);
+		expect(
+			listIdentities("Brian <brian@gmail.example>", [], sightings),
+		).toEqual(
+			["Brian <brian@gmail.example>", "Brian <brian@bikeshaving.example>"],
+		);
 	} finally {
 		await rm(root, {recursive: true, force: true});
 	}

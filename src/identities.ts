@@ -1,9 +1,9 @@
 import type {Message} from "./message.ts";
-import {addressOf, splitAddresses} from "./outgoing.ts";
+import {parseAddress, splitAddresses} from "./outgoing.ts";
 import type {Sighting} from "./store.ts";
 import type {Header} from "./trust.ts";
 
-function nameOf(entry: string): string {
+function displayName(entry: string): string {
 	return entry.replace(/\s*<[^>]*>\s*$/, "").replace(/^"|"$/g, "").trim();
 }
 
@@ -18,16 +18,16 @@ function format(name: string, address: string): string {
 	return `${quoted} <${address}>`;
 }
 
-export function identitiesOf(
+export function listIdentities(
 	account: string,
 	saved: string[],
 	sightings: Sighting[] = [],
 ): string[] {
 	const byAddress = new Map<string, string>();
 	const add = (entry: string) => {
-		const address = addressOf(entry);
+		const address = parseAddress(entry);
 		if (address.includes("@") && !byAddress.has(address)) {
-			byAddress.set(address, format(nameOf(entry), address));
+			byAddress.set(address, format(displayName(entry), address));
 		}
 	};
 
@@ -44,7 +44,7 @@ export function identitiesOf(
 		}
 	}
 
-	const fallback = nameOf(account);
+	const fallback = displayName(account);
 	for (const [address, {name}] of [...counts].sort((a, b) =>
 		b[1].count - a[1].count)) {
 		add(format(name || fallback, address));
@@ -60,7 +60,7 @@ export function pickIdentity(
 	identities: string[],
 ): string | null {
 	const addresses = new Map(
-		identities.map((entry) => [addressOf(entry), entry]),
+		identities.map((entry) => [parseAddress(entry), entry]),
 	);
 	const headers: Header[] = message.headers ?? [];
 	const named = [
@@ -70,7 +70,7 @@ export function pickIdentity(
 				.map((header) => header.value)),
 	];
 	for (const entry of named) {
-		const found = addresses.get(addressOf(entry));
+		const found = addresses.get(parseAddress(entry));
 		if (found) {
 			return found;
 		}

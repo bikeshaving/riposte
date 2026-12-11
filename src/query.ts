@@ -66,7 +66,7 @@ export function matches(query: Query, summary: Searchable): boolean {
 		query.words.every((word) => from.includes(word) || subject.includes(word));
 }
 
-export function termsOf(query: Query): {from: string[]; subject: string[]} {
+export function queryTerms(query: Query): {from: string[]; subject: string[]} {
 	return {
 		from: [...query.words, ...query.from],
 		subject: [...query.words, ...query.subject],

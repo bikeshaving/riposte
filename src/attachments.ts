@@ -205,7 +205,7 @@ export async function imageAt(
 	return {filename, mimeType, size: content.length, content};
 }
 
-export function typeOf(attachment: Attachment): string {
+export function fileType(attachment: Attachment): string {
 	const extension = extname(safeName(attachment)).slice(1);
 	if (extension && extension.length <= 5) {
 		return extension.toUpperCase();

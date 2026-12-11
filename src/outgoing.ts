@@ -80,10 +80,10 @@ export function replyAllDraft(
 	original = message.text,
 ): Draft {
 	const draft = replyDraft(message, original);
-	const mine = new Set(me.map(addressOf));
+	const mine = new Set(me.map(parseAddress));
 	const seen = new Set<string>();
 	const keep = (list: string) => splitAddresses(list).filter((entry) => {
-		const address = addressOf(entry);
+		const address = parseAddress(entry);
 		if (!address || mine.has(address) || seen.has(address)) {
 			return false;
 		}
@@ -147,7 +147,7 @@ export function splitAddresses(list: string): string[] {
 	return out;
 }
 
-export function chipsOf(list: string): {chips: string[]; rest: string} {
+export function splitChips(list: string): {chips: string[]; rest: string} {
 	const chips: string[] = [];
 	let start = 0;
 	let quoted = false;
@@ -175,7 +175,7 @@ export function chipsOf(list: string): {chips: string[]; rest: string} {
 	return {chips, rest: list.slice(start)};
 }
 
-export function addressOf(entry: string): string {
+export function parseAddress(entry: string): string {
 	const match = entry.match(/<([^>]+)>/);
 	return (match ? match[1] : entry).trim().toLowerCase();
 }
@@ -352,10 +352,10 @@ export async function buildMessage(
 }
 
 export function newMessageId(from: string): string {
-	return `<${randomUUID()}@${domainOf(from)}>`;
+	return `<${randomUUID()}@${senderDomain(from)}>`;
 }
 
-function domainOf(from: string): string {
+function senderDomain(from: string): string {
 	const match = /@([^\s>]+)>?\s*$/.exec(from);
 	return match ? match[1] : "riposte.invalid";
 }

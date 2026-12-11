@@ -36,7 +36,7 @@ function repliesTo(entry: DraftEntry): string[] {
 	return [inReplyTo, ...references].map((id) => messageKey(id)).filter(Boolean);
 }
 
-function timeOf(entry: DraftEntry): number {
+function savedTime(entry: DraftEntry): number {
 	const {draft, summary} = entry;
 	const date = draft && draft.savedAt
 		? draft.savedAt
@@ -143,7 +143,7 @@ export function createDraftBook(): DraftBook {
 			);
 			return entries
 				.filter((entry) => repliesTo(entry).some((key) => keys.has(key)))
-				.sort((a, b) => timeOf(b) - timeOf(a))[0] ?? null;
+				.sort((a, b) => savedTime(b) - savedTime(a))[0] ?? null;
 		},
 		answers(messageId) {
 			const key = messageKey(messageId);

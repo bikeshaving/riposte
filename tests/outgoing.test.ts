@@ -3,13 +3,13 @@ import {expect, test} from "@b9g/libuild/test";
 import {readMessage} from "../src/message.ts";
 import {
 	buildMessage,
-	chipsOf,
 	draftFrom,
 	emptyDraft,
 	forwardDraft,
 	renderMarkdown,
 	replyAllDraft,
 	replyDraft,
+	splitChips,
 } from "../src/outgoing.ts";
 
 const original = {
@@ -200,12 +200,14 @@ test("an address in angle brackets keeps them in the HTML", () => {
 	);
 });
 
-test("chipsOf splits finished addresses from the one being typed", () => {
-	expect(chipsOf("Ada <ada@example.com>, \"Babbage, C\" <c@x.org>,bo")).toEqual(
+test("splitChips splits finished addresses from the one being typed", () => {
+	expect(
+		splitChips("Ada <ada@example.com>, \"Babbage, C\" <c@x.org>,bo"),
+	).toEqual(
 		{
 			chips: ["Ada <ada@example.com>, ", "\"Babbage, C\" <c@x.org>,"],
 			rest: "bo",
 		},
 	);
-	expect(chipsOf("")).toEqual({chips: [], rest: ""});
+	expect(splitChips("")).toEqual({chips: [], rest: ""});
 });

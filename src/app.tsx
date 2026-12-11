@@ -12,7 +12,7 @@ import {
 } from "./config.ts";
 import {addAddressBook, type Contact, rankContacts} from "./contacts.ts";
 import {createDraftBook} from "./drafts.ts";
-import {identitiesOf, pickIdentity} from "./identities.ts";
+import {listIdentities, pickIdentity} from "./identities.ts";
 import type {MailLoads} from "./inline.ts";
 import {markKeys, showKeys} from "./kbd.tsx";
 import {passwordCommand, storeSecret} from "./keychain.ts";
@@ -29,18 +29,18 @@ import {type MailtoFields, openExternal} from "./links.ts";
 import {isTextOnly, type Message, readMessage} from "./message.ts";
 import {createOutbox, type Waiting} from "./outbox.ts";
 import {
-	addressOf,
 	buildMessage,
 	type Draft,
 	draftFrom,
 	emptyDraft,
 	forwardDraft,
 	newMessageId,
+	parseAddress,
 	replyAllDraft,
 	replyDraft,
 } from "./outgoing.ts";
 import {Pager, PAGER_STYLE, Skeleton} from "./pager.tsx";
-import {highlight, isEmpty, matches, parseQuery, termsOf} from "./query.ts";
+import {highlight, isEmpty, matches, parseQuery, queryTerms} from "./query.ts";
 import {
 	type ParserWindow,
 	prepare,
@@ -50,17 +50,17 @@ import {
 import {Settings, SETTINGS_STYLE} from "./settings.tsx";
 import {checkSMTP, deliver, type SMTPConfig} from "./smtp.ts";
 import type {Folder, Role, Sighting, Store, Summary} from "./store.ts";
-import {messageKey, type Thread, threadsOf} from "./threads.ts";
+import {buildThreads, messageKey, type Thread} from "./threads.ts";
 import {htmlToMarkdown} from "./tomarkdown.ts";
 import {authVerdict, trustedServers} from "./trust.ts";
 import {lineHeight} from "./units.ts";
 import {
 	describeUnsubscribe,
+	findUnsubscribe,
 	listName,
 	postUnsubscribe,
 	type Unsubscribe,
 	unsubscribeDraft,
-	unsubscribeOf,
 } from "./unsubscribe.ts";
 
 type Undo =
@@ -578,8 +578,8 @@ export function *App(
 			threads.clear();
 			const grouped = here()?.role === "drafts"
 				? newestCopies(summaries).map((summary) =>
-					threadsOf([summary], [])[0])
-				: threadsOf(summaries, related);
+					buildThreads([summary], [])[0])
+				: buildThreads(summaries, related);
 			for (const thread of grouped) {
 				threads.set(thread.here[0], thread);
 			}
@@ -595,8 +595,8 @@ export function *App(
 		return marked.rows;
 	};
 	const foundThreads = new Map<Summary, Thread>();
-	const threadOf = (row: Summary): Thread =>
-		threads.get(row) ?? foundThreads.get(row) ?? threadsOf([row], [])[0];
+	const findThread = (row: Summary): Thread =>
+		threads.get(row) ?? foundThreads.get(row) ?? buildThreads([row], [])[0];
 
 	let filtered = {
 		rows: [] as Summary[],
@@ -633,7 +633,7 @@ export function *App(
 		const isFound = (summary: Summary) =>
 			keys.has(summary.id) || keys.has(messageKey(summary.messageId) ?? "");
 		const local = base.filter((row) =>
-			threadOf(row).messages.some((summary) =>
+			findThread(row).messages.some((summary) =>
 				matches(query, summary) || isFound(summary)));
 		const present = new Set<string>();
 		for (const summary of summaries) {
@@ -653,18 +653,18 @@ export function *App(
 		markDrafts(others, book.answers);
 		foundThreads.clear();
 		const extra = new Set<Summary>();
-		for (const thread of threadsOf(others, [])) {
+		for (const thread of buildThreads(others, [])) {
 			foundThreads.set(thread.here[0], thread);
 			extra.add(thread.here[0]);
 		}
 
 		const latest = (row: Summary) =>
-			threadOf(row).latest.date?.getTime() ?? 0;
+			findThread(row).latest.date?.getTime() ?? 0;
 		const rows = [...local, ...extra].sort((a, b) => latest(b) - latest(a));
 		filtered = {rows, base, filter, found, extra};
 		return rows;
 	};
-	const originOf = (summary: Summary): Folder =>
+	const sourceFolder = (summary: Summary): Folder =>
 		found && !summaries.includes(summary) && found.results.includes(summary)
 			? found.folder
 			: here();
@@ -691,7 +691,7 @@ export function *App(
 		let at = 0;
 		let previous: string | null = null;
 		for (const row of list) {
-			const date = threadOf(row).latest.date;
+			const date = findThread(row).latest.date;
 			const day = date ? date.toDateString() : "";
 			const label = day === previous || (previous === null && day === today)
 				? null
@@ -705,7 +705,7 @@ export function *App(
 		laidOut = {list, today, starts, labels, total: at};
 		return laidOut;
 	};
-	const lineOf = (index: number) => {
+	const lineAtIndex = (index: number) => {
 		const {starts, labels} = layout(visible());
 		return (starts[index] ?? 0) + (labels[index] ? 1 : 0);
 	};
@@ -746,12 +746,12 @@ export function *App(
 		const top = Math.ceil(list.scrollTop / line);
 		const bottom = Math.floor((list.scrollTop + list.clientHeight) / line) - 1;
 		let first = indexAtLine(top);
-		if (lineOf(first) < top) {
+		if (lineAtIndex(first) < top) {
 			first++;
 		}
 
 		let last = indexAtLine(bottom);
-		if (lineOf(last) > bottom) {
+		if (lineAtIndex(last) > bottom) {
 			last--;
 		}
 
@@ -789,7 +789,7 @@ export function *App(
 		line ||= lineHeight(document.body);
 		const first = Math.round(list.scrollTop / line);
 		const count = Math.max(1, Math.floor(list.clientHeight / line));
-		const at = lineOf(selected);
+		const at = lineAtIndex(selected);
 		if (at < first) {
 			list.scrollTop = layout(visible()).starts[selected] * line;
 		} else if (at >= first + count) {
@@ -847,7 +847,7 @@ export function *App(
 	const allowsImages = (message: Message) =>
 		!config.offline &&
 		here()?.role !== "junk" &&
-		allowList.has(addressOf(message.from)) &&
+		allowList.has(parseAddress(message.from)) &&
 		checkedSender(message);
 	const togglePlain = () => {
 		refresh(() => plain = !plain);
@@ -937,7 +937,7 @@ export function *App(
 				updateOpened();
 				const index = current
 					? visible().findIndex((row) =>
-						threadOf(row).here.includes(current))
+						findThread(row).here.includes(current))
 					: -1;
 				move(index >= 0 ? index : selected);
 			});
@@ -960,7 +960,7 @@ export function *App(
 			more = next.length >= limit;
 			const index = current
 				? visible().findIndex((row) =>
-					threadOf(row).here.some((summary) => summary.id === current.id))
+					findThread(row).here.some((summary) => summary.id === current.id))
 				: -1;
 			move(index >= 0 ? index : selected);
 		});
@@ -1085,7 +1085,7 @@ export function *App(
 		update();
 		const index = current
 			? visible().findIndex((row) =>
-				threadOf(row).here.some((summary) => summary.id === current.id))
+				findThread(row).here.some((summary) => summary.id === current.id))
 			: -1;
 		move(index >= 0 ? index : selected);
 	};
@@ -1134,7 +1134,7 @@ export function *App(
 		beforeSearch = null;
 		const index = before
 			? visible().findIndex((row) =>
-				threadOf(row).here.some((summary) => summary.id === before))
+				findThread(row).here.some((summary) => summary.id === before))
 			: -1;
 		move(Math.max(0, index));
 	};
@@ -1190,7 +1190,7 @@ export function *App(
 	};
 
 	const readConversation = async (row: Summary): Promise<Opened> => {
-		const thread = threadOf(row);
+		const thread = findThread(row);
 		const emails: ThreadEmail[] = thread.messages
 			.map((summary) => ({summary, shown: null, open: true}));
 		await Promise.all(
@@ -1222,23 +1222,24 @@ export function *App(
 		}
 
 		const conversation = opened;
-		const keyOf = (summary: Summary) =>
+		const summaryKey = (summary: Summary) =>
 			messageKey(summary.messageId) || summary.id;
 		const known = new Map(
 			conversation.emails.map((email) =>
-				[keyOf(email.summary), email]),
+				[summaryKey(email.summary), email]),
 		);
-		const thread = threadsOf(summaries, related).find((each) =>
-			each.messages.some((summary) => known.has(keyOf(summary))));
+		const thread = buildThreads(summaries, related).find((each) =>
+			each.messages.some((summary) => known.has(summaryKey(summary))));
 		if (
-			!thread || thread.messages.every((summary) => known.has(keyOf(summary)))
+			!thread ||
+			thread.messages.every((summary) => known.has(summaryKey(summary)))
 		) {
 			return;
 		}
 
 		const active = conversation.emails[conversation.active];
 		const emails = thread.messages.map((summary) =>
-			known.get(keyOf(summary)) ?? {summary, shown: null, open: false});
+			known.get(summaryKey(summary)) ?? {summary, shown: null, open: false});
 		opened = {
 			...conversation,
 			thread,
@@ -1246,7 +1247,7 @@ export function *App(
 			active: Math.max(0, emails.indexOf(active)),
 		};
 		for (const email of emails) {
-			if (!known.has(keyOf(email.summary))) {
+			if (!known.has(summaryKey(email.summary))) {
 				void readShown(email.summary).then((shown) => {
 					email.shown = shown;
 					email.open = true;
@@ -1258,7 +1259,7 @@ export function *App(
 		}
 	};
 
-	let identities = identitiesOf(config.from, config.identities ?? []);
+	let identities = listIdentities(config.from, config.identities ?? []);
 	let sightings = [] as Sighting[];
 	let contacts = null as Contact[] | null;
 	let gathering = false;
@@ -1271,15 +1272,15 @@ export function *App(
 		Promise.all([store.sightings(), readAddressBook(config)])
 			.then(([seen, book]) => refresh(() => {
 				sightings = seen;
-				identities = identitiesOf(config.from, config.identities ?? [], seen);
-				const me = identities.map(addressOf);
+				identities = listIdentities(config.from, config.identities ?? [], seen);
+				const me = identities.map(parseAddress);
 				contacts = addAddressBook(rankContacts(seen, me), book, me);
 			}), () => gathering = false);
 	};
 
 	const saveIdentities = (saved: string[]) => {
 		config.identities = saved;
-		identities = identitiesOf(config.from, saved, sightings);
+		identities = listIdentities(config.from, saved, sightings);
 		if (config.statePath) {
 			void saveState(config.statePath, {identities: saved}).catch(fail);
 		}
@@ -1288,15 +1289,15 @@ export function *App(
 	const steps: SenderSteps = {check: checkSMTP, storeSecret, ...props.sending};
 	const accountSending = (address: string) => {
 		const account = props.accounts
-			? props.accounts.list().find((a) => addressOf(a.from) === address)
+			? props.accounts.list().find((a) => parseAddress(a.from) === address)
 			: undefined;
 		return account ? account.smtp : undefined;
 	};
 	// A sender set up with :from comes first; then another account's own
 	// address, so an email from it never goes out through this account.
 	const smtpFor = (from: string) =>
-		config.senders?.[addressOf(from)] ??
-		accountSending(addressOf(from)) ??
+		config.senders?.[parseAddress(from)] ??
+		accountSending(parseAddress(from)) ??
 		config.smtp;
 	const saveSender = async (
 		{address, smtp}: {address: string; smtp: SMTPConfig},
@@ -1326,7 +1327,7 @@ export function *App(
 	};
 	const serverCommand = (args: string[]) => {
 		const [address = "", where = "", user = ""] = args;
-		const key = addressOf(address);
+		const key = parseAddress(address);
 		if (key.includes("@") && where === "none") {
 			const {[key]: _, ...rest} = config.senders ?? {};
 			config.senders = rest;
@@ -1361,22 +1362,22 @@ export function *App(
 		const saved = config.identities ?? [];
 		if (verb === "server") {
 			serverCommand(rest);
-		} else if (verb === "add" && addressOf(entry).includes("@")) {
+		} else if (verb === "add" && parseAddress(entry).includes("@")) {
 			saveIdentities([
-				...saved.filter((each) => addressOf(each) !== addressOf(entry)),
+				...saved.filter((each) => parseAddress(each) !== parseAddress(entry)),
 				entry,
 			]);
 			say(`You can send as ${entry} now.`);
 		} else if (verb === "remove" && entry) {
 			saveIdentities(
-				saved.filter((each) => addressOf(each) !== addressOf(entry)),
+				saved.filter((each) => parseAddress(each) !== parseAddress(entry)),
 			);
 			say(`Removed ${entry}.`);
 		} else if (!verb) {
 			say(
 				`You send as ${
 					identities.map((each) => {
-						const server = config.senders?.[addressOf(each)];
+						const server = config.senders?.[parseAddress(each)];
 						return server ? `${each} through ${server.host}` : each;
 					}).join(", ")
 				}.`,
@@ -1390,8 +1391,8 @@ export function *App(
 	let signing: string | null = null;
 	const signatureFor = (from: string) => {
 		const signatures = config.signatures ?? {};
-		return signatures[addressOf(from)] ??
-			signatures[addressOf(config.from)] ??
+		return signatures[parseAddress(from)] ??
+			signatures[parseAddress(config.from)] ??
 			"";
 	};
 
@@ -1438,7 +1439,7 @@ export function *App(
 						message.text ||
 						prepare(window, message.html).document.body.textContent ||
 						"";
-					snippets.set(summary.id, snippetOf(text));
+					snippets.set(summary.id, makeSnippet(text));
 					refresh();
 				})
 				.catch(() => snippets.delete(summary.id));
@@ -1556,7 +1557,7 @@ export function *App(
 		}
 
 		const {message} = opened;
-		const sender = addressOf(message.from);
+		const sender = parseAddress(message.from);
 		const allowing = !allowList.has(sender);
 		if (allowing && !checkedSender(message)) {
 			say(
@@ -1631,13 +1632,13 @@ export function *App(
 			? replyAllDraft(original.message, identities, quoted)
 			: replyDraft(original.message, quoted);
 		const own = identities.find((entry) =>
-			addressOf(entry) === addressOf(original.message.from));
+			parseAddress(entry) === parseAddress(original.message.from));
 		if (own && kind === "reply") {
 			next.to = original.message.to;
 		}
 
 		const from = own ?? pickIdentity(original.message, identities);
-		if (from && addressOf(from) !== addressOf(config.from)) {
+		if (from && parseAddress(from) !== parseAddress(config.from)) {
 			next.from = from;
 		}
 
@@ -1646,8 +1647,8 @@ export function *App(
 
 	const editSignature = (arg: string) => {
 		const [first = "", ...rest] = arg.trim().split(/\s+/);
-		const named = first.includes("@") ? addressOf(first) : "";
-		const address = named || addressOf(config.from);
+		const named = first.includes("@") ? parseAddress(first) : "";
+		const address = named || parseAddress(config.from);
 		const verb = named ? rest.join(" ") : arg.trim();
 		const signatures = {...config.signatures};
 		if (verb === "none") {
@@ -1672,7 +1673,7 @@ export function *App(
 
 		compose({
 			...emptyDraft(),
-			from: identities.find((entry) => addressOf(entry) === address),
+			from: identities.find((entry) => parseAddress(entry) === address),
 			subject: `Signature for ${address}`,
 			body: `${signatures[address] ?? ""}\n`,
 		});
@@ -1960,7 +1961,7 @@ export function *App(
 				messageKey(email.summary.messageId) || email.summary.id),
 		);
 		return list.find((row) =>
-			threadOf(row).messages.some((summary) =>
+			findThread(row).messages.some((summary) =>
 				keys.has(messageKey(summary.messageId) || summary.id))) ??
 			conversation.row;
 	};
@@ -1970,24 +1971,24 @@ export function *App(
 		view === "message" && opened ? openedRow(opened) : visible()[selected];
 	const conversation = () => {
 		const row = currentRow();
-		return row ? threadOf(row).here : [];
+		return row ? findThread(row).here : [];
 	};
 
 	const isPicked = (row: Summary) =>
-		picked.size > 0 && threadOf(row).here.some((each) => picked.has(each.id));
+		picked.size > 0 && findThread(row).here.some((each) => picked.has(each.id));
 	const pickedRows = () =>
 		view === "list" && picked.size ? visible().filter(isPicked) : [];
 	const chosenThreads = () => {
 		const rows = pickedRows();
 		return rows.length
-			? rows.map((row) => threadOf(row).here)
+			? rows.map((row) => findThread(row).here)
 			: [conversation()].filter((thread) => thread.length);
 	};
 	const chosenNow = () => chosenThreads().flat();
 	const pick = (count: number) => {
 		const rows = visible();
 		for (let i = selected; i < Math.min(rows.length, selected + count); i++) {
-			const here = threadOf(rows[i]).here;
+			const here = findThread(rows[i]).here;
 			if (isPicked(rows[i])) {
 				for (const each of here) {
 					picked.delete(each.id);
@@ -2006,7 +2007,7 @@ export function *App(
 				of: identities,
 				forms: new Set(
 					identities.flatMap((entry) => [
-						addressOf(entry),
+						parseAddress(entry),
 						entry.replace(/\s*<[^>]*>\s*$/, "").replace(/^"|"$/g, "").trim()
 							.toLowerCase(),
 					]),
@@ -2019,13 +2020,13 @@ export function *App(
 	};
 	let searched = {
 		filter: "",
-		terms: undefined as ReturnType<typeof termsOf> | undefined,
+		terms: undefined as ReturnType<typeof queryTerms> | undefined,
 	};
 	const searchTerms = () => {
 		if (searched.filter !== filter) {
 			searched = {
 				filter,
-				terms: filter.trim() ? termsOf(parseQuery(filter)) : undefined,
+				terms: filter.trim() ? queryTerms(parseQuery(filter)) : undefined,
 			};
 		}
 
@@ -2033,7 +2034,7 @@ export function *App(
 	};
 
 	const describe = (row: Summary): RowData => {
-		const thread = threadOf(row);
+		const thread = findThread(row);
 		const names: string[] = [];
 		for (const summary of thread.messages) {
 			const name = isMine(summary) ? "me" : summary.from;
@@ -2079,12 +2080,14 @@ export function *App(
 		target: Folder | Role,
 		action: "archive" | "delete" | "spam" | "move",
 	): Promise<void> => {
-		const from = originOf(chosen[0]);
-		const elsewhere = chosen.filter((summary) => originOf(summary) !== from);
+		const from = sourceFolder(chosen[0]);
+		const elsewhere = chosen.filter(
+			(summary) => sourceFolder(summary) !== from,
+		);
 		if (elsewhere.length) {
 			// Picked search results can sit in two folders. Each folder's emails
 			// move together, and each move is undone by itself.
-			const first = chosen.filter((summary) => originOf(summary) === from);
+			const first = chosen.filter((summary) => sourceFolder(summary) === from);
 			await Promise.all([
 				moveTo(first, target, action),
 				moveTo(elsewhere, target, action),
@@ -2230,7 +2233,7 @@ export function *App(
 			return;
 		}
 
-		if (action === "spam" && originOf(chosen[0]).role === "junk") {
+		if (action === "spam" && sourceFolder(chosen[0]).role === "junk") {
 			await moveTo(
 				chosen,
 				folders.find((f) => f.role === "inbox") ?? "inbox",
@@ -2359,7 +2362,7 @@ export function *App(
 			? opened.message
 			: await readMessage(await source(summary.id));
 		const headers = message.headers ?? [];
-		const plan = unsubscribeOf(headers);
+		const plan = findUnsubscribe(headers);
 		if (!plan) {
 			say("This email has no unsubscribe link in its headers.");
 			return;
@@ -2483,7 +2486,7 @@ export function *App(
 			messageKey(summary.messageId) === messageKey(sent.inReplyTo));
 		const mine: Summary = {
 			id: `sent:${outgoing.messageId}`,
-			from: addressOf(sent.from || config.from),
+			from: parseAddress(sent.from || config.from),
 			subject: sent.subject,
 			date: new Date(),
 			seen: true,
@@ -2739,7 +2742,7 @@ export function *App(
 				summaries = [...summaries, ...restored].sort(byDate);
 				move(
 					visible().findIndex((row) =>
-						threadOf(row).here.includes(restored[0])),
+						findThread(row).here.includes(restored[0])),
 				);
 			});
 		}
@@ -3547,7 +3550,7 @@ export function *App(
 			? indexAtLine(Math.floor(listElement.scrollTop / line))
 			: 0;
 		const {starts, labels, total} = layout(list);
-		const chunks = chunksOf(list);
+		const chunks = toChunks(list);
 		const firstChunk = Math.max(
 			0,
 			Math.floor((Math.min(top, selected) - rows()) / CHUNK),
@@ -3598,7 +3601,7 @@ export function *App(
 					busy={loading || busy.size > 0 || view === "opening"}
 				>
 					<span class="name">riposte</span>
-					<span class="account">{addressOf(config.from)}</span>
+					<span class="account">{parseAddress(config.from)}</span>
 					<span class="where" onclick={ontitleclick}>
 						{shownSettings
 							? "Settings"
@@ -3762,7 +3765,7 @@ export function *App(
 							</>
 						)}
 						{view === "opening" && opening && (() => {
-							const thread = threadOf(opening);
+							const thread = findThread(opening);
 							const latest = thread.latest;
 							return (
 								<Skeleton
@@ -3823,7 +3826,7 @@ export function *App(
 								ontoggleplain={toggleShown}
 								blocked={blocked.size}
 								allowed={opened.allowed && opened.images && loaded.size
-									? addressOf(opened.message.from)
+									? parseAddress(opened.message.from)
 									: undefined}
 								keys={document}
 								onquit={() => draft ? closeEditor() : back()}
@@ -3869,7 +3872,7 @@ export function *App(
 	}
 }
 
-export function snippetOf(text: string): string {
+export function makeSnippet(text: string): string {
 	return text
 		.split(/\r?\n/)
 		.filter((line) => !/^\s*>/.test(line) && !/wrote:\s*$/i.test(line))
@@ -3880,7 +3883,7 @@ export function snippetOf(text: string): string {
 		.slice(0, 160);
 }
 
-function chunksOf(list: Summary[]): Summary[][] {
+function toChunks(list: Summary[]): Summary[][] {
 	const chunks: Summary[][] = [];
 	for (let start = 0; start < list.length; start += CHUNK) {
 		chunks.push(list.slice(start, start + CHUNK));

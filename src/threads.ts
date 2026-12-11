@@ -11,7 +11,7 @@ export function messageKey(id = ""): string {
 	return id.trim().replace(/^<|>$/g, "").toLowerCase();
 }
 
-export function threadsOf(here: Summary[], related: Summary[]): Thread[] {
+export function buildThreads(here: Summary[], related: Summary[]): Thread[] {
 	const parent = new Map<string, string>();
 	const root = (node: string): string => {
 		let at = node;

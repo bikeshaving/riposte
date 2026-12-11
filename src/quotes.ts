@@ -22,7 +22,7 @@ const SMALLEST = 100;
 const PLAIN_START =
 	/^(?:-{2,} ?Original Message ?-{2,}|_{10,})[ \t]*$|^From: .+\r?\n(?:Sent|Date): /im;
 
-function textOf(node: Node): string {
+function flatText(node: Node): string {
 	return (node.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
@@ -59,8 +59,8 @@ function isTrailing(start: Element, body: Element): boolean {
 				.filter((quote) => !quote.parentElement?.closest("blockquote"))
 			: [];
 		extra +=
-			textOf(node).length -
-			quotes.reduce((sum, quote) => sum + textOf(quote).length, 0);
+			flatText(node).length -
+			quotes.reduce((sum, quote) => sum + flatText(quote).length, 0);
 	}
 
 	return extra <= TRAILING;
@@ -68,13 +68,13 @@ function isTrailing(start: Element, body: Element): boolean {
 
 function withAttribution(quote: Element): Element {
 	let before = quote.previousElementSibling;
-	while (before && !textOf(before)) {
+	while (before && !flatText(before)) {
 		before = before.previousElementSibling;
 	}
 
 	return before &&
-		ATTRIBUTION.test(textOf(before)) &&
-			textOf(before).length < 300
+		ATTRIBUTION.test(flatText(before)) &&
+			flatText(before).length < 300
 		? before
 		: quote;
 }
@@ -92,7 +92,7 @@ function textAfter(element: Element): string {
 
 function quoteStart(body: Element): Element | null {
 	const outlookWeb = body.querySelector("#divRplyFwdMsg");
-	if (outlookWeb && !FORWARD.test(textOf(outlookWeb))) {
+	if (outlookWeb && !FORWARD.test(flatText(outlookWeb))) {
 		const rule = outlookWeb.previousElementSibling;
 		return rule && rule.localName === "hr" ? rule : outlookWeb;
 	}
@@ -101,7 +101,7 @@ function quoteStart(body: Element): Element | null {
 		(divider) =>
 			/border-top:[^;"]*solid/i.test(divider.getAttribute("style") ?? "") &&
 		/^from:/i.test(
-			divider.localName === "hr" ? textAfter(divider) : textOf(divider),
+			divider.localName === "hr" ? textAfter(divider) : flatText(divider),
 		),
 	);
 	if (outlook) {
@@ -112,7 +112,7 @@ function quoteStart(body: Element): Element | null {
 	const gmail = body.querySelector(".gmail_quote");
 	if (gmail) {
 		const attribution = gmail.querySelector(".gmail_attr");
-		if (!attribution || !FORWARD.test(textOf(attribution))) {
+		if (!attribution || !FORWARD.test(flatText(attribution))) {
 			candidates.push(gmail);
 		}
 	}
@@ -137,7 +137,7 @@ function quoteStart(body: Element): Element | null {
 	return candidates.find((start) => isTrailing(start, body)) ?? null;
 }
 
-function linesOf(element: Element): string {
+function textWithBreaks(element: Element): string {
 	return Array.from(element.childNodes, (node) =>
 		node.nodeType === 1 && (node as Element).localName === "br"
 			? "\n"
@@ -160,14 +160,14 @@ function markdownStart(body: Element): Element | null {
 		const start =
 			block.localName === "hr" &&
 			next &&
-				/^From: .+\n(?:Sent|Date): /i.test(linesOf(next))
+				/^From: .+\n(?:Sent|Date): /i.test(textWithBreaks(next))
 				? block
-				: PLAIN_START.exec(linesOf(block))?.index === 0 ? block : null;
+				: PLAIN_START.exec(textWithBreaks(block))?.index === 0 ? block : null;
 		if (start) {
 			return FORWARD.test(before.slice(-120)) ? null : start;
 		}
 
-		before += ` ${textOf(block)}`;
+		before += ` ${flatText(block)}`;
 	}
 
 	return null;
@@ -211,7 +211,7 @@ export function foldQuotes(document: Document | null, subject = ""): boolean {
 	}
 
 	const hidden = after(start, body).reduce(
-		(sum, node) => sum + textOf(node).length,
+		(sum, node) => sum + flatText(node).length,
 		0,
 	);
 	if (hidden < SMALLEST) {
@@ -221,7 +221,7 @@ export function foldQuotes(document: Document | null, subject = ""): boolean {
 	for (const node of after(start, body)) {
 		if (node.nodeType === 1) {
 			(node as Element).setAttribute("data-riposte-quoted", "");
-		} else if (node.nodeType === 3 && textOf(node)) {
+		} else if (node.nodeType === 3 && flatText(node)) {
 			const span = document!.createElement("span");
 			span.setAttribute("data-riposte-quoted", "");
 			node.parentNode!.insertBefore(span, node);

@@ -6,10 +6,10 @@ import {readFixture} from "../src/fixtures.ts";
 import {readMessage} from "../src/message.ts";
 import {
 	describeUnsubscribe,
+	findUnsubscribe,
 	listName,
 	postUnsubscribe,
 	unsubscribeDraft,
-	unsubscribeOf,
 } from "../src/unsubscribe.ts";
 
 const header = (key: string, value: string) => ({key, value});
@@ -18,7 +18,7 @@ test("one-click unsubscribing posts to the https link", async () => {
 	const message = await readMessage(
 		await readFixture("eml/stalwart-newsletter.eml"),
 	);
-	const plan = unsubscribeOf(message.headers!)!;
+	const plan = findUnsubscribe(message.headers!)!;
 	expect(plan.method).toBe("post");
 	expect(plan.url.href).toBe(
 		"https://news.example.com/unsubscribe?uid=48213&h=6f1c0a",
@@ -30,7 +30,7 @@ test("one-click unsubscribing posts to the https link", async () => {
 
 test("without one-click, an email is sent, and a web page is the last resort", async () => {
 	const message = await readMessage(await readFixture("eml/dovecot-014.eml"));
-	const plan = unsubscribeOf(message.headers!)!;
+	const plan = findUnsubscribe(message.headers!)!;
 	expect(plan.method).toBe("mail");
 	expect(describeUnsubscribe(plan)).toBe(
 		"This sends an email to shapelib-request@lists.example.org.",
@@ -42,7 +42,7 @@ test("without one-click, an email is sent, and a web page is the last resort", a
 		"unsubscribe",
 	]);
 
-	const web = unsubscribeOf([
+	const web = findUnsubscribe([
 		header("list-unsubscribe", "<https://example.com/u?id=1>"),
 	])!;
 	expect([web.method, describeUnsubscribe(web)]).toEqual([
@@ -52,18 +52,20 @@ test("without one-click, an email is sent, and a web page is the last resort", a
 });
 
 test("one-click needs https, and links can be folded across lines", () => {
-	const plain = unsubscribeOf([
+	const plain = findUnsubscribe([
 		header("list-unsubscribe", "<http://example.com/u>"),
 		header("list-unsubscribe-post", "List-Unsubscribe=One-Click"),
 	])!;
 	expect(plain.method).toBe("web");
-	const folded = unsubscribeOf([
+	const folded = findUnsubscribe([
 		header("list-unsubscribe", "<https://example.com/\r\n u?id=1>"),
 		header("list-unsubscribe-post", "List-Unsubscribe=One-Click"),
 	])!;
 	expect(folded.url.href).toBe("https://example.com/u?id=1");
-	expect(unsubscribeOf([header("list-unsubscribe", "<nonsense>")])).toBe(null);
-	expect(unsubscribeOf([])).toBe(null);
+	expect(findUnsubscribe([header("list-unsubscribe", "<nonsense>")])).toBe(
+		null,
+	);
+	expect(findUnsubscribe([])).toBe(null);
 });
 
 test("the list is named by List-Id, or else by the sender", () => {

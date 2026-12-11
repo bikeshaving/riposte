@@ -82,7 +82,7 @@ const REDIRECT_PARAMS = [
 export const DOMAIN = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}\b/gi;
 const SECOND_LEVEL = new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
 
-export function destinationOf(url: URL): URL | null {
+export function unwrapRedirect(url: URL): URL | null {
 	let current = url;
 	let found: URL | null = null;
 	for (let hops = 0; hops < 3; hops++) {
@@ -107,7 +107,7 @@ export function destinationOf(url: URL): URL | null {
 	return found;
 }
 
-export function siteOf(host: string): string {
+export function toSite(host: string): string {
 	const labels = host.toLowerCase().replace(/\.$/, "").split(".");
 	const keep =
 		labels.length > 2 &&
@@ -134,7 +134,7 @@ export function describeLink(href: string, text = ""): LinkReport {
 		return {shown: url.href, warnings: []};
 	}
 
-	const destination = destinationOf(url);
+	const destination = unwrapRedirect(url);
 	const final = destination ?? url;
 	const shown = destination
 		? `${destination.href}  (through ${url.host})`
@@ -149,8 +149,8 @@ export function describeLink(href: string, text = ""): LinkReport {
 	const named = [...text.matchAll(DOMAIN)]
 		.map((match) => match[0].toLowerCase())
 		.filter((domain) => !text.includes(`@${domain}`));
-	const site = siteOf(final.hostname);
-	if (named.length && !named.some((domain) => siteOf(domain) === site)) {
+	const site = toSite(final.hostname);
+	if (named.length && !named.some((domain) => toSite(domain) === site)) {
 		warnings.push(`The text says ${named[0]}, but the link goes to ${site}`);
 	}
 

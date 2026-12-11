@@ -51,7 +51,7 @@ interface Sheets {
 	upper: string[];
 }
 
-function sheetsOf(root: Node): Sheets {
+function readSheets(root: Node): Sheets {
 	const sheets: Sheets = {hidden: [], upper: []};
 	const document = root.ownerDocument ?? (root as Document);
 	for (const sheet of Array.from(document.styleSheets ?? [])) {
@@ -427,7 +427,7 @@ function blocks(root: Node, context: Context): string {
 const TWICE = /^(\[(?:\\.|[^\]\\])*\]\([^()\s]+\))(?:\n\n\1)+$/gm;
 
 export function htmlToMarkdown(root: Node): string {
-	return blocks(root, {pre: false, sheets: sheetsOf(root)})
+	return blocks(root, {pre: false, sheets: readSheets(root)})
 		.replace(/\n{3,}/g, "\n\n")
 		.replace(TWICE, "$1")
 		.trim();

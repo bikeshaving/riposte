@@ -328,7 +328,7 @@ export function clashes(
 	return found;
 }
 
-export function labelOf(context: KeyContext, action: string): string {
+export function actionLabel(context: KeyContext, action: string): string {
 	for (const group of ACTIONS[context]) {
 		const found = group.actions.find((a) => a.name === action);
 		if (found) {

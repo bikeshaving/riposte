@@ -6,6 +6,7 @@ import type {Children} from "@b9g/crank";
 
 import {markKeys, showKeys} from "./kbd.tsx";
 import {
+	actionLabel,
 	ACTIONS,
 	type Clash,
 	clashes,
@@ -13,7 +14,6 @@ import {
 	type KeyContext,
 	type KeyOverrides,
 	keysFor,
-	labelOf,
 	REQUIRED,
 	RESERVED,
 	setKeys,
@@ -456,7 +456,7 @@ export class Settings {
 				: theirs.filter((k) => k !== clash.key);
 			if (!next.length && REQUIRED[context].includes(clash.action)) {
 				this.choice = null;
-				this.message = `${capitalize(labelOf(context, clash.action))} needs a key.`;
+				this.message = `${capitalize(actionLabel(context, clash.action))} needs a key.`;
 				return;
 			}
 
@@ -475,7 +475,7 @@ export class Settings {
 
 		const next = keys.filter((_, i) => i !== this.slot);
 		if (!next.length && REQUIRED[context].includes(action)) {
-			this.message = `${capitalize(labelOf(context, action))} needs a key.`;
+			this.message = `${capitalize(actionLabel(context, action))} needs a key.`;
 			return;
 		}
 
@@ -497,8 +497,8 @@ export class Settings {
 			const names = found
 				.map((clash) =>
 					clash.same
-						? `${labelOf(context, clash.action)}`
-						: `\`${showKey(clash.key)}\` ${labelOf(context, clash.action)}`)
+						? `${actionLabel(context, clash.action)}`
+						: `\`${showKey(clash.key)}\` ${actionLabel(context, clash.action)}`)
 				.join(", ");
 			const what = found.length === 1 && found[0].same
 				? `\`${showKey(key)}\` is ${names}`

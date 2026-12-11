@@ -7,11 +7,11 @@ import {
 	actOnAttachment,
 	type Attachment,
 	type AttachmentAction,
+	fileType,
 	formatSize,
 	imageAt,
 	openAttachment,
 	safeName,
-	typeOf,
 } from "./attachments.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
 import {findText} from "./find.ts";
@@ -26,11 +26,11 @@ import {
 import {
 	decideLink,
 	describeLink,
-	destinationOf,
 	type LinkReport,
 	type MailtoFields,
 	openExternal,
 	parseMailto,
+	unwrapRedirect,
 } from "./links.ts";
 import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
 import {isTextOnly, type Message, textToHTML} from "./message.ts";
@@ -46,7 +46,7 @@ import {
 	verdictMark,
 } from "./trust.ts";
 import {lineHeight} from "./units.ts";
-import {listName, unsubscribeOf} from "./unsubscribe.ts";
+import {findUnsubscribe, listName} from "./unsubscribe.ts";
 
 export const PAGER_STYLE = `
 	${MESSAGE_VIEW_STYLE}
@@ -426,13 +426,13 @@ export function *Pager(
 
 		return verdicts.get(message) ?? null;
 	};
-	const verdictOf = () => verdictFor(props.message);
+	const shownVerdict = () => verdictFor(props.message);
 
 	const threaded = () => !!props.emails && props.emails.length > 1;
 
-	const listOf = (message: Message) => {
+	const listToLeave = (message: Message) => {
 		const headers = message.headers ?? [];
-		return unsubscribeOf(headers) ? listName(headers, message.from) : "";
+		return findUnsubscribe(headers) ? listName(headers, message.from) : "";
 	};
 	let attachment = 0;
 
@@ -787,7 +787,7 @@ export function *Pager(
 			}
 
 			case "checks":
-				if (verdictOf()) {
+				if (shownVerdict()) {
 					checking = true;
 				} else {
 					notice = "Your provider didn't check this email's sender.";
@@ -1122,7 +1122,7 @@ export function *Pager(
 				addressesIn(shown.to).length + addressesIn(shown.cc).length > 1;
 			const verdict = verdictFor(shown);
 			const files = shown.attachments ?? [];
-			const list = listOf(shown);
+			const list = listToLeave(shown);
 			return (
 				<div class="headers" tabindex={threaded() ? "0" : undefined}>
 					<div class="people">
@@ -1175,7 +1175,7 @@ export function *Pager(
 					{active && attaching && files.map((each, i) => (
 						<div class={attachmentClass(i)}>
 							<span class="name">{safeName(each)}</span>
-							<span class="type">{typeOf(each)}</span>
+							<span class="type">{fileType(each)}</span>
 							<span class="size">{formatSize(each.size)}</span>
 						</div>
 					))}
@@ -1262,7 +1262,7 @@ export function *Pager(
 					</div>
 				</div>
 				{pending && (() => {
-					const destination = destinationOf(pending);
+					const destination = unwrapRedirect(pending);
 					const box = scroller as HTMLElement | null;
 					const rows = box
 						? Math.floor(
@@ -1338,9 +1338,9 @@ export function *Pager(
 							{focusedImage && <>{" · "}<kbd>o</kbd> opens the picture</>}
 						</span>
 					)}
-					{idle && checking && verdictOf() && (
-						<span class={`verdict ${verdictOf()!.level}`}>
-							{describeVerdict(verdictOf()!, message.from)}
+					{idle && checking && shownVerdict() && (
+						<span class={`verdict ${shownVerdict()!.level}`}>
+							{describeVerdict(shownVerdict()!, message.from)}
 						</span>
 					)}
 					{calm && blocked > 0 && (

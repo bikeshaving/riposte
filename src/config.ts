@@ -245,7 +245,7 @@ export async function loadConfig(
 	}
 
 	const state = await readState(path);
-	const accounts = accountsOf(state);
+	const accounts = listAccounts(state);
 	const account =
 		accounts.find((a) => accountId(a) === state.current) ?? accounts[0];
 	return {
@@ -269,7 +269,7 @@ export function accountId(account: AccountConfig): string {
 	return `${account.imap.user}@${account.imap.host}`;
 }
 
-export function accountsOf(state: State): AccountConfig[] {
+export function listAccounts(state: State): AccountConfig[] {
 	return state.accounts ?? (state.account ? [state.account] : []);
 }
 
@@ -283,7 +283,7 @@ export async function saveAccount(
 ): Promise<string> {
 	const path = statePath(env);
 	const id = accountId(account);
-	const accounts = accountsOf(await readState(path));
+	const accounts = listAccounts(await readState(path));
 	const at = accounts.findIndex((a) => accountId(a) === id);
 	const next = at < 0
 		? [...accounts, account]
@@ -298,7 +298,7 @@ export async function removeAccount(
 	id: string,
 ): Promise<AccountConfig[]> {
 	const state = await readState(path);
-	const accounts = accountsOf(state).filter((a) => accountId(a) !== id);
+	const accounts = listAccounts(state).filter((a) => accountId(a) !== id);
 	const current = state.current === id || state.current === undefined
 		? accounts[0] ? accountId(accounts[0]) : ""
 		: state.current;

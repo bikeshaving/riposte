@@ -1,6 +1,6 @@
 import {expect, test} from "@b9g/libuild/test";
 
-import {highlight, matches, parseQuery, termsOf} from "../src/query.ts";
+import {highlight, matches, parseQuery, queryTerms} from "../src/query.ts";
 
 const email = {
 	from: "Charles Babbage",
@@ -35,7 +35,7 @@ test("highlight marks each term, merging overlaps", () => {
 		{text: "card r", match: true},
 		{text: "eader", match: false},
 	]);
-	expect(termsOf(parseQuery("from:ada loom"))).toEqual({
+	expect(queryTerms(parseQuery("from:ada loom"))).toEqual({
 		from: ["loom", "ada"],
 		subject: ["loom"],
 	});
