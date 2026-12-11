@@ -2,7 +2,7 @@ import {expect, test} from "@b9g/libuild/test";
 import {TermDOM} from "@b9g/termdom";
 
 import {readFixture} from "../src/fixtures.ts";
-import {readMessage, textToHTML} from "../src/message.ts";
+import {htmlFromText, readMessage} from "../src/message.ts";
 import {foldQuotes, toggleQuote} from "../src/quotes.ts";
 import {type ParserWindow, prepare} from "../src/render.ts";
 import {FakeTerminal} from "./terminal.ts";
@@ -15,7 +15,7 @@ async function folded(
 	kind: "html" | "text" = "html",
 ): Promise<{did: boolean; start: string; document: Document}> {
 	const message = await readMessage(await readFixture(`mail/${file}`));
-	const html = kind === "html" ? message.html : textToHTML(message.text);
+	const html = kind === "html" ? message.html : htmlFromText(message.text);
 	const {document} = prepare(window, html);
 	const did = foldQuotes(document, message.subject);
 	const after = document.querySelector("[data-riposte-fold] + *");

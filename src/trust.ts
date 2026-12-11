@@ -1,4 +1,4 @@
-import {DOMAIN, toSite} from "./links.ts";
+import {DOMAIN, siteFromHost} from "./links.ts";
 
 export interface Header {
 	key: string;
@@ -299,7 +299,7 @@ function isClaimedDomain(domain: string, site: string): boolean {
 		return false;
 	}
 
-	const claimed = toSite(domain);
+	const claimed = siteFromHost(domain);
 	const sameName =
 		claimed.split(".")[0] === site.split(".")[0] &&
 		!CHEAP_TLDS.has(lastLabel(site));
@@ -308,10 +308,10 @@ function isClaimedDomain(domain: string, site: string): boolean {
 
 export function claimIn(from: string): string {
 	const name = displayName(from).normalize("NFKC").replace(/\p{Cf}/gu, "");
-	const site = toSite(addressDomain(from));
+	const site = siteFromHost(addressDomain(from));
 	const addresses = [...name.matchAll(ADDRESS)];
 	const other = addresses.find(
-		(each) => toSite(each[1].toLowerCase()) !== site,
+		(each) => siteFromHost(each[1].toLowerCase()) !== site,
 	);
 	if (other && !(LIST_HOSTS.has(site) && VIA_LIST.test(name))) {
 		return other[0];
@@ -395,7 +395,7 @@ export function authVerdict(
 		return null;
 	}
 
-	const fromSite = toSite(addressDomain(from));
+	const fromSite = siteFromHost(addressDomain(from));
 	let spf = "";
 	let dmarc = "";
 	const dkim: DKIMResult[] = [];
@@ -420,7 +420,7 @@ export function authVerdict(
 				dkim.push({
 					result,
 					domain,
-					aligned: !!domain && toSite(domain) === fromSite,
+					aligned: !!domain && siteFromHost(domain) === fromSite,
 				});
 			}
 		}

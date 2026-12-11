@@ -141,7 +141,7 @@ export async function until(check: () => unknown, ms = 10000): Promise<void> {
 	}
 }
 
-export function toCast(recorder: Recorder): string {
+export function castFromRecorder(recorder: Recorder): string {
 	const header = {
 		version: 2,
 		width: recorder.cols,
@@ -221,7 +221,7 @@ function px(value: number): string {
 }
 
 /** The screen as an SVG picture of a terminal window. */
-export function toSVG(terminal: Terminal): string {
+export function svgFromTerminal(terminal: Terminal): string {
 	const buffer = terminal.buffer.active;
 	const cell = buffer.getNullCell();
 	const rects: string[] = [];

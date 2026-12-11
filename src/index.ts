@@ -5,7 +5,12 @@ export {
 	keyName,
 	PAGER_BINDINGS,
 } from "./keys.ts";
-export {escapeHTML, type Message, readMessage, textToHTML} from "./message.ts";
+export {
+	escapeHTML,
+	type Message,
+	readMessage,
+	htmlFromText,
+} from "./message.ts";
 export {MessageView, MESSAGE_VIEW_STYLE} from "./message-view.tsx";
 export {Pager, PAGER_STYLE} from "./pager.tsx";
 export {prepare, rewriteSelector, mountMessage} from "./render.ts";

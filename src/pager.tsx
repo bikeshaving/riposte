@@ -33,9 +33,9 @@ import {
 	unwrapRedirect,
 } from "./links.ts";
 import {MESSAGE_VIEW_STYLE, MessageView} from "./message-view.tsx";
-import {isTextOnly, type Message, textToHTML} from "./message.ts";
+import {htmlFromText, isTextOnly, type Message} from "./message.ts";
 import {toggleQuote} from "./quotes.ts";
-import {htmlToMarkdown} from "./tomarkdown.ts";
+import {markdownFromHTML} from "./tomarkdown.ts";
 import {
 	authVerdict,
 	describeVerdict,
@@ -517,7 +517,7 @@ export function *Pager(
 			return null;
 		}
 
-		const text = htmlToMarkdown(body);
+		const text = markdownFromHTML(body);
 		if (!text) {
 			return null;
 		}
@@ -525,7 +525,7 @@ export function *Pager(
 		madeFor = message;
 		madePlain = new (body.ownerDocument.defaultView as unknown as {
 			DOMParser: typeof DOMParser;
-		}).DOMParser().parseFromString(textToHTML(text), "text/html");
+		}).DOMParser().parseFromString(htmlFromText(text), "text/html");
 		return madePlain;
 	};
 

@@ -1,12 +1,12 @@
 import {expect, test} from "@b9g/libuild/test";
 import {TermDOM} from "@b9g/termdom";
 
-import {htmlToMarkdown} from "../src/tomarkdown.ts";
+import {markdownFromHTML} from "../src/tomarkdown.ts";
 
 function convert(html: string): string {
 	const {window} = new TermDOM() as any;
 	const document = new window.DOMParser().parseFromString(html, "text/html");
-	return htmlToMarkdown(document.body);
+	return markdownFromHTML(document.body);
 }
 
 test("paragraphs, headings, emphasis and links become Markdown", () => {

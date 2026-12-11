@@ -272,7 +272,7 @@ export class IMAPStore implements Store {
 		this.known = sortFolders(
 			list
 				.filter((box) => !box.flags.has("\\Noselect"))
-				.map((box) => toFolder(box)),
+				.map((box) => folderFromBox(box)),
 		);
 		const cache = await this.cache();
 		await cache?.setFolders(this.known).catch(() => undefined);
@@ -983,7 +983,7 @@ export function savesSentItself(capabilities: Map<string, unknown>): boolean {
 	return capabilities.has("X-GM-EXT-1");
 }
 
-function toFolder(box: ListResponse): Folder {
+function folderFromBox(box: ListResponse): Folder {
 	const role = box.path.toUpperCase() === "INBOX"
 		? "inbox"
 		: box.specialUse ? SPECIAL_USE[box.specialUse] : undefined;

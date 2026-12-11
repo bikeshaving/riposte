@@ -1,7 +1,7 @@
-import {isTextOnly, type Message, textToHTML} from "./message.ts";
+import {htmlFromText, isTextOnly, type Message} from "./message.ts";
 import {foldQuotes, QUOTE_STYLE} from "./quotes.ts";
 import {sanitize, type SanitizeOptions} from "./sanitize.ts";
-import {htmlToMarkdown} from "./tomarkdown.ts";
+import {markdownFromHTML} from "./tomarkdown.ts";
 
 export const MESSAGE_BASE_STYLE = `
 	:where(*), :where(*)::before, :where(*)::after { box-sizing: content-box; }
@@ -130,13 +130,15 @@ export function preparePlain(
 		return null;
 	}
 
-	const markdown = htmlToMarkdown(prepare(window, message.html).document.body);
+	const markdown = markdownFromHTML(
+		prepare(window, message.html).document.body,
+	);
 	const source = markdown || message.text;
 	if (!source.trim()) {
 		return null;
 	}
 
-	const {document} = prepare(window, textToHTML(source));
+	const {document} = prepare(window, htmlFromText(source));
 	if (markdown) {
 		document.body.setAttribute("data-riposte-made", "");
 	}

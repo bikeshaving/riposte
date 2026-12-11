@@ -1,7 +1,7 @@
 import {expect, test} from "@b9g/libuild/test";
 import {TermDOM} from "@b9g/termdom";
 
-import {textToHTML} from "../src/message.ts";
+import {htmlFromText} from "../src/message.ts";
 import {
 	mountMessage,
 	prepare,
@@ -163,7 +163,7 @@ test("plain text is at most 80 columns wide, centered", async () => {
 	const term = new TermDOM({transport: terminal.transport});
 	const {document, window} = term as any;
 	await term.attach();
-	const {document: mail} = prepare(window, textToHTML("word ".repeat(40)));
+	const {document: mail} = prepare(window, htmlFromText("word ".repeat(40)));
 	document.body.innerHTML = "<div id=host></div>";
 	const root = mountMessage(document.getElementById("host"), mail);
 	await frame(term);

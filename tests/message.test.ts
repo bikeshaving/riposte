@@ -1,7 +1,7 @@
 import {expect, test} from "@b9g/libuild/test";
 
 import {readFixture} from "../src/fixtures.ts";
-import {readMessage, textToHTML} from "../src/message.ts";
+import {htmlFromText, readMessage} from "../src/message.ts";
 
 const encoder = new TextEncoder();
 
@@ -79,12 +79,12 @@ test("an encrypted email says so, and hides its control part", async () => {
 });
 
 test("quoted lines in plain text keep their own depth", () => {
-	const html = textToHTML("hi\n> a\n>> b\n> c\nok").replace(/\n/g, "");
+	const html = htmlFromText("hi\n> a\n>> b\n> c\nok").replace(/\n/g, "");
 	expect(html).toContain(
 		"<p>hi</p><blockquote><p>a</p><blockquote><p>b</p></blockquote><p>c</p></blockquote><p>ok</p>",
 	);
-	expect(textToHTML("a < b\nnext")).toContain("<p>a &lt; b<br>next</p>");
-	expect(textToHTML("Ada \\<ada@example.com> wrote:")).toContain(
+	expect(htmlFromText("a < b\nnext")).toContain("<p>a &lt; b<br>next</p>");
+	expect(htmlFromText("Ada \\<ada@example.com> wrote:")).toContain(
 		'Ada &lt;<a href="mailto:ada@example.com">ada@example.com</a>&gt; wrote:',
 	);
 });

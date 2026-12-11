@@ -107,7 +107,7 @@ export function unwrapRedirect(url: URL): URL | null {
 	return found;
 }
 
-export function toSite(host: string): string {
+export function siteFromHost(host: string): string {
 	const labels = host.toLowerCase().replace(/\.$/, "").split(".");
 	const keep =
 		labels.length > 2 &&
@@ -149,8 +149,8 @@ export function describeLink(href: string, text = ""): LinkReport {
 	const named = [...text.matchAll(DOMAIN)]
 		.map((match) => match[0].toLowerCase())
 		.filter((domain) => !text.includes(`@${domain}`));
-	const site = toSite(final.hostname);
-	if (named.length && !named.some((domain) => toSite(domain) === site)) {
+	const site = siteFromHost(final.hostname);
+	if (named.length && !named.some((domain) => siteFromHost(domain) === site)) {
 		warnings.push(`The text says ${named[0]}, but the link goes to ${site}`);
 	}
 

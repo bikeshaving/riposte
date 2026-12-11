@@ -7,7 +7,13 @@
 import {writeFile} from "node:fs/promises";
 import {join} from "node:path";
 
-import {makeRecorder, openDemo, toSVG, until, wait} from "./recorder.ts";
+import {
+	makeRecorder,
+	openDemo,
+	svgFromTerminal,
+	until,
+	wait,
+} from "./recorder.ts";
 
 const out = join(import.meta.dirname, "..", "docs", "screenshots");
 const recorder = makeRecorder(112, 34);
@@ -18,7 +24,10 @@ const subject = () =>
 
 await until(() => document.querySelectorAll(".row").length > 5);
 await wait(1500);
-await writeFile(join(out, "inbox.svg"), toSVG(await recorder.screen()));
+await writeFile(
+	join(out, "inbox.svg"),
+	svgFromTerminal(await recorder.screen()),
+);
 
 for (let i = 0; i < 40 && !subject().startsWith("Autumn sale"); i++) {
 	recorder.send("j");
@@ -34,6 +43,9 @@ await until(() => document.querySelector(".email.active mail-view"));
 await wait(2000);
 recorder.send("\x04");
 await wait(1500);
-await writeFile(join(out, "newsletter.svg"), toSVG(await recorder.screen()));
+await writeFile(
+	join(out, "newsletter.svg"),
+	svgFromTerminal(await recorder.screen()),
+);
 await session.term.dispose();
 process.exit(0);

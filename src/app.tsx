@@ -51,7 +51,7 @@ import {Settings, SETTINGS_STYLE} from "./settings.tsx";
 import {checkSMTP, deliver, type SMTPConfig} from "./smtp.ts";
 import type {Folder, Role, Sighting, Store, Summary} from "./store.ts";
 import {buildThreads, messageKey, type Thread} from "./threads.ts";
-import {htmlToMarkdown} from "./tomarkdown.ts";
+import {markdownFromHTML} from "./tomarkdown.ts";
 import {authVerdict, trustedServers} from "./trust.ts";
 import {lineHeight} from "./units.ts";
 import {
@@ -466,7 +466,7 @@ function originalMarkdown(window: ParserWindow, message: Message): string {
 	}
 
 	const {document} = prepare(window, message.html);
-	return htmlToMarkdown(document.body) || message.text;
+	return markdownFromHTML(document.body) || message.text;
 }
 
 export function newestCopies(summaries: Summary[]): Summary[] {
@@ -3550,7 +3550,7 @@ export function *App(
 			? indexAtLine(Math.floor(listElement.scrollTop / line))
 			: 0;
 		const {starts, labels, total} = layout(list);
-		const chunks = toChunks(list);
+		const chunks = splitIntoChunks(list);
 		const firstChunk = Math.max(
 			0,
 			Math.floor((Math.min(top, selected) - rows()) / CHUNK),
@@ -3883,7 +3883,7 @@ export function makeSnippet(text: string): string {
 		.slice(0, 160);
 }
 
-function toChunks(list: Summary[]): Summary[][] {
+function splitIntoChunks(list: Summary[]): Summary[][] {
 	const chunks: Summary[][] = [];
 	for (let start = 0; start < list.length; start += CHUNK) {
 		chunks.push(list.slice(start, start + CHUNK));

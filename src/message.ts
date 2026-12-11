@@ -67,31 +67,33 @@ export async function readMessage(
 		subject: email.subject ?? "",
 		date: email.date ?? "",
 		html: encrypted
-			? textToHTML(ENCRYPTED)
-			: email.html ?? textToHTML(email.text ?? ""),
+			? htmlFromText(ENCRYPTED)
+			: email.html ?? htmlFromText(email.text ?? ""),
 		text: email.text ?? "",
 		replyTo: formatAddresses(email.replyTo ?? []),
 		messageId: email.messageId ?? "",
 		references: email.references ?? "",
 		inReplyTo: email.inReplyTo ?? "",
-		inline: email.attachments.filter((part) => part.contentId).map(toInline),
+		inline: email
+			.attachments.filter((part) => part.contentId)
+			.map(inlineFromPart),
 		headers: email.headers.map(({key, value}) => ({key, value})),
 		source: input,
-		attachments: email.attachments.filter(isShown).map(toAttachment),
+		attachments: email.attachments.filter(isShown).map(attachmentFromPart),
 	};
 }
 
-function toBytes(part: Part): Uint8Array<ArrayBuffer> {
+function bytesFromPart(part: Part): Uint8Array<ArrayBuffer> {
 	return typeof part.content === "string"
 		? new TextEncoder().encode(part.content)
 		: new Uint8Array(part.content);
 }
 
-function toInline(part: Part): InlinePart {
+function inlineFromPart(part: Part): InlinePart {
 	return {
 		contentId: part.contentId!.replace(/^<|>$/g, ""),
 		mimeType: part.mimeType,
-		content: toBytes(part),
+		content: bytesFromPart(part),
 	};
 }
 
@@ -105,8 +107,8 @@ function isShown(part: Part): boolean {
 		!part.mimeType.startsWith("text/");
 }
 
-function toAttachment(part: Part): Attachment {
-	const content = toBytes(part);
+function attachmentFromPart(part: Part): Attachment {
+	const content = bytesFromPart(part);
 	return {
 		filename: part.filename ?? "",
 		mimeType: part.mimeType,
@@ -167,7 +169,7 @@ export function isTextOnly(message: Message): boolean {
 	return !message.html || message.html.startsWith(TEXT_ONLY);
 }
 
-export function textToHTML(text: string): string {
+export function htmlFromText(text: string): string {
 	return `${TEXT_ONLY}<div style="max-width: 80ch; margin-inline: auto; overflow-wrap: anywhere">${
 		renderMarkdown(keepQuoteDepths(text), {breaks: true, textOnly: true})
 	}</div></body>`;

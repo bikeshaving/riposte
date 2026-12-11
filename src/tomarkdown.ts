@@ -426,7 +426,7 @@ function blocks(root: Node, context: Context): string {
 // come out as the same line twice.
 const TWICE = /^(\[(?:\\.|[^\]\\])*\]\([^()\s]+\))(?:\n\n\1)+$/gm;
 
-export function htmlToMarkdown(root: Node): string {
+export function markdownFromHTML(root: Node): string {
 	return blocks(root, {pre: false, sheets: readSheets(root)})
 		.replace(/\n{3,}/g, "\n\n")
 		.replace(TWICE, "$1")

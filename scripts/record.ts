@@ -4,7 +4,13 @@
  *
  *   bun scripts/record.ts > riposte.cast
  */
-import {makeRecorder, openDemo, toCast, until, wait} from "./recorder.ts";
+import {
+	castFromRecorder,
+	makeRecorder,
+	openDemo,
+	until,
+	wait,
+} from "./recorder.ts";
 
 const recorder = makeRecorder(100, 30);
 const session = await openDemo(recorder);
@@ -66,6 +72,6 @@ for (const key of "**Yes**, and I'll bring the _cards_ too.") {
 
 recorder.clock.now += 2.5;
 await press("", 0, 200);
-process.stdout.write(toCast(recorder));
+process.stdout.write(castFromRecorder(recorder));
 await session.term.dispose();
 process.exit(0);
