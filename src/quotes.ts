@@ -1,6 +1,6 @@
 export const QUOTE_STYLE = `
-	mail-body:not(.riposte-quotes) [data-riposte-quoted] { display: none !important; }
-	[data-riposte-fold] {
+	mail-body:not(.ripost-quotes) [data-ripost-quoted] { display: none !important; }
+	[data-ripost-fold] {
 		display: block;
 		margin: 1em 0 0;
 		padding: 0;
@@ -10,7 +10,7 @@ export const QUOTE_STYLE = `
 		font: inherit;
 		text-align: left;
 	}
-	[data-riposte-fold]::before, [data-riposte-fold]::after { content: none; }
+	[data-ripost-fold]::before, [data-ripost-fold]::after { content: none; }
 `;
 
 const SHOW = "··· show quoted text";
@@ -146,8 +146,8 @@ function linesOf(element: Element): string {
 
 function markdownStart(body: Element): Element | null {
 	const container =
-		body.querySelector(".riposte-markdown > div") ??
-		(body.classList.contains("riposte-markdown")
+		body.querySelector(".ripost-markdown > div") ??
+		(body.classList.contains("ripost-markdown")
 			? body.querySelector(":scope > div")
 			: null);
 	if (!container) {
@@ -220,10 +220,10 @@ export function foldQuotes(document: Document | null, subject = ""): boolean {
 
 	for (const node of after(start, body)) {
 		if (node.nodeType === 1) {
-			(node as Element).setAttribute("data-riposte-quoted", "");
+			(node as Element).setAttribute("data-ripost-quoted", "");
 		} else if (node.nodeType === 3 && textOf(node)) {
 			const span = document!.createElement("span");
-			span.setAttribute("data-riposte-quoted", "");
+			span.setAttribute("data-ripost-quoted", "");
 			node.parentNode!.insertBefore(span, node);
 			span.append(node);
 		}
@@ -231,7 +231,7 @@ export function foldQuotes(document: Document | null, subject = ""): boolean {
 
 	const button = document!.createElement("button");
 	button.setAttribute("type", "button");
-	button.setAttribute("data-riposte-fold", "");
+	button.setAttribute("data-ripost-fold", "");
 	button.textContent = SHOW;
 	start.parentNode!.insertBefore(button, start);
 	return true;
@@ -240,7 +240,7 @@ export function foldQuotes(document: Document | null, subject = ""): boolean {
 export function toggleQuote(button: Element): void {
 	const body = button.closest("mail-body");
 	if (body) {
-		const open = body.classList.toggle("riposte-quotes");
+		const open = body.classList.toggle("ripost-quotes");
 		button.textContent = open ? HIDE : SHOW;
 	}
 }

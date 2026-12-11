@@ -32,12 +32,12 @@ const store: Store = {
 };
 
 test(":settings changes a key, and the list and help use it at once", async () => {
-	const root = await mkdtemp(join(tmpdir(), "riposte-settings-"));
+	const root = await mkdtemp(join(tmpdir(), "ripost-settings-"));
 	const config: Config = {
 		from: "you@example.com",
 		smtp: null,
 		imap: null,
-		statePath: join(root, "riposte.db"),
+		statePath: join(root, "ripost.db"),
 	};
 	const terminal = new FakeTerminal({cols: 100, rows: 20});
 	const session = await openApp(store, config, {
@@ -150,7 +150,7 @@ test("g2 and :account switch accounts, closing the one left", async () => {
 		expect(closed).toEqual(["home", "work"]);
 		await press(":account add\r");
 		await until(() =>
-			text(".onboarding .title") === "riposte · add an account",
+			text(".onboarding .title") === "ripost · add an account",
 		);
 		expect(text(".onboarding .status")).toContain("back to your mail");
 		await press("\x1b");

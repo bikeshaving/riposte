@@ -18,7 +18,7 @@ async function folded(
 	const html = kind === "html" ? message.html : textToHTML(message.text);
 	const {document} = prepare(window, html);
 	const did = foldQuotes(document, message.subject);
-	const after = document.querySelector("[data-riposte-fold] + *");
+	const after = document.querySelector("[data-ripost-fold] + *");
 	const start = after
 		? (after.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 20)
 		: "";
@@ -67,11 +67,11 @@ test("the fold button shows and hides the quote", async () => {
 	const body = document.createElement("mail-body");
 	body.append(...document.body.childNodes);
 	document.body.append(body);
-	const button = document.querySelector("[data-riposte-fold]")!;
+	const button = document.querySelector("[data-ripost-fold]")!;
 	expect(button.textContent).toBe("··· show quoted text");
 	toggleQuote(button);
-	expect(body.classList.contains("riposte-quotes")).toBe(true);
+	expect(body.classList.contains("ripost-quotes")).toBe(true);
 	expect(button.textContent).toBe("··· hide quoted text");
 	toggleQuote(button);
-	expect(body.classList.contains("riposte-quotes")).toBe(false);
+	expect(body.classList.contains("ripost-quotes")).toBe(false);
 });

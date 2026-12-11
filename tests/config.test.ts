@@ -20,30 +20,30 @@ const account = {
 	smtp: {host: "smtp.example.com", port: 465, secure: true},
 };
 
-test("an old config.json and state.json move into riposte.db once", async () => {
-	const root = await mkdtemp(join(tmpdir(), "riposte-config-"));
+test("an old config.json and state.json move into ripost.db once", async () => {
+	const root = await mkdtemp(join(tmpdir(), "ripost-config-"));
 	const env = {
 		XDG_CONFIG_HOME: join(root, "config"),
 		XDG_STATE_HOME: join(root, "state"),
 	};
 	try {
-		await mkdir(join(root, "config", "riposte"), {recursive: true});
+		await mkdir(join(root, "config", "ripost"), {recursive: true});
 		await writeFile(
-			join(root, "config", "riposte", "config.json"),
+			join(root, "config", "ripost", "config.json"),
 			JSON.stringify({...account, remote: true, bindings: {mailbox: {}}}),
 		);
-		await mkdir(join(root, "state", "riposte"), {recursive: true});
+		await mkdir(join(root, "state", "ripost"), {recursive: true});
 		await writeFile(
-			join(root, "state", "riposte", "state.json"),
+			join(root, "state", "ripost", "state.json"),
 			JSON.stringify({plain: true}),
 		);
 		const config = await loadConfig(env);
 		expect(config.from).toBe(account.from);
 		expect(config.imap).toEqual(account.imap);
 		expect(config.plain).toBe(true);
-		expect(statePath(env)).toBe(join(root, "state", "riposte", "riposte.db"));
+		expect(statePath(env)).toBe(join(root, "state", "ripost", "ripost.db"));
 		await rm(join(root, "config"), {recursive: true});
-		await rm(join(root, "state", "riposte", "state.json"));
+		await rm(join(root, "state", "ripost", "state.json"));
 		expect((await loadConfig(env)).smtp).toEqual(account.smtp);
 	} finally {
 		await rm(root, {recursive: true, force: true});
@@ -51,7 +51,7 @@ test("an old config.json and state.json move into riposte.db once", async () => 
 });
 
 test("saving keeps what else is stored", async () => {
-	const root = await mkdtemp(join(tmpdir(), "riposte-config-"));
+	const root = await mkdtemp(join(tmpdir(), "ripost-config-"));
 	const env = {XDG_STATE_HOME: root, XDG_CONFIG_HOME: join(root, "none")};
 	const path = statePath(env);
 	try {
@@ -68,7 +68,7 @@ test("saving keeps what else is stored", async () => {
 });
 
 test("accounts are added, replaced, opened where you left off and removed", async () => {
-	const root = await mkdtemp(join(tmpdir(), "riposte-config-"));
+	const root = await mkdtemp(join(tmpdir(), "ripost-config-"));
 	const env = {XDG_STATE_HOME: root, XDG_CONFIG_HOME: join(root, "none")};
 	const path = statePath(env);
 	const work = {

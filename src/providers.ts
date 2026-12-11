@@ -22,7 +22,7 @@ export const PROVIDERS: Provider[] = [
 		steps: [
 			"Gmail needs an app password, not your normal password.",
 			"2-Step Verification has to be on for your Google account.",
-			"Create one named riposte, then paste the 16 letters here.",
+			"Create one named ripost, then paste the 16 letters here.",
 		],
 	},
 	{
@@ -40,7 +40,7 @@ export const PROVIDERS: Provider[] = [
 		steps: [
 			"iCloud needs an app-specific password, not your Apple Account password.",
 			"Open Sign-In and Security, then App-Specific Passwords.",
-			"Create one named riposte, then paste it here.",
+			"Create one named ripost, then paste it here.",
 		],
 	},
 ];

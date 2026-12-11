@@ -702,7 +702,7 @@ export function rawText(
 	}
 
 	if (!source) {
-		return "riposte doesn't have this message's source.";
+		return "ripost doesn't have this message's source.";
 	}
 
 	if (view === "mime") {

@@ -69,7 +69,7 @@ test("a reply is sent from the address the email was sent to", () => {
 });
 
 test("Sent mail tells which addresses are yours", async () => {
-	const root = await mkdtemp(join(tmpdir(), "riposte-identities-"));
+	const root = await mkdtemp(join(tmpdir(), "ripost-identities-"));
 	try {
 		const store = await FakeIMAPStore.start();
 		await store.saveTo(

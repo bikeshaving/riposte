@@ -4,7 +4,10 @@ export interface Runner {
 	(command: string, args: string[], input: string): Promise<void>;
 }
 
-export const SERVICE = "riposte";
+export const SERVICE = "ripost";
+
+/** The service riposte, ripost's old name, stored passwords under. */
+export const OLD_SERVICE = "riposte";
 
 /** The runtime's own door to the system's credential store. */
 export interface Secrets {
@@ -18,7 +21,7 @@ export interface Secrets {
 const builtIn = (globalThis as {Bun?: {secrets?: Secrets}}).Bun?.secrets;
 
 // A password command of this form is read from the credential store by
-// riposte itself. Windows has no program that prints a stored credential.
+// ripost itself. Windows has no program that prints a stored credential.
 const STORED = "secret:";
 
 export function canStoreSecrets(
@@ -61,7 +64,7 @@ export async function storeSecret(
 			"secret-tool",
 			[
 				"store",
-				`--label=riposte (${account})`,
+				`--label=ripost (${account})`,
 				"service",
 				SERVICE,
 				"account",
@@ -70,22 +73,28 @@ export async function storeSecret(
 			secret,
 		);
 	} else {
-		throw new Error("Riposte can't store passwords on this system yet");
+		throw new Error("Ripost can't store passwords on this system yet");
 	}
 }
 
 /** Removes a password storeSecret kept. A missing one is not an error. */
 export async function deleteSecret(
 	account: string,
-	{platform = process.platform, run = runWithInput, secrets = builtIn}: {
+	{
+		platform = process.platform,
+		run = runWithInput,
+		secrets = builtIn,
+		service = SERVICE,
+	}: {
 		platform?: string;
 		run?: Runner;
 		secrets?: Secrets;
+		service?: string;
 	} = {},
 ): Promise<void> {
 	if (platform === "win32") {
 		if (secrets && secrets.delete) {
-			await secrets.delete({service: SERVICE, name: account});
+			await secrets.delete({service, name: account});
 		}
 
 		return;
@@ -99,10 +108,10 @@ export async function deleteSecret(
 		? run(
 			"security",
 			["-i"],
-			`delete-generic-password -a "${account}" -s "${SERVICE}"\n`,
+			`delete-generic-password -a "${account}" -s "${service}"\n`,
 		)
 		: platform === "linux"
-		? run("secret-tool", ["clear", "service", SERVICE, "account", account], "")
+		? run("secret-tool", ["clear", "service", service, "account", account], "")
 		: Promise.resolve();
 	await attempt.catch(() => undefined);
 }
@@ -110,6 +119,7 @@ export async function deleteSecret(
 export function passwordCommand(
 	account: string,
 	platform = process.platform,
+	service = SERVICE,
 ): string {
 	if (platform === "win32") {
 		return STORED + account;
@@ -117,8 +127,22 @@ export function passwordCommand(
 
 	const quoted = shellQuote(account);
 	return platform === "darwin"
-		? `security find-generic-password -a ${quoted} -s ${SERVICE} -w`
-		: `secret-tool lookup service ${SERVICE} account ${quoted}`;
+		? `security find-generic-password -a ${quoted} -s ${service} -w`
+		: `secret-tool lookup service ${service} account ${quoted}`;
+}
+
+/**
+ * The service a password command reads from when ripost (or riposte before
+ * it) wrote the command, or undefined for a command the user wrote.
+ */
+export function storedService(
+	command: string,
+	account: string,
+	platform = process.platform,
+): string | undefined {
+	return [SERVICE, OLD_SERVICE].find((service) =>
+		command === passwordCommand(account, platform, service),
+	);
 }
 
 /**
@@ -133,8 +157,12 @@ export async function storedSecret(
 		return undefined;
 	}
 
+	// A Windows command doesn't name its service, so a password riposte
+	// stored is found under the old one.
 	const account = command.slice(STORED.length);
-	const secret = await secrets?.get({service: SERVICE, name: account});
+	const secret =
+		await secrets?.get({service: SERVICE, name: account}) ??
+		await secrets?.get({service: OLD_SERVICE, name: account});
 	if (secret == null) {
 		throw new Error(`No password is stored for ${account}.`);
 	}

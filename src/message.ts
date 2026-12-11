@@ -34,7 +34,7 @@ export interface ReadOptions {
 }
 
 const ENCRYPTED =
-	"This email is encrypted with PGP. Riposte can't open encrypted email yet.";
+	"This email is encrypted with PGP. Ripost can't open encrypted email yet.";
 
 export async function readMessage(
 	input: Uint8Array,
@@ -161,7 +161,7 @@ function keepQuoteDepths(text: string): string {
 	return out.join("\n");
 }
 
-const TEXT_ONLY = '<body class="riposte-markdown">';
+const TEXT_ONLY = '<body class="ripost-markdown">';
 
 export function isTextOnly(message: Message): boolean {
 	return !message.html || message.html.startsWith(TEXT_ONLY);

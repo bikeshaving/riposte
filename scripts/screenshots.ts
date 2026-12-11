@@ -1,5 +1,5 @@
 /**
- * Draws the README's screenshots from the demo mailbox: the cells riposte
+ * Draws the README's screenshots from the demo mailbox: the cells ripost
  * writes, with no screen capture.
  *
  *   bun scripts/screenshots.ts

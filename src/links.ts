@@ -28,7 +28,7 @@ export function decideLink(href: string): LinkDecision {
 
 	return {
 		action: "refuse",
-		reason: `Riposte does not open ${url.protocol} links`,
+		reason: `Ripost does not open ${url.protocol} links`,
 	};
 }
 

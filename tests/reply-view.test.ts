@@ -28,7 +28,7 @@ function mail(n: number, body: string, inReplyTo = ""): Uint8Array {
 test(
 	"a reply is written inside the conversation, which keeps working around it",
 	async () => {
-		const root = await mkdtemp(join(tmpdir(), "riposte-inline-"));
+		const root = await mkdtemp(join(tmpdir(), "ripost-inline-"));
 		const store = await FakeIMAPStore.start();
 		await store.saveTo(".", mail(1, "The first card."), {seen: true});
 		await store.saveTo(
@@ -40,7 +40,7 @@ test(
 			from: "you@example.com",
 			smtp: null,
 			imap: null,
-			statePath: join(root, "riposte.db"),
+			statePath: join(root, "ripost.db"),
 		};
 		const terminal = new FakeTerminal({cols: 80, rows: 30});
 		const session = await openApp(store, config, {
@@ -123,14 +123,14 @@ test(
 test(
 	"d on the draft bar deletes the draft after asking, and z brings it back",
 	async () => {
-		const root = await mkdtemp(join(tmpdir(), "riposte-discard-"));
+		const root = await mkdtemp(join(tmpdir(), "ripost-discard-"));
 		const store = await FakeIMAPStore.start();
 		await store.saveTo(".", mail(1, "The first card."), {seen: true});
 		const config: Config = {
 			from: "you@example.com",
 			smtp: null,
 			imap: null,
-			statePath: join(root, "riposte.db"),
+			statePath: join(root, "ripost.db"),
 		};
 		const terminal = new FakeTerminal({cols: 80, rows: 30});
 		const session = await openApp(store, config, {
@@ -178,14 +178,14 @@ test(
 test(
 	"dragging the line above a reply resizes it",
 	async () => {
-		const root = await mkdtemp(join(tmpdir(), "riposte-split-"));
+		const root = await mkdtemp(join(tmpdir(), "ripost-split-"));
 		const store = await FakeIMAPStore.start();
 		await store.saveTo(".", mail(1, "The first card."), {seen: true});
 		const config: Config = {
 			from: "you@example.com",
 			smtp: null,
 			imap: null,
-			statePath: join(root, "riposte.db"),
+			statePath: join(root, "ripost.db"),
 		};
 		const terminal = new FakeTerminal({cols: 80, rows: 40});
 		const session = await openApp(store, config, {

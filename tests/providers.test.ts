@@ -6,6 +6,7 @@ import {
 	passwordCommand,
 	type Secrets,
 	storedSecret,
+	storedService,
 	storeSecret,
 } from "../src/keychain.ts";
 import {
@@ -89,9 +90,9 @@ test("Windows keeps secrets in its credential store, and reads them back itself"
 
 test("the password command quotes the address for the shell", () => {
 	expect(passwordCommand("ada@gmail.com", "darwin"))
-		.toBe("security find-generic-password -a 'ada@gmail.com' -s riposte -w");
+		.toBe("security find-generic-password -a 'ada@gmail.com' -s ripost -w");
 	expect(passwordCommand("o'brien@gmail.com", "linux"))
-		.toBe("secret-tool lookup service riposte account 'o'\\''brien@gmail.com'");
+		.toBe("secret-tool lookup service ripost account 'o'\\''brien@gmail.com'");
 });
 
 test("removing an account's password asks the keychain by name only", async () => {
@@ -108,7 +109,7 @@ test("removing an account's password asks the keychain by name only", async () =
 	expect(calls[1].args).toEqual([
 		"clear",
 		"service",
-		"riposte",
+		"ripost",
 		"account",
 		"ada@gmail.com",
 	]);
@@ -129,4 +130,33 @@ test("removing an account's password asks the keychain by name only", async () =
 		},
 	});
 	expect(deleted).toEqual(["ada@gmail.com"]);
+});
+
+test("passwords riposte stored are still found and removed under its name", async () => {
+	const darwin = passwordCommand("ada@gmail.com", "darwin", "riposte");
+	expect(darwin).toContain("-s riposte");
+	expect(storedService(darwin, "ada@gmail.com", "darwin")).toBe("riposte");
+	expect(
+		storedService(
+			passwordCommand("ada@gmail.com", "darwin"),
+			"ada@gmail.com",
+			"darwin",
+		),
+	).toBe("ripost");
+	expect(storedService("pass show mail", "ada@gmail.com", "darwin"))
+		.toBe(undefined);
+	const old: Secrets = {
+		get: async ({service}) => service === "riposte" ? "hunter2" : null,
+		set: async () => undefined,
+	};
+	expect(await storedSecret("secret:ada@gmail.com", old)).toBe("hunter2");
+	const calls: string[] = [];
+	await deleteSecret("ada@gmail.com", {
+		platform: "darwin",
+		service: "riposte",
+		run: async (_command, _args, input) => {
+			calls.push(input);
+		},
+	});
+	expect(calls[0]).toContain('-s "riposte"');
 });

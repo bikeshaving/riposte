@@ -131,7 +131,7 @@ test("a draft that fails to save comes back in the composer", async () => {
 });
 
 test("a reply drafted to your own email marks its conversation, and Drafts marks every draft", async () => {
-	const root = await mkdtemp(join(tmpdir(), "riposte-drafts-"));
+	const root = await mkdtemp(join(tmpdir(), "ripost-drafts-"));
 	const store = await FakeIMAPStore.start();
 	const mail = async (fields: Record<string, string>) =>
 		new MailComposer({text: "Hello.", ...fields}).compile().build();
@@ -172,7 +172,7 @@ test("a reply drafted to your own email marks its conversation, and Drafts marks
 		from: "Ada Lovelace <ada@example.com>",
 		smtp: null,
 		imap: null,
-		statePath: join(root, "riposte.db"),
+		statePath: join(root, "ripost.db"),
 	};
 	const terminal = new FakeTerminal({cols: 100, rows: 30});
 	const session = await openApp(store, ada, {

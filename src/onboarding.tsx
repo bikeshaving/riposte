@@ -114,7 +114,7 @@ export function *Onboarding(
 
 			if (!provider()) {
 				this.refresh(() =>
-					error = "Riposte can set up Gmail and iCloud for now. If this address uses one of them, choose it below.",
+					error = "Ripost can set up Gmail and iCloud for now. If this address uses one of them, choose it below.",
 				);
 				return;
 			}
@@ -215,8 +215,8 @@ export function *Onboarding(
 			<div class="onboarding" ref={(el: HTMLElement) => root = el}>
 				<div class="title">
 					{props.adding
-						? "riposte · add an account"
-						: "riposte · set up your mail"}
+						? "ripost · add an account"
+						: "ripost · set up your mail"}
 				</div>
 				<div class="body">
 					{step === "address"

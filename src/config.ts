@@ -39,7 +39,7 @@ export interface AccountConfig {
 }
 
 export interface State {
-	/** The only account, before riposte kept several. */
+	/** The only account, before ripost kept several. */
 	account?: AccountConfig;
 	accounts?: AccountConfig[];
 
@@ -65,7 +65,7 @@ const Outbox =
 	table("outbox", {id: z.string().db.primary(), value: z.string()});
 
 export function statePath(env: Record<string, string | undefined>): string {
-	return join(directory("state", env), "riposte.db");
+	return join(directory("state", env), "ripost.db");
 }
 
 export function legacyConfigPath(
@@ -251,7 +251,7 @@ export function accountsOf(state: State): AccountConfig[] {
 
 /**
  * Adds an account, or replaces the one with the same user and server, and
- * makes it the one riposte opens next.
+ * makes it the one ripost opens next.
  */
 export async function saveAccount(
 	account: AccountConfig,

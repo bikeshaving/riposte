@@ -1,5 +1,5 @@
 {
-	"name": "@b9g/riposte",
+	"name": "@b9g/ripost",
 	"version": "0.1.0-rc.1",
 	"description": "A Vim-inspired terminal email client that renders HTML mail with TermDOM.",
 	"license": "MIT",
@@ -12,7 +12,7 @@
 	"type": "module",
 	"private": true,
 	"bin": {
-		"riposte": "bin/riposte.ts"
+		"ripost": "bin/ripost.ts"
 	},
 	"exports": {
 		".": "./src/index.ts",
@@ -22,7 +22,7 @@
 		"build": "libuild build",
 		"compile": "libuild compile",
 		"fixtures": "bun scripts/fixtures.ts",
-		"start": "bun bin/riposte.ts",
+		"start": "bun bin/ripost.ts",
 		"lint": "eslint .",
 		"prepublishOnly": "echo 'ERROR: Cannot publish from root directory. Use libuild to publish or stage the package.' && exit 1",
 		"test": "libuild test 'tests/*.test.{ts,tsx}' -p bun --timeout 180000 --concurrency 2",

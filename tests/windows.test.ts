@@ -19,7 +19,7 @@ test("on Windows a stored password comes back through its password command", asy
 	}
 
 	expect(canStoreSecrets()).toBe(true);
-	const account = `riposte-test-${Date.now()}@example.com`;
+	const account = `ripost-test-${Date.now()}@example.com`;
 	await storeSecret(account, 'p"ss wörd\\1');
 	expect(await password(passwordCommand(account))).toBe('p"ss wörd\\1');
 });

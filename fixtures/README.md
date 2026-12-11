@@ -1,6 +1,6 @@
 # Fixtures
 
-Real-world email templates for comparing Riposte's rendering with a
+Real-world email templates for comparing Ripost's rendering with a
 browser's. All are MIT licensed.
 
 | File | Source |
@@ -26,7 +26,7 @@ removed and each `{{variable_name}}` became `Variable Name`.
 
 ## Ada's demo (`wild/`, `demo/`)
 
-`riposte --demo` opens Ada Lovelace's present-day inbox, dated 1843. Its emails
+`ripost --demo` opens Ada Lovelace's present-day inbox, dated 1843. Its emails
 come in these kinds:
 
 - **Rewritten real-world mail** (`wild/*.html` without a prefix, plus the
@@ -48,12 +48,12 @@ come in these kinds:
   | `exemplar-notes-on-engine-announcement.html`, `exemplar-notes-on-engine-promo.html` | [konsav/email-templates](https://github.com/konsav/email-templates), `general.html`, `promotional.html` | MIT, © 2016 Konstantin Savchenko |
   | `exemplar-reading-room-three-notes.html` | [InterNations/antwort](https://github.com/InterNations/antwort), `three-cols-images/build.html` | MIT, © 2012–2013 InterNations GmbH |
 
-- **Email platforms** (`wild/platform-*.html`), written for Riposte in the
+- **Email platforms** (`wild/platform-*.html`), written for Ripost in the
   markup each platform produces: Mailchimp (classic and the new builder),
   Klaviyo, Salesforce Marketing Cloud, Braze, Iterable, beehiiv, Ghost, Kit,
   Customer.io, React Email and SendGrid.
 - **Mail from people's mail clients** (`mail/client-*.eml`), written for
-  Riposte as raw messages with each client's headers, MIME layout and quoting
+  Ripost as raw messages with each client's headers, MIME layout and quoting
   markup: Gmail (a nested thread, a forward, a signature with a logo),
   Outlook for Windows (Word HTML in windows-1252) and on the web, Apple Mail,
   iOS Mail, Thunderbird, NeoMutt (format=flowed), a message forwarded as an
@@ -75,7 +75,7 @@ come in these kinds:
   Babbage, Somerville, De Morgan, Faraday, Dickens and Grace Hopper, written
   in Markdown, with replies, quoting and threading headers.
 
-- **Pictures** (`demo/images/`), drawn for Riposte by
+- **Pictures** (`demo/images/`), drawn for Ripost by
   `scripts/demo-images.ts`: a masthead, product photos, an orrery, a fern
   notebook and so on, for the emails whose `<img>` names one as
   `cid:<file>`. The demo sends each as an inline part of that email.
