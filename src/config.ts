@@ -320,6 +320,9 @@ export interface Config {
 	offline?: boolean;
 	keys?: KeyOverrides;
 
+	/** The time it is, where it isn't now: the demo's mail is from 1843. */
+	now?(): Date;
+
 	/** The folder pane hidden, even where there's room for it. */
 	hideFolders?: boolean;
 

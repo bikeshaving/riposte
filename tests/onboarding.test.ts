@@ -57,7 +57,9 @@ test("setting up a Gmail account signs in, stores the secret and opens the inbox
 	try {
 		await until(() => focused() === "address");
 		await press("ada@gmail.com");
-		expect(text()).toContain("Gmail. Press Enter to continue.");
+		expect(document.querySelector(".onboarding .hint")?.textContent).toBe(
+			"Gmail",
+		);
 		await press("\r");
 		expect(document.activeElement.dataset.field).toBe("name");
 		await press("Ada Lovelace\r");

@@ -384,7 +384,7 @@ export const ACTIONS: Record<KeyContext, ActionGroup[]> = {
 			actions: [
 				{name: "archive", label: "archive"},
 				{name: "delete", label: "delete (asks first)"},
-				{name: "spam", label: "spam, or not spam"},
+				{name: "spam", label: "spam or not spam"},
 				{name: "move", label: "move to"},
 				{name: "unread", label: "mark unread"},
 				{name: "read", label: "mark read"},

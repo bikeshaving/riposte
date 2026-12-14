@@ -35,7 +35,12 @@ import {
 	parseMailto,
 	unwrapRedirect,
 } from "./links.ts";
-import {htmlFromText, isTextOnly, type Message} from "./message.ts";
+import {
+	formatDateTime,
+	htmlFromText,
+	isTextOnly,
+	type Message,
+} from "./message.ts";
 import {
 	findText,
 	lineHeight,
@@ -109,7 +114,7 @@ export const PAGER_STYLE = `
 	.dock { flex: 1 1 0; min-height: 9lh; display: flex; flex-direction: column; border-top: 1px solid #318798; }
 	.version { contain: layout paint; position: relative; z-index: 0; }
 	.version.hidden { display: none; }
-	.status {
+	.pager > .status {
 		display: flex;
 		flex: none;
 		background-color: #262626;
@@ -118,7 +123,7 @@ export const PAGER_STYLE = `
 		white-space: nowrap;
 		overflow: hidden;
 	}
-	.status .notice { color: #ffaf00; margin-right: 1ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.pager > .status .notice { color: #ffaf00; margin-right: 1ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.link-dialog {
 		position: fixed;
 		z-index: 2;
@@ -135,18 +140,18 @@ export const PAGER_STYLE = `
 	.link-dialog .href { overflow: hidden; color: #ffffff; }
 	.link-dialog .through { max-height: 3lh; overflow: hidden; }
 	.link-dialog .warning { color: #ff5f5f; }
-	.status .allowed { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-	.status .link { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-	.status .warning { color: #ff5f5f; flex: none; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 2ch; }
-	.status .verdict { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-	.status .verdict.good { color: #87d787; }
-	.status .verdict.bad { color: #ff5f5f; }
-	.status .verdict.unsure { color: #ffd75f; }
-	.status .spacer { flex: 1; }
-	.status .pending { color: #ffd700; margin-right: 2ch; }
-	.status .find { flex: 1; display: flex; color: #ffffff; }
-	.status .find input { flex: 1; border: none; background-color: transparent; color: inherit; }
-	.status .found { color: #ffffff; margin-right: 2ch; }
+	.pager > .status .allowed { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.pager > .status .link { color: #808080; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.pager > .status .warning { color: #ff5f5f; flex: none; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 2ch; }
+	.pager > .status .verdict { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	.pager > .status .verdict.good { color: #87d787; }
+	.pager > .status .verdict.bad { color: #ff5f5f; }
+	.pager > .status .verdict.unsure { color: #ffd75f; }
+	.pager > .status .spacer { flex: 1; }
+	.pager > .status .pending { color: #ffd700; margin-right: 2ch; }
+	.pager > .status .find { flex: 1; display: flex; color: #ffffff; }
+	.pager > .status .find input { flex: 1; border: none; background-color: transparent; color: inherit; }
+	.pager > .status .found { color: #ffffff; margin-right: 2ch; }
 `;
 
 export interface ThreadEmailView {
@@ -161,30 +166,6 @@ export interface ThreadEmailView {
 	plain: boolean;
 	active: boolean;
 }
-
-export const WHEN = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	day: "numeric",
-	hour: "numeric",
-	minute: "2-digit",
-});
-
-const DATE = new Intl.DateTimeFormat("en-US", {
-	weekday: "short",
-	month: "short",
-	day: "numeric",
-	hour: "numeric",
-	minute: "2-digit",
-});
-
-const DATE_YEAR = new Intl.DateTimeFormat("en-US", {
-	weekday: "short",
-	month: "short",
-	day: "numeric",
-	year: "numeric",
-	hour: "numeric",
-	minute: "2-digit",
-});
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -207,9 +188,11 @@ export function formatDate(date: string | Date, now = new Date()): string {
 		return String(date);
 	}
 
-	const format = parsed.getFullYear() === now.getFullYear() ? DATE : DATE_YEAR;
+	const written = formatDateTime(parsed, {
+		year: parsed.getFullYear() !== now.getFullYear(),
+	});
 	const ago = age(parsed, now);
-	return ago ? `${format.format(parsed)} (${ago})` : format.format(parsed);
+	return ago ? `${written} (${ago})` : written;
 }
 
 const ADDRESS = /(?:"[^"]*"|[^,<"])*(?:<[^>]*>)?/g;
@@ -1396,7 +1379,12 @@ export function *Pager(
 							{props.draft.text.split("\n")[0] || "Nothing written yet."}
 						</span>
 						<span class="when">
-							{props.draft.when ? WHEN.format(props.draft.when) : ""}
+							{props.draft.when
+								? formatDateTime(props.draft.when, {
+									weekday: false,
+									year: false,
+								})
+								: ""}
 						</span>
 					</div>
 				)}

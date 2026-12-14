@@ -182,7 +182,7 @@ export async function openApp(
 					onshown={(loads: MailLoads) => shown = loads}
 					clipboard={options.clipboard}
 					sending={options.sending}
-					accounts={holder.control}
+					accounts={settings.offline ? undefined : holder.control}
 					onquit={onquit}
 					beforequit={(flush: () => Promise<void>) => beforeQuit = flush}
 				/>

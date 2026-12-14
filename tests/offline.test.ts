@@ -60,7 +60,7 @@ test("the demo never sends mail, unsubscribes or loads web images", async () => 
 		await press("Sent from the demo.");
 		await press("\x13");
 		await until(() =>
-			notice() === "The demo doesn't send mail. Use :w to save a draft.");
+			notice() === "The demo doesn't send mail. Esc saves a draft.");
 		await press("\x1b");
 		await until(() => !document.querySelector(".compose"));
 

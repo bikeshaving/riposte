@@ -555,6 +555,9 @@ test("! in Spam moves an email back to the Inbox", async () => {
 });
 
 test("u undoes archive, delete, move and unread in the list", async () => {
+	const order = () =>
+		Array.from(rows(), (row: any) => row.querySelector(".subject").textContent);
+	const listed = order();
 	await press("j");
 	expect(selected()).toBe("Your receipt from Product Name");
 	await press("e");
@@ -562,6 +565,7 @@ test("u undoes archive, delete, move and unread in the list", async () => {
 	await press("u");
 	await until(() => rows().length === 10 && notice() === "Unarchived.");
 	expect(selected()).toBe("Your receipt from Product Name");
+	expect(order()).toEqual(listed);
 	await press("d");
 	expect(document.querySelector(".prompt.confirm").textContent).toBe(
 		"Move “Your receipt from Product Name” to Trash? y/n",

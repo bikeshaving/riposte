@@ -238,11 +238,7 @@ export function *Onboarding(
 										oninput={field((value) => name = value)}
 									/>
 								</div>
-								<div class="hint">
-									{current
-										? <>{current.name}. Press <kbd>Enter</kbd> to continue.</>
-										: "Your name is how people see you when you write to them."}
-								</div>
+								{current && <div class="hint">{current.name}</div>}
 							</>
 						)
 						: (
@@ -252,10 +248,7 @@ export function *Onboarding(
 									<div class="provider">
 										<h2>{current.name}</h2>
 										{current.steps.map((line) => <div>{line}</div>)}
-										<div>
-											<span class="link">{current.appPasswordURL}</span>
-											{"  (Ctrl-O opens it)"}
-										</div>
+										<div class="link">{current.appPasswordURL}</div>
 									</div>
 								)}
 								<div class="field">

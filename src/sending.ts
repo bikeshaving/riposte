@@ -9,7 +9,7 @@ import MailComposer from "nodemailer/lib/mail-composer";
 import type {Attachment} from "./attachments.ts";
 import {readOutbox, saveOutbox, storedSecret} from "./config.ts";
 import type {IMAPConfig} from "./imap.ts";
-import type {Message} from "./message.ts";
+import {formatDateTime, type Message} from "./message.ts";
 
 export interface Draft {
 	to: string;
@@ -46,7 +46,9 @@ export function replyDraft(message: Message, original = message.text): Draft {
 		.map((line) => (line ? `> ${line}` : ">"))
 		.join("\n");
 	const date = new Date(message.date);
-	const when = Number.isNaN(date.getTime()) ? "" : `On ${date.toUTCString()}, `;
+	const when = Number.isNaN(date.getTime())
+		? ""
+		: `On ${formatDateTime(date)}, `;
 	return {
 		to: message.replyTo || message.from,
 		cc: "",
@@ -312,12 +314,12 @@ export interface Outgoing {
 export async function buildMessage(
 	draft: Draft,
 	account: string,
+	date = new Date(),
 ): Promise<Outgoing> {
 	const from = draft.from || account;
 	const html = messageHTML(draft.body);
 	draft.messageId ||= newMessageId(from);
 	const bcc = draft.bcc?.trim() || undefined;
-	const date = new Date();
 	const compile = () =>
 		new MailComposer({
 			from,

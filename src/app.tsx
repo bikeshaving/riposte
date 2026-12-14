@@ -99,7 +99,11 @@ type Undo =
 		action: "archive" | "delete" | "spam" | "move";
 		moved: Promise<string | null>;
 		from: Folder;
+		to?: Folder;
 		summary: Summary;
+
+		/** Where the row was in the list, so undo puts it back there. */
+		index: number;
 	};
 
 const PAGE = 200;
@@ -164,6 +168,7 @@ export const APP_STYLE = `
 	.row.picked.selected .flag { color: #005f6b; }
 	.row.selected .date { color: #444444; }
 	.row .from { width: 22ch; display: flex; margin-right: 2ch; }
+	@media (max-width: 80ch) { .row .from { width: 14ch; } }
 	.row .from .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.row .from .draft { flex: none; margin-left: 1ch; }
 	.row .from .count { flex: none; margin-left: 1ch; color: #8a8a8a; }
@@ -522,6 +527,7 @@ export function *App(
 	props: AppProps,
 ): Generator<Element> {
 	const {store, config, window, document} = props;
+	const clock = () => config.now ? config.now() : new Date();
 	const refresh = (fn?: () => unknown) => {
 		if (!this.isUnmounted) {
 			this.refresh(fn);
@@ -705,7 +711,7 @@ export function *App(
 		total: 0,
 	};
 	const layout = (list: Summary[]) => {
-		const now = new Date();
+		const now = clock();
 		const today = now.toDateString();
 		if (laidOut.list === list && laidOut.today === today) {
 			return laidOut;
@@ -1790,7 +1796,9 @@ export function *App(
 				},
 				accounts: () => {
 					if (!props.accounts) {
-						return null;
+						return config.offline
+							? [{id: "demo", label: config.from, current: true}]
+							: null;
 					}
 
 					const current = props.accounts.current();
@@ -1804,10 +1812,12 @@ export function *App(
 					settings = null;
 					void props.accounts?.switchTo(id).catch(fail);
 				},
-				addAccount: () => {
-					settings = null;
-					void props.accounts?.add().catch(fail);
-				},
+				addAccount: props.accounts
+					? () => {
+						settings = null;
+						void props.accounts?.add().catch(fail);
+					}
+					: undefined,
 				removeAccount: (id) => {
 					if (props.accounts && id === props.accounts.current()) {
 						settings = null;
@@ -1924,6 +1934,8 @@ export function *App(
 			action: "delete",
 			moved,
 			from: where,
+			to: folders.find((each) => each.role === "trash"),
+			index: -1,
 			summary:
 				summary ??
 				{
@@ -2137,6 +2149,9 @@ export function *App(
 		touchDrafts();
 		picked.clear();
 		const unseen = chosen.filter((summary) => !summary.seen).length;
+		const positions = new Map(
+			chosen.map((summary) => [summary, summaries.indexOf(summary)]),
+		);
 		const done = `${
 			action === "archive" ? "Archived." : action === "delete" ? "Moved to Trash." : action === "spam" ? "Marked as spam." : `Moved to ${typeof target === "string" ? target : target.name}.`
 		}${UNDOES}`;
@@ -2162,7 +2177,9 @@ export function *App(
 			action,
 			moved: store.move(summary.id, target),
 			from,
+			to: typeof target === "string" ? findFolder(target) : target,
 			summary,
+			index: positions.get(summary) ?? -1,
 		}));
 		const entry: Undo = {kind: "group", entries};
 		undos.push(entry);
@@ -2179,7 +2196,13 @@ export function *App(
 			const lost = chosen.filter((_, i) => errors[i]);
 			if (here() === from) {
 				refresh(() => {
-					summaries = [...summaries, ...lost].sort(byDate);
+					summaries = putBack(
+						summaries,
+						lost.map((summary) => ({
+							summary,
+							index: positions.get(summary) ?? -1,
+						})),
+					);
 				});
 			}
 
@@ -2513,7 +2536,7 @@ export function *App(
 			id: `sent:${outgoing.messageId}`,
 			from: parseAddress(sent.from || config.from),
 			subject: sent.subject,
-			date: new Date(),
+			date: clock(),
 			seen: true,
 			messageId: outgoing.messageId,
 			inReplyTo: sent.inReplyTo ?? "",
@@ -2567,12 +2590,12 @@ export function *App(
 		}
 
 		if (config.offline) {
-			say(markKeys("The demo doesn't send mail. Use `:w` to save a draft."));
+			say(markKeys("The demo doesn't send mail. `Esc` saves a draft."));
 			return;
 		}
 
 		if (!smtpFor(draft.from || config.from)) {
-			say(markKeys("No SMTP server set up. Use `:w` to save a draft."));
+			say(markKeys("No SMTP server set up. `Esc` saves a draft."));
 			return;
 		}
 
@@ -2597,7 +2620,7 @@ export function *App(
 
 		let outgoing: Awaited<ReturnType<typeof buildMessage>>;
 		try {
-			outgoing = await buildMessage(sent, config.from);
+			outgoing = await buildMessage(sent, config.from, clock());
 		} catch (error) {
 			say(`Not sent: ${error instanceof Error ? error.message : error}`);
 			return;
@@ -2648,7 +2671,10 @@ export function *App(
 
 	const undoOne = async (
 		entry: Exclude<Undo, {kind: "group"} | {kind: "send"} | {kind: "discard"}>,
-	): Promise<{text: string; restored?: Summary | null}> => {
+	): Promise<{
+		text: string;
+		restored?: {summary: Summary; index: number} | null;
+	}> => {
 		if (entry.kind === "seen") {
 			// The list may have been loaded again since the mark was made, so
 			// the row to change is found by its id.
@@ -2698,6 +2724,11 @@ export function *App(
 			await retarget(undos, entry.summary.id, id);
 		}
 
+		void updateCount(entry.from);
+		if (entry.to) {
+			void updateCount(entry.to);
+		}
+
 		const text = entry.action === "archive"
 			? "Unarchived."
 			: entry.action === "delete"
@@ -2707,7 +2738,12 @@ export function *App(
 			return {text};
 		}
 
-		return {text, restored: id ? {...entry.summary, id} : null};
+		return {
+			text,
+			restored: id
+				? {summary: {...entry.summary, id}, index: entry.index}
+				: null,
+		};
 	};
 
 	const undo = async () => {
@@ -2731,7 +2767,7 @@ export function *App(
 
 		const entries = last.kind === "group" ? last.entries : [last];
 		let text = "";
-		const restored: Summary[] = [];
+		const restored: Array<{summary: Summary; index: number}> = [];
 		let stale = false;
 		for (const entry of entries) {
 			if (
@@ -2764,10 +2800,10 @@ export function *App(
 
 		if (restored.length) {
 			refresh(() => {
-				summaries = [...summaries, ...restored].sort(byDate);
+				summaries = putBack(summaries, restored);
 				move(
 					visible().findIndex((row) =>
-						findThread(row).here.includes(restored[0])),
+						findThread(row).here.includes(restored[0].summary)),
 				);
 			});
 		}
@@ -2795,7 +2831,7 @@ export function *App(
 		book.keep(saved);
 		touchDrafts();
 		const run = saving.then(async () => {
-			const outgoing = await buildMessage(saved, config.from);
+			const outgoing = await buildMessage(saved, config.from, clock());
 			const previous = saved.saved;
 			saved.saved =
 				await store.save(
@@ -2803,7 +2839,7 @@ export function *App(
 					outgoing.copy ?? outgoing.raw,
 					outgoing.messageId,
 				) ?? "";
-			saved.savedAt = new Date();
+			saved.savedAt = clock();
 			book.settle(saved);
 			if (draft === saved) {
 				pristine = fingerprint(saved);
@@ -3750,6 +3786,7 @@ export function *App(
 												rows={data}
 												days={days}
 												selected={at}
+												now={clock()}
 											/>
 										);
 									})}
@@ -3940,10 +3977,11 @@ function marked(text: string, terms: string[] | undefined): Children {
 }
 
 function Rows(
-	{rows, days, selected}: {
+	{rows, days, selected, now}: {
 		rows: RowData[];
 		days: Array<string | null>;
 		selected: number;
+		now: Date;
 	},
 ): Element {
 	return (
@@ -3956,14 +3994,21 @@ function Rows(
 							<span class="rule">{"─".repeat(400)}</span>
 						</div>
 					)}
-					<Row key={row.summary.id} row={row} selected={i === selected} />
+					<Row
+						key={row.summary.id}
+						row={row}
+						selected={i === selected}
+						now={now}
+					/>
 				</>
 			))}
 		</>
 	);
 }
 
-function Row({row, selected}: {row: RowData; selected: boolean}): Element {
+function Row(
+	{row, selected, now}: {row: RowData; selected: boolean; now: Date},
+): Element {
 	const {summary} = row;
 	const classes = ["row"];
 	if (row.unread) {
@@ -3998,7 +4043,7 @@ function Row({row, selected}: {row: RowData; selected: boolean}): Element {
 				{summary.draft && <span class="draft">Draft </span>}
 				{marked(summary.subject, row.terms?.subject)}
 			</span>
-			<span class="date">{formatDate(row.date)}</span>
+			<span class="date">{formatDate(row.date, now)}</span>
 		</div>
 	);
 }
@@ -4043,6 +4088,29 @@ const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", {
 	month: "short",
 	year: "numeric",
 });
+
+/**
+ * Puts rows back at the places they were taken from, earliest place first,
+ * or by date where the place isn't known.
+ */
+export function putBack(
+	list: Summary[],
+	rows: Array<{summary: Summary; index: number}>,
+): Summary[] {
+	const next = [...list];
+	const placed = [...rows].sort((a, b) => a.index - b.index);
+	for (const {summary, index} of placed) {
+		if (index < 0) {
+			const time = summary.date?.getTime() ?? 0;
+			const at = next.findIndex((other) => (other.date?.getTime() ?? 0) < time);
+			next.splice(at < 0 ? next.length : at, 0, summary);
+		} else {
+			next.splice(Math.min(index, next.length), 0, summary);
+		}
+	}
+
+	return next;
+}
 
 export function formatDate(date: Date | null, now = new Date()): string {
 	if (!date) {

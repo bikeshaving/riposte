@@ -260,3 +260,28 @@ export function serveMail(term: TermDOM, current: () => MailLoads): void {
 		}
 	});
 }
+
+const PARTS = new Intl.DateTimeFormat("en-US", {
+	weekday: "short",
+	month: "short",
+	day: "numeric",
+	year: "numeric",
+	hour: "numeric",
+	minute: "2-digit",
+});
+
+/**
+ * "Thu, Dec 14, 2026 at 12:10 PM" in local time, without the weekday or year
+ * when asked. Put together from parts, since Bun and Node join a date and a
+ * time differently.
+ */
+export function formatDateTime(
+	date: Date,
+	{weekday = true, year = true}: {weekday?: boolean; year?: boolean} = {},
+): string {
+	const part = Object.fromEntries(
+		PARTS.formatToParts(date).map(({type, value}) => [type, value]),
+	);
+	const day = `${part.month} ${part.day}${year ? `, ${part.year}` : ""}`;
+	return `${weekday ? `${part.weekday}, ` : ""}${day} at ${part.hour}:${part.minute} ${part.dayPeriod}`;
+}

@@ -56,7 +56,9 @@ export interface SettingsHost {
 	/** The accounts, or null where there's only the one riposte was given. */
 	accounts(): Array<{id: string; label: string; current: boolean}> | null;
 	switchAccount(id: string): void;
-	addAccount(): void;
+
+	/** Missing where no account can be added, as in the demo. */
+	addAccount?(): void;
 	removeAccount(id: string): void;
 
 	/** Draws the page again, after a capture finishes on its own. */
@@ -145,7 +147,7 @@ export class Settings {
 					...account,
 					n: i + 1,
 				})),
-				{kind: "add-account"},
+				...this.host.addAccount ? [{kind: "add-account"} as Row] : [],
 			];
 		}
 
@@ -275,7 +277,7 @@ export class Settings {
 				} else if (row?.kind === "account") {
 					this.host.switchAccount(row.id);
 				} else if (row?.kind === "add-account") {
-					this.host.addAccount();
+					this.host.addAccount?.();
 				}
 
 				break;

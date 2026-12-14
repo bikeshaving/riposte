@@ -311,6 +311,11 @@ export async function writeDemo(
 	}
 
 	const messages = ada ? await adaMessages() : MESSAGES;
+	// Emails an equal number of hours old are a few seconds apart, in the
+	// order they're written, so no two sort as the same moment.
+	let order = 0;
+	const dated = (hoursAgo: number) =>
+		new Date(now - hoursAgo * 3600_000 - order++ * 5_000);
 	const senders = new Map(
 		messages.filter((m) => m.messageId).map((m) => [m.messageId, m.from]),
 	);
@@ -344,7 +349,7 @@ export async function writeDemo(
 				? "You <you@example.com>"
 				: fromAda ? senders.get(message.inReplyTo) ?? ADA : ADA,
 			subject: message.subject,
-			date: new Date(now - message.hoursAgo * 3600_000),
+			date: dated(message.hoursAgo),
 			messageId: message.messageId,
 			inReplyTo: message.inReplyTo,
 			references: referenceChain(message.inReplyTo),
@@ -378,7 +383,7 @@ export async function writeDemo(
 			const raw = await readFixture(`mail/${entry.file}`);
 			await store.saveTo(
 				entry.folder === "spam" ? "Junk" : ".",
-				redate(raw, new Date(now - entry.hoursAgo * 3600_000)),
+				redate(raw, dated(entry.hoursAgo)),
 				{seen: entry.seen},
 			);
 		}

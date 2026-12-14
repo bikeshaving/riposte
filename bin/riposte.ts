@@ -62,6 +62,11 @@ async function main(argv: string[]): Promise<number> {
 			keys: config.keys,
 			statePath: null,
 			offline: true,
+			now: () => {
+				const now = new Date();
+				now.setFullYear(1843);
+				return now;
+			},
 		});
 		await session.closed;
 		return 0;
