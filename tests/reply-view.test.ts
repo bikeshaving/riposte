@@ -25,6 +25,20 @@ function mail(n: number, body: string, inReplyTo = ""): Uint8Array {
 	);
 }
 
+// What went wrong where nothing awaited it, for a failure to report.
+const stray: string[] = [];
+for (const event of ["unhandledRejection", "uncaughtException"] as const) {
+	process.on(event, (err: unknown) => {
+		stray.push(err instanceof Error ? err.stack ?? err.message : String(err));
+	});
+}
+
+const consoleError = console.error;
+console.error = (...args: unknown[]) => {
+	stray.push(args.map(String).join(" "));
+	consoleError(...args);
+};
+
 // Waits for check, or fails saying what it waited for and what was shown.
 async function waitFor(document: any, check: () => unknown): Promise<void> {
 	for (let i = 0; i < 400 && !check(); i++) {
@@ -39,7 +53,7 @@ async function waitFor(document: any, check: () => unknown): Promise<void> {
 				document.querySelectorAll(".pager .email").length
 			}, focus ${document.activeElement?.className}, notice ${
 				JSON.stringify(document.querySelector(".notice")?.textContent)
-			}`,
+			}, errors ${JSON.stringify(stray)}`,
 		);
 	}
 }
