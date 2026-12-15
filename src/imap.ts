@@ -39,6 +39,17 @@ export interface UseOptions {
 	timeout?: number;
 }
 
+const DROPPED = new Set([
+	"NoConnection",
+	"EConnectionClosed",
+	"ECONNRESET",
+	"EPIPE",
+]);
+
+function dropped(err: Error): boolean {
+	return DROPPED.has((err as {code?: string}).code ?? "");
+}
+
 export class Pool {
 	open: () => Promise<ImapFlow>;
 	size: number;
@@ -98,7 +109,26 @@ export class Pool {
 		return run;
 	}
 
-	async run<T>(path: string | null, work: (client: ImapFlow) => Promise<T>, {
+	async run<T>(
+		path: string | null,
+		work: (client: ImapFlow) => Promise<T>,
+		options: UseOptions,
+	): Promise<T> {
+		try {
+			return await this.once(path, work, options);
+		} catch (err) {
+			// A connection that dropped while it sat in the pool is found out
+			// only by using it. A read goes again on a fresh one; a write
+			// might have reached the server, so it doesn't.
+			if (options.write || !(err instanceof Error) || !dropped(err)) {
+				throw err;
+			}
+
+			return this.once(path, work, options);
+		}
+	}
+
+	async once<T>(path: string | null, work: (client: ImapFlow) => Promise<T>, {
 		select = true,
 		timeout,
 	}: UseOptions): Promise<T> {

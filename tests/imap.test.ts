@@ -7,7 +7,12 @@ import hoodiecrow from "hoodiecrow-imap";
 import {ImapFlow} from "imapflow";
 
 import type {Config} from "../src/config.ts";
-import {IMAPStore, parseReferences, savesSentItself} from "../src/imap.ts";
+import {
+	IMAPStore,
+	parseReferences,
+	Pool,
+	savesSentItself,
+} from "../src/imap.ts";
 import {openApp} from "../src/start.tsx";
 import {CELL, FakeTerminal, type} from "./terminal.ts";
 
@@ -1027,3 +1032,49 @@ test(
 	},
 	30_000,
 );
+
+test("a read on a connection that dropped in the pool goes again on a fresh one, and a write doesn't", async () => {
+	const opened: Array<{usable: boolean}> = [];
+	const pool = new Pool({
+		open: async () => {
+			const client = {
+				usable: true,
+				mailbox: false,
+				on: () => undefined,
+				logout: async () => undefined,
+			};
+			opened.push(client);
+			return client as unknown as ImapFlow;
+		},
+	});
+	const gone = (client: {usable: boolean}) => {
+		client.usable = false;
+		throw Object.assign(new Error("Connection not available"), {
+			code: "NoConnection",
+		});
+	};
+	const read = await pool.use(
+		null,
+		async (client) => {
+			const each = client as unknown as {usable: boolean};
+			if (each === opened[0]) {
+				gone(each);
+			}
+
+			return opened.indexOf(each);
+		},
+		{select: false},
+	);
+	expect(read).toBe(1);
+
+	const write = pool.use(
+		"INBOX",
+		async (client) => {
+			gone(client as unknown as {usable: boolean});
+		},
+		{select: false, write: true},
+	);
+	await expect(write).rejects.toThrow("Connection not available");
+	expect(opened.length).toBe(2);
+	await pool.close();
+});
