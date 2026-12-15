@@ -167,6 +167,26 @@ export interface ThreadEmailView {
 	active: boolean;
 }
 
+// The commands the pager runs itself; every other one goes to the app.
+const OWN_COMMANDS = new Set([
+	"down",
+	"up",
+	"half-down",
+	"half-up",
+	"page-down",
+	"page-up",
+	"top",
+	"bottom",
+	"toggle-plain",
+	"raw-headers",
+	"raw-route",
+	"raw-mime",
+	"raw-source",
+	"checks",
+	"attachments",
+	"find",
+]);
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -719,6 +739,13 @@ export function *Pager(
 	};
 
 	const run = (name: string, count: number | null) => {
+		// Reply, archive and the rest are the app's, and don't wait for the
+		// email to be drawn.
+		if (!OWN_COMMANDS.has(name)) {
+			props.oncommand?.(name);
+			return;
+		}
+
 		if (!scroller) {
 			return;
 		}
@@ -803,9 +830,6 @@ export function *Pager(
 					0,
 					count === null ? scroller.scrollHeight : (count - 1) * line,
 				);
-				break;
-			default:
-				props.oncommand?.(name);
 				break;
 		}
 	};

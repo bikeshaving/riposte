@@ -575,6 +575,8 @@ export function *App(
 	let view = "list" as View;
 	let opened = null as Opened | null;
 	let opening = null as Summary | null;
+	// The conversation being opened, which keys typed meanwhile wait for.
+	let whenOpen = null as Promise<unknown> | null;
 	let draft = null as Draft | null;
 	let returnTo = "list" as "list" | "message";
 	let saving = Promise.resolve();
@@ -1501,7 +1503,17 @@ export function *App(
 			notice = "";
 		});
 		await new Promise((resolve) => window.requestAnimationFrame(resolve));
-		const next = await readConversation(row).catch((error: unknown) => {
+		const reading = readConversation(row).then((next) => {
+			if (opening === row && view === "opening") {
+				showActive(next);
+				refresh(() => {
+					opening = null;
+					opened = next;
+					view = "message";
+				});
+				loadSnippets(next.thread);
+			}
+		}, (error: unknown) => {
 			if (opening === row) {
 				refresh(() => {
 					opening = null;
@@ -1511,15 +1523,8 @@ export function *App(
 
 			throw error;
 		});
-		if (opening === row && view === "opening") {
-			showActive(next);
-			refresh(() => {
-				opening = null;
-				opened = next;
-				view = "message";
-			});
-			loadSnippets(next.thread);
-		}
+		whenOpen = reading;
+		await reading;
 	};
 
 	const activate = async (index: number, reveal: boolean) => {
@@ -3284,6 +3289,36 @@ export function *App(
 			ev.preventDefault();
 			if (key === "q" || key === "<Esc>") {
 				back();
+			} else {
+				// Typed ahead: the key goes to the conversation once it's open,
+				// and nowhere if it never opens.
+				const row = opening;
+				const {key: name, ctrlKey, altKey, metaKey, shiftKey} =
+					ev as KeyboardEvent;
+				void whenOpen?.then(async () => {
+					// After the conversation is drawn, where its keys work.
+					await new Promise((resolve) => setTimeout(resolve));
+					if (
+						view === "message" &&
+						opened &&
+						row &&
+						opened.thread.messages.some((each) => each.id === row.id)
+					) {
+						const typed = new Event("keydown", {
+							bubbles: true,
+							cancelable: true,
+						});
+						(document.activeElement ?? document.body).dispatchEvent(
+							Object.assign(typed, {
+								key: name,
+								ctrlKey,
+								altKey,
+								metaKey,
+								shiftKey,
+							}),
+						);
+					}
+				}, () => undefined);
 			}
 
 			return;

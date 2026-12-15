@@ -252,3 +252,32 @@ test(
 	},
 	30_000,
 );
+
+test("a key typed while a conversation opens acts on it once it's open", async () => {
+	const store = await FakeIMAPStore.start();
+	await store.saveTo(".", mail(1, "The first card."), {seen: true});
+	await store.saveTo(".", mail(2, "The second card.", "<loom-1@example.com>"), {
+		seen: true,
+	});
+	const read = store.read.bind(store);
+	store.read = async (id) => {
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		return read(id);
+	};
+	const terminal = new FakeTerminal({cols: 80, rows: 30});
+	const session = await openApp(
+		store,
+		{from: "you@example.com", smtp: null, imap: null},
+		{transport: terminal.transport, cellSize: CELL},
+	);
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	try {
+		await waitFor(document, () => document.querySelector(".row"));
+		await press("\r");
+		await press("r");
+		await waitFor(document, () => document.querySelector(".pager .compose"));
+	} finally {
+		await session.close();
+	}
+});
