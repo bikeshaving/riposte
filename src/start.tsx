@@ -61,6 +61,8 @@ export function installGlobals(window: object): void {
 export interface AppSession {
 	term: TermDOM;
 	closed: Promise<void>;
+	// Quits as q does.
+	close(): Promise<void>;
 }
 
 export type SetupSteps = Pick<
@@ -296,5 +298,6 @@ export async function openApp(
 	const fullscreen = root.requestFullscreen();
 	await attached;
 	await fullscreen;
-	return {term, closed};
+	const close = () => onquit().then(() => closed);
+	return {term, closed, close};
 }

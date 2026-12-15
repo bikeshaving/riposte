@@ -29,7 +29,7 @@ test("the drawn cursor follows typing through Markdown syntax and spaces", async
 		const steps = columns.slice(1).map((column, i) => column - columns[i]);
 		expect(steps).toEqual(Array(steps.length).fill(1));
 	} finally {
-		await session.term.dispose();
+		await session.close();
 	}
 });
 
@@ -61,7 +61,7 @@ test("a long unbroken word wraps inside the editor", async () => {
 		expect(paragraph.right).toBeLessThanOrEqual(preview.right);
 		expect(paragraph.height).toBeGreaterThan(CELL.height);
 	} finally {
-		await session.term.dispose();
+		await session.close();
 	}
 });
 
@@ -92,7 +92,7 @@ test("Enter continues a list, Tab and Shift+Tab nest it, and Enter on an empty i
 			"- [x] one\n- [ ] two\n  - [ ] three\n- [ ] four\nend\n",
 		);
 	} finally {
-		await session.term.dispose();
+		await session.close();
 	}
 });
 
@@ -139,7 +139,7 @@ test(
 			await press(",");
 			expect(area.value).toMatch(/^Hello, there\n\nOn /);
 		} finally {
-			await session.term.dispose();
+			await session.close();
 		}
 	},
 	20000,

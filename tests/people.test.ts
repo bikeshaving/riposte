@@ -565,6 +565,7 @@ test("Sent mail tells which addresses are yours", async () => {
 		).toEqual(
 			["Brian <brian@gmail.example>", "Brian <brian@bikeshaving.example>"],
 		);
+		await store.close();
 	} finally {
 		await rm(root, {recursive: true, force: true});
 	}

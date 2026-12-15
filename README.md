@@ -43,9 +43,17 @@ npm install -g @b9g/riposte
 
 Homebrew installs a single program for macOS and Linux, on Apple silicon,
 Intel and ARM, that needs nothing else installed. The npm package is
-riposte's JavaScript and runs on [Bun](https://bun.sh), so it needs Bun
-installed; without it, `riposte` says so. Windows builds are tested but not
-released yet. To build it yourself, see [Development](#development).
+JavaScript: it runs on [Bun](https://bun.sh) when Bun is installed, and on
+Node.js 22.13 or later otherwise. Windows builds are tested but not
+released yet.
+
+On Debian and Ubuntu, the same program comes from the
+[Bike Shaving apt repository](https://apt.bikeshaving.org), signed, and
+`apt upgrade` keeps it current. Add the repository as that page says, then:
+
+```sh
+sudo apt install riposte
+```
 
 ## Getting started
 
@@ -303,50 +311,10 @@ riposte message.eml     # a saved message
 riposte part.html       # or an HTML file
 ```
 
-## Development
+## Working on riposte
 
-riposte runs on [Bun](https://bun.sh).
-
-```sh
-bun install
-bun bin/riposte.ts --demo   # run from source
-bun test ./tests
-bun run typecheck
-bun run lint -- --fix
-bun run build               # the npm package in dist/
-bun run compile             # a riposte binary for this machine in build/
-bunx libuild compile --all  # binaries for macOS and Linux, arm64 and x64
-bun run fixtures            # after adding or removing a file in fixtures/
-```
-
-The build, the binaries, their archives and the Homebrew formula come from
-[libuild](https://github.com/bikeshaving/libuild). Fixtures reach a build
-through `src/fixturefiles.ts`, which `bun run fixtures` writes.
-
-### Releasing
-
-1. Set the version in `package.json` and push a matching `v*` tag.
-   `.github/workflows/release.yml` tests, builds the Linux binaries, attests
-   them and drafts a GitHub release. A tag with a suffix (`v0.1.0-rc.1`)
-   makes a prerelease.
-2. On a Mac at that tag, `bun scripts/macos.ts` builds the macOS binaries,
-   signs them with your Developer ID, has Apple notarize them and adds them
-   to the draft. It takes a notary profile's name (`bikeshaving-notary` if
-   you leave it out).
-3. Publish the draft. `.github/workflows/publish.yml` checks that all four
-   archives are there, attested or notarized. It stages the JavaScript
-   package on npm (with an `NPM_TOKEN` secret), where it goes live once you
-   run `npm stage approve`, and it updates the Homebrew tap (with a
-   `TAP_TOKEN` secret). A prerelease goes to npm's `next` tag and leaves the
-   tap alone.
-
-`gh attestation verify riposte-0.1.0-linux-x64.tar.gz --repo bikeshaving/riposte`
-checks a Linux download against the commit and workflow that built it.
-
-The roadmap, and the reasons behind it, is in [`docs/plan.md`](./docs/plan.md).
-Problems found in TermDOM along the way are written up in
-[`docs/engine-gaps.md`](./docs/engine-gaps.md). They are fixed in TermDOM,
-not worked around here.
+See [CONTRIBUTING.md](CONTRIBUTING.md): building, testing, how the code is
+laid out, and releasing. The roadmap is in [`docs/plan.md`](docs/plan.md).
 
 ## License
 

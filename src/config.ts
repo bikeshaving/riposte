@@ -57,8 +57,20 @@ export async function openSQLite(path: string): Promise<Driver> {
 		return new BunDriver(`sqlite://${path}`);
 	}
 
-	const {default: NodeDriver} = await import("@b9g/zen/node");
-	return new NodeDriver(`file:${path}`);
+	// Node 22 calls node:sqlite experimental when it loads, on stderr, which
+	// is left under the mailbox after quitting.
+	const emitWarning = process.emitWarning;
+	process.emitWarning = ((warning: string | Error, ...rest: []) => {
+		if (!String(warning).includes("SQLite is an experimental feature")) {
+			emitWarning.call(process, warning, ...rest);
+		}
+	}) as typeof process.emitWarning;
+	try {
+		const {default: NodeDriver} = await import("@b9g/zen/node");
+		return new NodeDriver(`file:${path}`);
+	} finally {
+		process.emitWarning = emitWarning;
+	}
 }
 
 export interface Provider {

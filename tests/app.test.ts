@@ -2,7 +2,7 @@ import {mkdtemp, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
-import {expect, test} from "@b9g/libuild/test";
+import {afterAll, expect, test} from "@b9g/libuild/test";
 import {SMTPServer} from "smtp-server";
 
 import {type Config, readState} from "../src/config.ts";
@@ -1335,5 +1335,10 @@ test("q sends what is waiting before it quits", async () => {
 	await session.closed;
 	expect(delivered.length).toBe(1);
 	expect(delivered[0]).toContain("Subject: On the way out");
-	await new Promise<void>((resolve) => server.close(() => resolve()));
+});
+
+afterAll(async () => {
+	for (const each of [server, aliasServer]) {
+		await new Promise<void>((resolve) => each.close(() => resolve()));
+	}
 });

@@ -23,22 +23,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run lint
-      - run: bun test ./tests
-      # What npm gets, and a binary of it for this machine. On Windows
-      # libuild 0.2.35's build can't find the declarations it just wrote.
-      - if: runner.os != 'Windows'
-        run: bun run build
-      # The npm package under Node: the state and the cache through
-      # node:sqlite, and the command started by node.
-      - if: runner.os != 'Windows'
-        uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - if: runner.os != 'Windows'
-        run: node scripts/node-check.ts
+      - run: bun run test
+      # What npm gets, and a binary of it for this machine.
+      - run: bun run build
       - run: bunx libuild compile
       - if: runner.os != 'Windows'
         run: build/*/riposte --version
@@ -58,3 +51,41 @@ jobs:
       # it draw, take keys and a paste, follow a resize and quit?
       - run: pip install pywinpty pyte
       - run: python scripts/windows-console.py build/windows-x64/riposte.exe
+
+  # What npm gets, on the oldest Node it supports and with no Bun on the
+  # PATH, as someone without Bun installs it: the tests, the state and the
+  # cache through node:sqlite, then the package installed globally.
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.13
+      - run: bun install --frozen-lockfile
+      - run: bunx libuild test 'tests/*.test.{ts,tsx}' -p node --timeout 180000 --concurrency 2
+      - run: bun run build
+      - name: Install it with npm and run it on Node
+        run: |
+          (cd dist && npm pack --silent)
+          npm install -g ./dist/b9g-riposte-*.tgz
+          rm "$(command -v bun)"
+          riposte --version
+
+  # The .debs the apt repository gets, installed the way a person does, on
+  # the oldest releases worth supporting.
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx libuild compile linux-arm64 linux-x64
+      - run: scripts/deb.sh
+      - name: Install it on Debian 12 and Ubuntu 22.04
+        run: |
+          for image in debian:12 ubuntu:22.04; do
+            docker run --rm -v "$PWD/build:/build" "$image" sh -c \
+              'apt-get update -qq && apt-get install -y -qq /build/riposte_*_amd64.deb >/dev/null && riposte --version'
+          done
