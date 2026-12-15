@@ -25,6 +25,25 @@ function mail(n: number, body: string, inReplyTo = ""): Uint8Array {
 	);
 }
 
+// Waits for check, or fails saying what it waited for and what was shown.
+async function waitFor(document: any, check: () => unknown): Promise<void> {
+	for (let i = 0; i < 400 && !check(); i++) {
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	}
+
+	if (!check()) {
+		throw new Error(
+			`Gave up waiting for ${check.toString()}; rows ${
+				document.querySelectorAll(".row").length
+			}, emails ${
+				document.querySelectorAll(".pager .email").length
+			}, focus ${document.activeElement?.className}, notice ${
+				JSON.stringify(document.querySelector(".notice")?.textContent)
+			}`,
+		);
+	}
+}
+
 test(
 	"a reply is written inside the conversation, which keeps working around it",
 	async () => {
@@ -49,13 +68,7 @@ test(
 		});
 		const document = session.term.document as any;
 		const press = (keys: string) => type(terminal, session.term, keys);
-		const until = async (check: () => unknown) => {
-			for (let i = 0; i < 400 && !check(); i++) {
-				await new Promise((resolve) => setTimeout(resolve, 20));
-			}
-
-			expect(!!check()).toBe(true);
-		};
+		const until = (check: () => unknown) => waitFor(document, check);
 		const lines = () =>
 			[...document.querySelectorAll(".pager .email:not(.draft-entry)")];
 		const shown = (email: any) => {
@@ -139,13 +152,7 @@ test(
 		});
 		const document = session.term.document as any;
 		const press = (keys: string) => type(terminal, session.term, keys);
-		const until = async (check: () => unknown) => {
-			for (let i = 0; i < 400 && !check(); i++) {
-				await new Promise((resolve) => setTimeout(resolve, 20));
-			}
-
-			expect(!!check()).toBe(true);
-		};
+		const until = (check: () => unknown) => waitFor(document, check);
 		const body = () =>
 			document.querySelector(".compose .editor content-area").value;
 		try {
@@ -194,13 +201,7 @@ test(
 		});
 		const document = session.term.document as any;
 		const press = (keys: string) => type(terminal, session.term, keys);
-		const until = async (check: () => unknown) => {
-			for (let i = 0; i < 400 && !check(); i++) {
-				await new Promise((resolve) => setTimeout(resolve, 20));
-			}
-
-			expect(!!check()).toBe(true);
-		};
+		const until = (check: () => unknown) => waitFor(document, check);
 		const dock = () => document.querySelector(".pager .dock");
 		const top = () =>
 			Math.round(dock().getBoundingClientRect().top / CELL.height);

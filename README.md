@@ -1,8 +1,7 @@
 # Riposte
 
 A Vim-inspired terminal email client that actually renders HTML emails. Built
-on [TermDOM](https://termdom.org), which renders a real DOM and CSS to the
-terminal.
+on [TermDOM](https://termdom.org).
 
 ![Ada Lovelace's inbox in the demo, one row per conversation](docs/screenshots/inbox.svg)
 
