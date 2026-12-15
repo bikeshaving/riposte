@@ -1295,6 +1295,8 @@ test("Ctrl+T attaches a file by its path, and the email asks before going withou
 		message.attachments!.map((file) =>
 			[file.filename, new TextDecoder().decode(file.content)]),
 	).toEqual([["notes.txt", "hello"]]);
+	// The server has it before riposte hears back and says so.
+	await until(() => notice() === "Sent to ada@example.com.");
 });
 
 test(":signature keeps a signature, and new emails start with it", async () => {

@@ -10,7 +10,8 @@ import {password} from "../src/sending.ts";
 const windows = process.platform === "win32";
 
 test("on Windows a stored password comes back through its password command", async () => {
-	if (!windows) {
+	// Windows keeps passwords through Bun's own secrets, which Node lacks.
+	if (!windows || !process.versions.bun) {
 		return;
 	}
 
