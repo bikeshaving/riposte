@@ -13,6 +13,10 @@ import {fileURLToPath} from "node:url";
 //   bun scripts/macos.ts [notary-profile] [--no-upload]
 
 const MAC = ["darwin-arm64", "darwin-x64"];
+
+// Notarized, and signed by Bike Shaving's team, as publish.yml checks.
+const REQUIREMENT =
+	"=notarized and anchor apple generic and certificate leaf[subject.OU] = \"2R9XM4BRFZ\"";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const build = join(root, "build");
 
@@ -90,7 +94,13 @@ if (import.meta.main) {
 			"--identifier",
 			"org.bikeshaving.riposte",
 			"--entitlements",
-			join(root, "scripts", "riposte.entitlements"),
+			join(
+				root,
+				"scripts",
+				platform === "darwin-x64"
+					? "riposte-x64.entitlements"
+					: "riposte.entitlements",
+			),
 			"--sign",
 			identity,
 			binary,
@@ -115,7 +125,7 @@ if (import.meta.main) {
 			"--verify",
 			"--strict",
 			"--check-notarization",
-			"--test-requirement==notarized",
+			`-R=${REQUIREMENT}`,
 			binary,
 		]);
 	}

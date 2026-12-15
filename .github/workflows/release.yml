@@ -1,12 +1,13 @@
 name: Release
 
 # Pushing a v* tag tests, builds the Linux binaries and their .debs, attests
-# which commit and workflow made them, and stops at a draft release. The apt
-# repository takes the .debs from a published release, and trusts only the
-# attestation this workflow gives them on a tag. The macOS binaries are
-# signed and notarized on a Mac, since that needs the keychain:
-# `bun scripts/macos.ts` adds them to the draft. Publishing the draft is a
-# person's decision, and publish.yml takes it from there.
+# which commit and workflow made them (in a job of its own, which runs no
+# dependency), and stops at a draft release. The apt repository takes the
+# .debs from a published release, and trusts only the attestation this
+# workflow gives them on a tag. The macOS binaries are signed and notarized
+# on a Mac, since that needs the keychain: `bun scripts/macos.ts` adds them
+# to the draft. Publishing the draft is a person's decision, and publish.yml
+# takes it from there.
 
 on:
   push:
@@ -20,12 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
-      attestations: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile --ignore-scripts
       # The tag reaches the shell through env, never by interpolation.
       - name: The tag matches the version
         env:
@@ -43,25 +44,40 @@ jobs:
           build/linux-x64/riposte --version
           bunx libuild archive
           scripts/deb.sh
-      - uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: |
-            build/*.tar.gz
-            build/*.deb
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: linux
           path: |
             build/*.tar.gz
             build/*.deb
 
-  draft:
+  # Attested apart from the build, so that no dependency's code runs where
+  # an attestation can be made: this job installs and runs nothing of the
+  # repository's.
+  attest:
     needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: linux
+          path: build
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: |
+            build/*.tar.gz
+            build/*.deb
+
+  draft:
+    needs: attest
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
           name: linux
           path: build

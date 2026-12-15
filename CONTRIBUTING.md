@@ -92,7 +92,8 @@ own styles are CSS beside each component.
    them to the draft. It takes a notary profile's name
    (`bikeshaving-notary` if you leave it out).
 3. Publish the draft. `.github/workflows/publish.yml` checks that all four
-   archives are there, attested or notarized. It stages the JavaScript
+   archives are there: the Linux ones attested by `release.yml` at the tag,
+   the macOS ones signed by Bike Shaving's team and notarized. It stages the JavaScript
    package on npm, as npm's trusted publisher for this workflow, where it
    goes live once you run `npm stage approve`, and it updates the Homebrew
    tap with the `TAP_TOKEN` organization secret. A prerelease goes to npm's
