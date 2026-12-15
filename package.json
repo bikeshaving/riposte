@@ -24,7 +24,6 @@
 	},
 	"homepage": "https://github.com/bikeshaving/riposte",
 	"type": "module",
-	"private": true,
 	"bin": {
 		"riposte": "bin/riposte.ts"
 	},
