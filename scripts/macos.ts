@@ -94,13 +94,7 @@ if (import.meta.main) {
 			"--identifier",
 			"org.bikeshaving.riposte",
 			"--entitlements",
-			join(
-				root,
-				"scripts",
-				platform === "darwin-x64"
-					? "riposte-x64.entitlements"
-					: "riposte.entitlements",
-			),
+			join(root, "scripts", "riposte.entitlements"),
 			"--sign",
 			identity,
 			binary,
