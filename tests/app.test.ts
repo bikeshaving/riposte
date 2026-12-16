@@ -1,6 +1,7 @@
-import {mkdtemp, writeFile} from "node:fs/promises";
+import {mkdtemp, readFile, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {fileURLToPath} from "node:url";
 
 import {afterAll, expect, test} from "@b9g/libuild/test";
 import {SMTPServer} from "smtp-server";
@@ -73,9 +74,11 @@ const config: Config = {
 };
 const terminal = new FakeTerminal({cols: 100, rows: 30});
 const copied: string[] = [];
+const opened: URL[] = [];
 const session = await openApp(store, config, {
 	transport: terminal.transport,
 	cellSize: CELL,
+	open: (url) => opened.push(url),
 	sending: {
 		check: (smtp, secret) => {
 			checked.push({host: smtp.host, user: smtp.user, secret});
@@ -859,6 +862,34 @@ test("X unsubscribes from a list by email, after asking", async () => {
 	await press("X");
 	await until(() =>
 		notice() === "This email has no unsubscribe link in its headers.");
+});
+
+test("O opens an email in Gmail's web app, or as an .eml in the mail app", async () => {
+	opened.length = 0;
+	await press("\x1b[F");
+	expect(selected()).toBe("[Shapelib] need some help");
+	await press("O");
+	await until(() => notice() === "Opened in the mail app.");
+	expect(opened[0].protocol).toBe("file:");
+	const path = fileURLToPath(opened[0]);
+	expect(path.endsWith("[Shapelib] need some help.eml")).toBe(true);
+	expect(await readFile(path, "utf8")).toContain(
+		"Subject: [Shapelib] need some help",
+	);
+
+	config.imap = {host: "imap.gmail.com", user: "ada@gmail.com"};
+	try {
+		await press("\r");
+		await until(() => document.querySelector(".headers .list"));
+		await press("O");
+		await until(() => notice() === "Opened in Gmail.");
+		expect(opened[1].href).toMatch(
+			/^https:\/\/mail\.google\.com\/mail\/\?authuser=ada%40gmail\.com#(all|search)\//,
+		);
+		await press("q");
+	} finally {
+		config.imap = null;
+	}
 });
 
 test("a reply to your sent email joins its conversation, and J and K walk it", async () => {

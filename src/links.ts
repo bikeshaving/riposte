@@ -65,6 +65,31 @@ export function openExternal(url: URL): void {
 	child.unref();
 }
 
+/**
+ * Where Gmail's web app shows an email's conversation, signed in as `user`.
+ * Gmail's IMAP gives the thread's ID in decimal; its web app writes it in
+ * hex. An email without one is found by its Message-ID.
+ */
+export function gmailURLFromMessage(
+	user: string,
+	message: {threadId?: string; messageId?: string},
+): URL | null {
+	const url = new URL("https://mail.google.com/mail/");
+	url.searchParams.set("authuser", user);
+	if (message.threadId && /^\d+$/.test(message.threadId)) {
+		url.hash = `all/${BigInt(message.threadId).toString(16)}`;
+		return url;
+	}
+
+	const id = message.messageId?.trim().replace(/^<|>$/g, "");
+	if (id) {
+		url.hash = `search/rfc822msgid:${encodeURIComponent(id)}`;
+		return url;
+	}
+
+	return null;
+}
+
 export interface LinkReport {
 	shown: string;
 	warnings: string[];

@@ -1,6 +1,7 @@
 import type {Children, Context, Element} from "@b9g/crank";
 
 import {Activity, ACTIVITY_STYLE, Countdown, Glow} from "./activity.tsx";
+import {openAttachment} from "./attachments.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
 import {Compose, COMPOSE_STYLE, writtenPart} from "./compose.tsx";
 import {
@@ -27,6 +28,7 @@ import {
 import {
 	describeUnsubscribe,
 	findUnsubscribe,
+	gmailURLFromMessage,
 	listName,
 	type MailtoFields,
 	openExternal,
@@ -467,6 +469,9 @@ export interface AppProps {
 	sending?: Partial<SenderSteps>;
 	document: Document;
 	onshown?(loads: MailLoads): unknown;
+
+	/** Opens a web page or a file outside riposte. */
+	open?(url: URL): unknown;
 	onquit(): unknown;
 	beforequit?(flush: () => Promise<void>): unknown;
 }
@@ -2400,6 +2405,34 @@ export function *App(
 		say(`Unsubscribed from ${name}.`);
 	};
 
+	/** The email in Gmail's web app, or as an .eml in the system's mail app. */
+	const openElsewhere = async () => {
+		const summary = current();
+		if (!summary) {
+			return;
+		}
+
+		const open = props.open ?? openExternal;
+		const imap = config.imap;
+		const gmail = imap?.host === "imap.gmail.com"
+			? gmailURLFromMessage(imap.user, summary)
+			: null;
+		if (gmail) {
+			open(gmail);
+			say("Opened in Gmail.");
+			return;
+		}
+
+		const raw = await source(summary.id);
+		await openAttachment({
+			filename: `${summary.subject.trim() || "email"}.eml`,
+			mimeType: "message/rfc822",
+			size: raw.byteLength,
+			content: raw,
+		}, open);
+		say("Opened in the mail app.");
+	};
+
 	const askUnsubscribe = async () => {
 		const summary = current();
 		if (!summary) {
@@ -3120,6 +3153,9 @@ export function *App(
 			case "unsubscribe":
 				void askUnsubscribe().catch(fail);
 				break;
+			case "open-elsewhere":
+				void openElsewhere().catch(fail);
+				break;
 			case "archive":
 			case "unread":
 			case "read":
@@ -3425,6 +3461,8 @@ export function *App(
 			void undo().catch(fail);
 		} else if (name === "unsubscribe") {
 			void askUnsubscribe().catch(fail);
+		} else if (name === "open-elsewhere") {
+			void openElsewhere().catch(fail);
 		} else if (name === "archive" || name === "unread" || name === "spam") {
 			void act(name).catch(fail);
 		} else if (name === "star") {

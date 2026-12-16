@@ -104,6 +104,8 @@ replying to shows a red Draft by the sender.
   The keys above then act on every selected conversation at once, `u` undoes
   the whole batch, and `Esc` clears the selection.
 - `X` unsubscribes from a mailing list, after asking
+- `O` opens the email outside riposte: on Gmail, its conversation in Gmail's
+  web app; otherwise the email itself, in your system's mail app
 - `Ctrl+R` checks for new mail now
 - `:` opens a command line, and `q` or `Ctrl+Q` quits
 

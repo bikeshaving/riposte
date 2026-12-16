@@ -18,3 +18,5 @@ The first release.
   scripts never run, and nothing loads from the web until you ask.
 - Conversations, search, writing in Markdown, undo for moves and sending,
   several accounts, and every key rebindable.
+- `O` opens an email outside riposte: in Gmail's web app on Gmail, and in
+  the system's mail app otherwise.

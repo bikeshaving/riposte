@@ -8,6 +8,7 @@ import {
 	describeLink,
 	describeUnsubscribe,
 	findUnsubscribe,
+	gmailURLFromMessage,
 	listName,
 	parseMailto,
 	postUnsubscribe,
@@ -191,4 +192,23 @@ test("a link shows where it really goes and warns about mismatches", () => {
 	).toEqual([]);
 	expect(describeLink("https://evil.example/", "Write support@paypal.com"))
 		.toEqual({shown: "https://evil.example/", warnings: []});
+});
+
+test("Gmail's web app opens a conversation by its thread, in hex", () => {
+	expect(
+		gmailURLFromMessage("ada@gmail.com", {
+			threadId: "1784129366233548163",
+			messageId: "<a@example.com>",
+		})?.href,
+	).toBe(
+		"https://mail.google.com/mail/?authuser=ada%40gmail.com#all/18c28034b3b18583",
+	);
+	expect(
+		gmailURLFromMessage("ada@gmail.com", {
+			messageId: "<a+b@example.com>",
+		})?.href,
+	).toBe(
+		"https://mail.google.com/mail/?authuser=ada%40gmail.com#search/rfc822msgid:a%2Bb%40example.com",
+	);
+	expect(gmailURLFromMessage("ada@gmail.com", {threadId: ""})).toBe(null);
 });
