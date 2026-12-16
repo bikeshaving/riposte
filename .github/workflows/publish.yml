@@ -74,7 +74,7 @@ jobs:
             directory="$(mktemp -d)"
             tar -xzf "$archive" -C "$directory"
             codesign --verify --strict --check-notarization \
-              -R='=notarized and anchor apple generic and certificate leaf[subject.OU] = "2R9XM4BRFZ"' \
+              --test-requirement='=notarized and anchor apple generic and certificate leaf[subject.OU] = "2R9XM4BRFZ"' \
               "$directory/riposte"
           done
       - name: Write the formula

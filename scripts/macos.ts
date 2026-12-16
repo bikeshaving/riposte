@@ -119,7 +119,7 @@ if (import.meta.main) {
 			"--verify",
 			"--strict",
 			"--check-notarization",
-			`-R=${REQUIREMENT}`,
+			`--test-requirement=${REQUIREMENT}`,
 			binary,
 		]);
 	}
