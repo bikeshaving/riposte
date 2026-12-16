@@ -154,7 +154,7 @@ export const APP_STYLE = `
 	.side .heading { padding: 0 1ch; color: #6c6c6c; }
 	.view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 	.list { flex: 1; min-height: 0; overflow: auto; outline: none; }
-	.row { display: flex; max-width: 120ch; padding: 0 1ch; white-space: nowrap; }
+	.row { display: flex; max-width: 120ch; margin-inline: auto; padding: 0 1ch; white-space: nowrap; }
 	.row.unread { font-weight: bold; }
 	.row.selected { background-color: #d0d0d0; color: #000000; }
 	.row .flag { width: 2ch; color: #ffaf00; }
@@ -179,7 +179,7 @@ export const APP_STYLE = `
 	.row .match { background-color: #5f5f00; color: #ffffd7; }
 	.row.selected .match { background-color: #5f5f00; color: #ffffd7; }
 	.row .where { color: #8a8a8a; margin-right: 1ch; }
-	.day { display: flex; max-width: 120ch; padding: 0 1ch; white-space: nowrap; color: #5f5f5f; }
+	.day { display: flex; max-width: 120ch; margin-inline: auto; padding: 0 1ch; white-space: nowrap; color: #5f5f5f; }
 	.day .label { flex: none; }
 	.day .rule { flex: 1; min-width: 0; margin-left: 1ch; overflow: hidden; }
 	.row.selected .where { color: #444444; }
