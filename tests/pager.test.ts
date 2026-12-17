@@ -599,3 +599,51 @@ test("Tab stops on an email's images, and Enter opens one in its app", async () 
 		await session.term.dispose();
 	}
 });
+
+test("an email file opens as plain text when that's the setting", async () => {
+	await withPager(
+		"<p><b>Rich</b> version</p>",
+		async ({document}) => {
+			expect(
+				document.querySelector(".version:not(.hidden) mail-view").shadowRoot
+					.querySelector(".riposte-markdown strong")?.textContent,
+			).toBe("Rich");
+		},
+		{plain: true},
+		"Plain version\n",
+	);
+});
+
+test("an email file follows the keys the settings changed", async () => {
+	await withPager(
+		LONG,
+		async ({scroller, type}) => {
+			expect(scroller.scrollTop).toBe(0);
+			await type("j");
+			expect(scroller.scrollTop).toBe(0);
+			await type("n");
+			expect(scroller.scrollTop).toBeGreaterThan(0);
+		},
+		{keys: {reader: {down: ["n"]}}},
+	);
+});
+
+test("? shows the keys an email file can use, and closes again", async () => {
+	await withPager("<p>hi</p>", async ({document, type}) => {
+		await type("?");
+		const help = document.querySelector(".help");
+		expect(help).not.toBe(null);
+		const labels = [...help.querySelectorAll(".help-label")]
+			.map((each: any) => each.textContent);
+		expect(labels).toContain("find");
+		expect(labels).toContain("quit");
+		expect(labels).not.toContain("reply");
+		expect(labels).not.toContain("archive");
+		expect(labels).not.toContain("back to the list");
+		await type("?");
+		expect(document.querySelector(".help")).toBe(null);
+		await type("?");
+		await type("\x1b");
+		expect(document.querySelector(".help")).toBe(null);
+	});
+});

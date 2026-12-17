@@ -121,6 +121,41 @@ const MOVES = new Set([
 	"page-up",
 ]);
 
+/** The help screen, which the reader for one email file shows too. */
+export const HELP_STYLE = `
+	.help-frame {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 1lh;
+		bottom: 1lh;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+	}
+	.help {
+		min-height: 0;
+		overflow: auto;
+		padding: 0 1ch;
+		border: 1px solid #318798;
+		background-color: #1c1c1c;
+		color: #d0d0d0;
+	}
+	.help-title { color: #ffaf00; font-weight: bold; }
+	.help-hint { margin-left: 2ch; color: #6c6c6c; font-weight: normal; white-space: pre; }
+	.help-group { display: flex; }
+	.help-heading { width: 9ch; flex: none; color: #6c6c6c; }
+	.help-grid {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(33ch, 1fr));
+	}
+	.help-entry { display: flex; white-space: nowrap; }
+	.help-keys { width: 11ch; flex: none; }
+	.help-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #bcbcbc; }
+`;
+
 export const APP_STYLE = `
 	html, body { height: 100%; caret-shape: bar; caret-color: #ffd75f; }
 	.app { display: flex; flex-direction: column; height: 100%; }
@@ -191,37 +226,7 @@ export const APP_STYLE = `
 	.list-status .spacer { flex: 1; }
 	.list-status .pending { color: #ffd700; margin-right: 2ch; }
 	.notice { color: #ffaf00; }
-	.help-frame {
-		position: fixed;
-		left: 0;
-		right: 0;
-		top: 1lh;
-		bottom: 1lh;
-		display: flex;
-		flex-direction: column;
-		justify-content: flex-end;
-	}
-	.help {
-		min-height: 0;
-		overflow: auto;
-		padding: 0 1ch;
-		border: 1px solid #318798;
-		background-color: #1c1c1c;
-		color: #d0d0d0;
-	}
-	.help-title { color: #ffaf00; font-weight: bold; }
-	.help-hint { margin-left: 2ch; color: #6c6c6c; font-weight: normal; white-space: pre; }
-	.help-group { display: flex; }
-	.help-heading { width: 9ch; flex: none; color: #6c6c6c; }
-	.help-grid {
-		flex: 1;
-		min-width: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(33ch, 1fr));
-	}
-	.help-entry { display: flex; white-space: nowrap; }
-	.help-keys { width: 11ch; flex: none; }
-	.help-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #bcbcbc; }
+${HELP_STYLE}
 
 	.prompt.confirm { background-color: #318798; color: #ffffff; }
 	.prompt {

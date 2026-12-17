@@ -86,7 +86,10 @@ async function main(argv: string[]): Promise<number> {
 	}
 
 	const message = await readMessage(readFileSync(path));
-	const session = await openPager(message);
+	const session = await openPager(message, {
+		keys: config.keys,
+		plain: config.plain,
+	});
 	await session.closed;
 	return 0;
 }

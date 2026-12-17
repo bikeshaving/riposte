@@ -413,7 +413,8 @@ export function *Pager(
 	let pending = null as URL | null;
 	let pendingReport = null as LinkReport | null;
 	let notice = "";
-	let localPlain = false;
+	// Without ontoggleplain the pager keeps its own, starting where asked.
+	let localPlain = !!props.plain;
 	let showPlain = false;
 	let madePlain: Document | null = null;
 	let madeFor: Message | null = null;
