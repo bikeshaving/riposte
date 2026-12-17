@@ -47,7 +47,8 @@ asciinema cast.
 
 - `bin/riposte.ts`: what the `riposte` command runs: the account, the demo,
   setup, or one message from a file. Its first line names Bun, which is how
-  libuild knows to compile it.
+  libuild knows to compile it. `src/cli.ts` reads its arguments and writes
+  `-h`.
 - `src/start.tsx`: opens the terminal, mounts the app or onboarding, and
   quits. `openApp` returns a session that tests drive with a `FakeTerminal`
   (`tests/terminal.ts`) and read back as a document.
