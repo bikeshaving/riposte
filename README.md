@@ -181,8 +181,8 @@ name (`аpple.com` with a Cyrillic а).
 
 **Attachments** are listed under the headers with their sizes. `A` moves
 into the list: `j`/`k` choose, `o` or `Enter` opens one in its app, `s`
-saves it to Downloads (never over a file already there), and `Esc` goes
-back. Saved files are marked as downloaded, so macOS checks them as it does
+saves it in the folder you started riposte in, or in Downloads if that's
+your home folder (never over a file already there), and `Esc` goes back. Saved files are marked as downloaded, so macOS checks them as it does
 browser downloads, and riposte won't open programs or scripts, only save
 them.
 
@@ -229,8 +229,8 @@ whole screen.
 - `Ctrl+P` switches between the editor and a preview
 - `Ctrl+Z`/`Ctrl+Y` undo and redo
 - `Ctrl+T` attaches a file. An Attach row opens under Subject: type the
-  file's path (`~/` is your home folder) and `Tab` or `Enter` takes a
-  suggestion, going into a folder or attaching a file. `Ctrl+T` again
+  file's path, from the folder you started riposte in (`~/` is your home
+  folder), and `Tab` or `Enter` takes a suggestion, going into a folder or attaching a file. `Ctrl+T` again
   starts the next file in the same folder. `Backspace` at the
   start of the row selects the last file and a second one removes it.
   Attachments stay with a saved draft, and a forward carries the original's.

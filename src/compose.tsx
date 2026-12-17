@@ -5,6 +5,7 @@ import {Lexer, type Token, type Tokens} from "marked";
 
 import {
 	type Attachment,
+	attachStart,
 	completePath,
 	formatSize,
 	type PathChoice,
@@ -36,6 +37,9 @@ export const ATTACH_STYLE = `
 export interface AttachProps {
 	files: Attachment[];
 	home?: string;
+
+	/** The folder riposte started in, where a bare file name is found. */
+	cwd?: string;
 	onchange(files: Attachment[]): unknown;
 	ondone(): unknown;
 }
@@ -46,8 +50,8 @@ export function *Attach(
 	props: AttachProps,
 ): Generator<Element> {
 	// The input is empty until it has focus; then it starts in the folder the
-	// last file came from.
-	let folder = "~/";
+	// last file came from, or at first the one riposte started in.
+	let folder = attachStart(props.cwd, props.home);
 	let value = "";
 	let choices = null as PathChoice[] | null;
 	let index = 0;
@@ -57,7 +61,7 @@ export function *Attach(
 
 	const suggest = async () => {
 		const mine = ++asked;
-		const found = await completePath(value, props.home);
+		const found = await completePath(value, props.home, props.cwd);
 		if (mine === asked) {
 			this.refresh(() => {
 				choices = found.length ? found : null;
@@ -69,7 +73,7 @@ export function *Attach(
 	const add = async (path: string) => {
 		asked++;
 		try {
-			const file = await readAttachment(path, props.home);
+			const file = await readAttachment(path, props.home, props.cwd);
 			props.onchange([...props.files, file]);
 			this.refresh(() => {
 				folder = path.slice(0, path.lastIndexOf("/") + 1) || folder;

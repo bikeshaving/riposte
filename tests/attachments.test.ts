@@ -6,6 +6,7 @@ import {expect, test} from "@b9g/libuild/test";
 import MailComposer from "nodemailer/lib/mail-composer";
 
 import {
+	attachStart,
 	completePath,
 	formatSize,
 	freePath,
@@ -13,6 +14,7 @@ import {
 	readAttachment,
 	safeName,
 	saveAttachment,
+	saveDirectory,
 	tildePath,
 } from "../src/attachments.ts";
 import {readMessage} from "../src/message.ts";
@@ -107,7 +109,20 @@ test("a typed path completes to files and folders, and a file is read with its t
 	expect((await completePath("~/.", home)).map((choice) => choice.name))
 		.toEqual([".hidden"]);
 	expect(await completePath("~/Nowhere/", home)).toEqual([]);
-	expect(await completePath("report", home)).toEqual([]);
+
+	// A bare name completes in the folder riposte started in.
+	const project = join(home, "Documents");
+	expect(
+		(await completePath("rep", home, project)).map((choice) => choice.path),
+	)
+		.toEqual(["report.pdf"]);
+	expect((await completePath("", home, project)).map((choice) => choice.path))
+		.toEqual(["report.pdf"]);
+	expect(
+		(await completePath("../d", home, project)).map((choice) => choice.path),
+	)
+		.toEqual(["../Documents/", "../draft.txt"]);
+	expect((await readAttachment("report.pdf", home, project)).size).toBe(4);
 
 	const file = await readAttachment("~/Documents/report.pdf", home);
 	expect([file.filename, file.mimeType, file.size])
@@ -118,4 +133,17 @@ test("a typed path completes to files and folders, and a file is read with its t
 	await expect(readAttachment("~/Documents", home)).rejects.toThrow(
 		"~/Documents is a folder, not a file",
 	);
+});
+
+test("an attachment saves in the folder riposte started in, but not home", async () => {
+	const home = await mkdtemp(join(tmpdir(), "riposte-home-"));
+	await mkdir(join(home, "Downloads"));
+	await mkdir(join(home, "project"));
+	expect(saveDirectory(join(home, "project"), home)).toBe(
+		join(home, "project"),
+	);
+	expect(saveDirectory(home, home)).toBe(join(home, "Downloads"));
+	expect(saveDirectory(join(home, "gone"), home)).toBe(join(home, "Downloads"));
+	expect(attachStart(home, home)).toBe("~/");
+	expect(attachStart(join(home, "project"), home)).toBe("");
 });

@@ -1294,8 +1294,14 @@ test("Ctrl+T attaches a file by its path, and the email asks before going withou
 	await press("\x14");
 	await until(() => document.activeElement.closest(".field.attach"));
 	const input = document.querySelector(".field.attach input");
-	await until(() => input.value === "~/");
-	input.value = "";
+
+	// It starts in the folder riposte started in, the repository here.
+	await until(() => document.querySelector(".compose .suggest .pick"));
+	expect(input.value).toBe("");
+	expect(
+		[...document.querySelectorAll(".compose .suggest .pick")].map((el: any) =>
+			el.textContent),
+	).toContain("bin/");
 	await press(`${root}/no`);
 	await until(() => document.querySelector(".compose .suggest .pick"));
 	expect(

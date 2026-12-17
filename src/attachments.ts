@@ -1,5 +1,5 @@
 import {execFile} from "node:child_process";
-import {existsSync} from "node:fs";
+import {accessSync, constants, existsSync} from "node:fs";
 import {
 	mkdir,
 	mkdtemp,
@@ -9,7 +9,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import {homedir, tmpdir} from "node:os";
-import {basename, extname, join} from "node:path";
+import {basename, extname, join, resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 
 import {detectMimeType} from "nodemailer/lib/mime-funcs/mime-types";
@@ -140,9 +140,37 @@ export function freePath(directory: string, name: string): string {
 	return path;
 }
 
+/**
+ * Where a saved attachment goes: the folder riposte started in, as a
+ * command-line tool saves, unless that's the home folder, where files
+ * would pile up, or a folder that can't be written to.
+ */
+export function saveDirectory(cwd = process.cwd(), home = homedir()): string {
+	if (resolve(cwd) === resolve(home)) {
+		return downloadsDirectory(home);
+	}
+
+	try {
+		accessSync(cwd, constants.W_OK);
+		return cwd;
+	} catch (error) {
+		const code = (error as {code?: string}).code ?? "";
+		if (!["EACCES", "EPERM", "EROFS", "ENOENT"].includes(code)) {
+			throw error;
+		}
+
+		return downloadsDirectory(home);
+	}
+}
+
+/** The folder the Attach field starts in, as it's written there. */
+export function attachStart(cwd = process.cwd(), home = homedir()): string {
+	return resolve(cwd) === resolve(home) ? "~/" : "";
+}
+
 export async function saveAttachment(
 	attachment: Attachment,
-	directory = downloadsDirectory(),
+	directory = saveDirectory(),
 ): Promise<string> {
 	await mkdir(directory, {recursive: true});
 	const path = freePath(directory, safeName(attachment));
@@ -217,8 +245,15 @@ export function tildePath(path: string, home = homedir()): string {
 	return path.startsWith(home + "/") ? `~${path.slice(home.length)}` : path;
 }
 
-export function expandPath(path: string, home = homedir()): string {
-	return path === "~" || path.startsWith("~/") ? home + path.slice(1) : path;
+/** A typed path as a full one: ~ is home, and the rest starts at `cwd`. */
+export function expandPath(
+	path: string,
+	home = homedir(),
+	cwd = process.cwd(),
+): string {
+	return path === "~" || path.startsWith("~/")
+		? home + path.slice(1)
+		: resolve(cwd, path);
 }
 
 // Most servers refuse an email over 25 MB, and base64 adds a third.
@@ -227,8 +262,9 @@ export const SEND_LIMIT = 25 * 1024 * 1024 * 3 / 4;
 export async function readAttachment(
 	path: string,
 	home = homedir(),
+	cwd = process.cwd(),
 ): Promise<Attachment> {
-	const full = expandPath(path.trim(), home);
+	const full = expandPath(path.trim(), home, cwd);
 	const info = await stat(full).catch(() => null);
 	if (!info) {
 		throw new Error(`No file at ${path.trim()}`);
@@ -256,19 +292,20 @@ export interface PathChoice {
 
 const CHOICES = 8;
 
-/** Files and folders that complete a path being typed, folders ending in /. */
+/**
+ * Files and folders that complete a path being typed, folders ending in /.
+ * A name with no folder before it completes in the folder riposte started in.
+ */
 export async function completePath(
 	typed: string,
 	home = homedir(),
+	cwd = process.cwd(),
 ): Promise<PathChoice[]> {
 	const at = typed.lastIndexOf("/");
-	if (at < 0) {
-		return [];
-	}
-
 	const parent = typed.slice(0, at + 1);
 	const prefix = typed.slice(at + 1).toLowerCase();
-	const entries = await readdir(expandPath(parent, home), {withFileTypes: true})
+	const directory = expandPath(parent || ".", home, cwd);
+	const entries = await readdir(directory, {withFileTypes: true})
 		.catch(() => []);
 	const choices: PathChoice[] = [];
 	for (const entry of entries) {
@@ -282,7 +319,7 @@ export async function completePath(
 
 		let folder = entry.isDirectory();
 		if (entry.isSymbolicLink()) {
-			const info = await stat(join(expandPath(parent, home), name))
+			const info = await stat(join(directory, name))
 				.catch(() => null);
 			if (!info) {
 				continue;
