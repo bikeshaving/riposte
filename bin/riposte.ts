@@ -1,9 +1,9 @@
 #!/usr/bin/env -S bun --smol
 
 import {existsSync, readFileSync, statSync} from "node:fs";
-import {parseArgs} from "node:util";
 
 import pkg from "../package.json" with {type: "json"};
+import {helpFromEnv, invocationFromArgs} from "../src/cli.ts";
 import {errorLogPath, loadConfig, logStrayErrors} from "../src/config.ts";
 import {FakeIMAPStore, writeDemo} from "../src/demo.ts";
 import {IMAPStore} from "../src/imap.ts";
@@ -12,46 +12,32 @@ import {openApp} from "../src/start.tsx";
 import {cachePath} from "../src/store.ts";
 import {openPager} from "../src/view.tsx";
 
-const USAGE = `Usage:
-  riposte                 Open your mail account, or set one up
-  riposte setup           Add a Gmail or iCloud account
-  riposte <message.eml>   Open one message
-  riposte --demo          Open a sample mailbox
-
-Options:
-  --demo            Open a sample mailbox, kept in memory and offline
-  -h, --help        Show this help
-  -v, --version     Show the version
-`;
-
 async function main(argv: string[]): Promise<number> {
 	// Under Bun from source or npm the process is bun; this names it where
 	// the system lets a process rename itself. The compiled binary is
 	// already called riposte.
 	process.title = "riposte";
-	const {values, positionals} = parseArgs({
-		args: argv,
-		allowPositionals: true,
-		options: {
-			demo: {type: "boolean"},
-			help: {type: "boolean", short: "h"},
-			version: {type: "boolean", short: "v"},
-		},
-	});
+	const invocation = invocationFromArgs(argv);
+	if (invocation.run === "error") {
+		process.stderr.write(
+			`riposte: ${invocation.message}\nriposte -h shows how to use it.\n`,
+		);
+		return 2;
+	}
 
-	if (values.help) {
-		process.stdout.write(USAGE);
+	if (invocation.run === "help") {
+		process.stdout.write(helpFromEnv(pkg.version, process.env));
 		return 0;
 	}
 
-	if (values.version) {
+	if (invocation.run === "version") {
 		process.stdout.write(`riposte ${pkg.version}\n`);
 		return 0;
 	}
 
 	logStrayErrors(errorLogPath(process.env));
 	const config = await loadConfig();
-	if (values.demo) {
+	if (invocation.run === "demo") {
 		const store = await FakeIMAPStore.start();
 		await writeDemo(store, Date.now(), {ada: true, year: 1843});
 		const session = await openApp(store, {
@@ -72,14 +58,16 @@ async function main(argv: string[]): Promise<number> {
 		return 0;
 	}
 
-	const setup = positionals[0] === "setup" && !existsSync("setup");
-	if (setup || (!positionals[0] && !config.imap)) {
+	if (
+		(invocation.run === "setup" && !existsSync("setup")) ||
+		(invocation.run === "mail" && !config.imap)
+	) {
 		const session = await openApp(null, config);
 		await session.closed;
 		return 0;
 	}
 
-	if (!positionals[0] && config.imap) {
+	if (invocation.run === "mail" && config.imap) {
 		const store = new IMAPStore(config.imap, {
 			cache: cachePath(`${config.imap.user}@${config.imap.host}`, process.env),
 		});
@@ -88,12 +76,13 @@ async function main(argv: string[]): Promise<number> {
 		return 0;
 	}
 
-	const path = positionals[0];
+	// riposte setup, with a file named setup here, reads that file.
+	const path = invocation.run === "file" ? invocation.path : "setup";
 	if (!existsSync(path) || !statSync(path).isFile()) {
 		process.stderr.write(
-			`riposte: ${path} is not an email file. Pass a .eml file, or try riposte --demo.\n`,
+			`riposte: no email file at ${path}\nriposte -h shows how to use it.\n`,
 		);
-		return 1;
+		return 2;
 	}
 
 	const message = await readMessage(readFileSync(path));
