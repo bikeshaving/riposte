@@ -1,6 +1,6 @@
 import {expect, test} from "@b9g/libuild/test";
 
-import {describeKey} from "../src/stats.ts";
+import {describeKey} from "../scripts/stats.ts";
 
 function page(within: string | null, field = false): Document {
 	const active = {

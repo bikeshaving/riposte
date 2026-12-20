@@ -2,7 +2,7 @@ import {execFile} from "node:child_process";
 import {appendFile, mkdir, writeFile} from "node:fs/promises";
 import {dirname, join} from "node:path";
 
-import {directory} from "./config.ts";
+import {directory} from "../src/config.ts";
 
 interface Runtime {
 	gc(force: boolean): void;
@@ -100,7 +100,7 @@ const swapReader: Promise<SwapReader | null> =
 				? Number(out[2])
 				: null;
 			};
-		}, () => null)
+		}).catch(() => null)
 		: Promise.resolve(null);
 
 let swap = {at: 0, text: ""};

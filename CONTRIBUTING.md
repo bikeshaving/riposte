@@ -3,6 +3,7 @@
 ```sh
 bun install
 bun bin/riposte.ts --demo    # run from source
+bun scripts/dev.ts --demo    # the same, writing the stats log
 bun run test                 # node + bun
 bun run typecheck
 bun run lint -- --fix
@@ -38,6 +39,12 @@ bun --tsconfig-override /path/to/riposte/tsconfig.json /path/to/riposte/bin/ripo
 
 The built package has its JSX compiled, so this is only for the source.
 
+Instrumentation stays out of releases. `scripts/dev.ts` runs riposte from
+source with `scripts/stats.ts` watching: it appends key latency, freezes,
+memory, and the IMAP counts to `stats.log` in the cache folder, and on
+`kill -USR1` records a 15-second CPU profile, on `kill -USR2` a heap
+snapshot. `bin/riposte.ts` never imports it.
+
 The screenshots in the README are drawn from the demo by
 `bun scripts/screenshots.ts`, from the cells riposte writes, with no screen
 capture. `bun scripts/record.ts > riposte.cast` records the demo as an
@@ -45,10 +52,10 @@ asciinema cast.
 
 ## Layout
 
-- `bin/riposte.ts`: what the `riposte` command runs: the account, the demo,
-  setup, or one message from a file. Its first line names Bun, which is how
-  libuild knows to compile it. `src/cli.ts` reads its arguments and writes
-  `-h`.
+- `bin/riposte.ts`: the `riposte` command. Its first line names Bun, which
+  is how libuild knows to compile it. `src/main.ts` does the work: the
+  account, the demo, setup, or one message from a file. `src/cli.ts` reads
+  its arguments and writes `-h`.
 - `src/start.tsx`: opens the terminal, mounts the app or onboarding, and
   quits. `openApp` returns a session that tests drive with a `FakeTerminal`
   (`tests/terminal.ts`) and read back as a document.

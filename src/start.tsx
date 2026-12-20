@@ -28,7 +28,6 @@ import {
 	type OnboardingProps,
 } from "./onboarding.tsx";
 import {verifyAccount} from "./sending.ts";
-import {statsDirectory, watchStats} from "./stats.ts";
 import {cachePath, type Store} from "./store.ts";
 
 const NAMES = [
@@ -79,6 +78,12 @@ export interface AppOptions {
 	sending?: AppProps["sending"];
 	open?: AppProps["open"];
 	deleteSecret?(account: string): Promise<unknown>;
+
+	/**
+	 * Development instrumentation: called once the document exists, and the
+	 * function it returns when the app quits. Releases never pass it.
+	 */
+	watch?(watched: {document: Document; store(): Store | null}): () => void;
 }
 
 export async function openApp(
@@ -95,12 +100,11 @@ export async function openApp(
 	let shown: MailLoads = {parts: [], remote: false};
 	serveMail(term, () => shown);
 	let store = initial;
-	const stopStats = options.transport
-		? () => undefined
-		: watchStats({
+	const stopWatching =
+		options.watch?.({
 			document: document as unknown as Document,
 			store: () => store,
-		}, statsDirectory(process.env));
+		}) ?? (() => undefined);
 	installGlobals(window);
 	await loadEditor();
 
@@ -123,7 +127,7 @@ export async function openApp(
 
 		quitting = true;
 		await beforeQuit().catch(() => undefined);
-		stopStats();
+		stopWatching();
 		renderer.render(null, root);
 		await term.dispose();
 		await store?.close().catch(() => undefined);
