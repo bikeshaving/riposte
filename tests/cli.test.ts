@@ -31,7 +31,7 @@ test("the help shows where riposte keeps its files on this system", () => {
 		"  ~/.local/state/riposte/riposte.db  Accounts and settings\n",
 	);
 	expect(unix).toContain(
-		"  ~/.cache/riposte                   Mail kept offline, and errors.log",
+		"  ~/.cache/riposte                   Mail kept offline",
 	);
 	expect(helpFromEnv("1.2.3", {XDG_CACHE_HOME: "/tmp/c"}, "linux")).toContain(
 		"  /tmp/c/riposte ",

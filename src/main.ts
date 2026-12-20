@@ -2,12 +2,13 @@ import {existsSync, readFileSync, statSync} from "node:fs";
 
 import pkg from "../package.json" with {type: "json"};
 import {helpFromEnv, invocationFromArgs} from "./cli.ts";
-import {errorLogPath, loadConfig, logStrayErrors} from "./config.ts";
+import {loadConfig} from "./config.ts";
 import {FakeIMAPStore, writeDemo} from "./demo.ts";
 import {IMAPStore} from "./imap.ts";
 import {readMessage} from "./message.ts";
 import {type AppOptions, openApp} from "./start.tsx";
 import {cachePath} from "./store.ts";
+import {catchStrayErrors, strayErrorReport} from "./stray.ts";
 import {openPager} from "./view.tsx";
 
 /**
@@ -18,6 +19,18 @@ import {openPager} from "./view.tsx";
 export async function main(
 	argv: string[],
 	options: Pick<AppOptions, "watch"> = {},
+): Promise<number> {
+	try {
+		return await run(argv, options);
+	} finally {
+		// The terminal is back by now, so the errors can be read and copied.
+		process.stderr.write(strayErrorReport());
+	}
+}
+
+async function run(
+	argv: string[],
+	options: Pick<AppOptions, "watch">,
 ): Promise<number> {
 	// Under Bun from source or npm the process is bun; this names it where
 	// the system lets a process rename itself. The compiled binary is
@@ -41,7 +54,7 @@ export async function main(
 		return 0;
 	}
 
-	logStrayErrors(errorLogPath(process.env));
+	catchStrayErrors();
 	const config = await loadConfig();
 	if (invocation.run === "demo") {
 		const store = await FakeIMAPStore.start();

@@ -87,6 +87,7 @@ import {
 	type Summary,
 	type Thread,
 } from "./store.ts";
+import {onStrayError} from "./stray.ts";
 import {markdownFromHTML} from "./tomarkdown.ts";
 import {authVerdict, trustedServers} from "./trust.ts";
 
@@ -3575,7 +3576,9 @@ export function *App(
 		}
 	};
 	void draftLeftovers().catch(fail);
+	const unstray = onStrayError(say);
 	this.cleanup(() => {
+		unstray();
 		unwatch?.();
 		clearTimeout(searchTimer);
 		outbox.dispose();

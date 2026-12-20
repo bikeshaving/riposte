@@ -101,7 +101,7 @@ In riposte, ? shows every key and : opens the command line.
 
 Files:
   ${state.padEnd(width)}Accounts and settings
-  ${cache.padEnd(width)}Mail kept offline, and errors.log
+  ${cache.padEnd(width)}Mail kept offline
 
 https://github.com/bikeshaving/riposte
 `;
