@@ -24,13 +24,8 @@ export function statsDirectory(
 	return directory("cache", env);
 }
 
-interface Counted {
-	counts?: Record<string, number>;
-}
-
 interface Watched {
 	document: Document;
-	store(): Counted | null;
 }
 
 const SECOND = 1000;
@@ -180,10 +175,7 @@ function round(n: number): string {
 	return n.toFixed(0);
 }
 
-export function watchStats({
-	document,
-	store,
-}: Watched, directory: string, every = 5 *
+export function watchStats({document}: Watched, directory: string, every = 5 *
 	60 *
 	SECOND): () => void {
 	const path = join(directory, "stats.log");
@@ -259,7 +251,6 @@ export function watchStats({
 		}
 
 		const memory = process.memoryUsage();
-		const counts = store()?.counts ?? {};
 		latencies = [];
 		freezes = [];
 		return [
@@ -274,7 +265,6 @@ export function watchStats({
 			`elements ${elements} shadow ${shadows} rows ${
 				document.querySelectorAll(".row").length
 			}`,
-			...Object.entries(counts).map(([name, n]) => `${name} ${n}`),
 		].join("  ");
 	};
 

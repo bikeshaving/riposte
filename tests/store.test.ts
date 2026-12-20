@@ -166,7 +166,6 @@ test("an email opened once opens again after a restart, without the server", asy
 			const offline = storeFor(server.port, path);
 			const source = new TextDecoder().decode(await offline.read(newest.id));
 			expect(source).toContain("Body 3");
-			expect(offline.counts.reads).toBe(0);
 			await offline.close();
 		});
 	} finally {

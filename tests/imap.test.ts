@@ -532,6 +532,12 @@ test("work runs side by side on up to three connections", async () => {
 test("a connection quiet for a while is checked before it is used again", async () => {
 	const server = await serve();
 	const store = storeFor(server.port);
+	let opened = 0;
+	const newClient = store.newClient.bind(store);
+	store.newClient = () => {
+		opened++;
+		return newClient();
+	};
 	store.readTimeout = 200;
 	try {
 		const [inbox] = await store.folders();
@@ -548,7 +554,7 @@ test("a connection quiet for a while is checked before it is used again", async 
 		server.raw.setCommandHandler("NOOP", noop);
 		const source = new TextDecoder().decode(await reading);
 		expect(source).toContain("Subject: Newer");
-		expect(store.counts.connections).toBe(2);
+		expect(opened).toBe(2);
 	} finally {
 		await store.close();
 		await server.close();
@@ -558,6 +564,12 @@ test("a connection quiet for a while is checked before it is used again", async 
 test("waking from sleep drops every connection and watches again", async () => {
 	const server = await serve();
 	const store = storeFor(server.port);
+	let opened = 0;
+	const newClient = store.newClient.bind(store);
+	store.newClient = () => {
+		opened++;
+		return newClient();
+	};
 	try {
 		const [inbox] = await store.folders();
 		await store.list(inbox);
@@ -567,7 +579,7 @@ test("waking from sleep drops every connection and watches again", async () => {
 			await new Promise((resolve) => setTimeout(resolve, 20));
 		}
 
-		const before = store.counts.connections;
+		const before = opened;
 		store.checked = Date.now() - 60_000;
 		store.tick();
 		expect(store.pool.count).toBe(0);
@@ -576,7 +588,7 @@ test("waking from sleep drops every connection and watches again", async () => {
 		}
 
 		expect(changes).toBeGreaterThan(0);
-		expect(store.counts.connections).toBeGreaterThan(before);
+		expect(opened).toBeGreaterThan(before);
 		expect(store.stale.has(inbox.path)).toBe(true);
 		stop();
 	} finally {

@@ -83,7 +83,7 @@ export interface AppOptions {
 	 * Development instrumentation: called once the document exists, and the
 	 * function it returns when the app quits. Releases never pass it.
 	 */
-	watch?(watched: {document: Document; store(): Store | null}): () => void;
+	watch?(watched: {document: Document}): () => void;
 }
 
 export async function openApp(
@@ -101,10 +101,8 @@ export async function openApp(
 	serveMail(term, () => shown);
 	let store = initial;
 	const stopWatching =
-		options.watch?.({
-			document: document as unknown as Document,
-			store: () => store,
-		}) ?? (() => undefined);
+		options.watch?.({document: document as unknown as Document}) ??
+		(() => undefined);
 	installGlobals(window);
 	await loadEditor();
 

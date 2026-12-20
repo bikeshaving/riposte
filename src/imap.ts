@@ -365,7 +365,6 @@ export class IMAPStore implements Store {
 	marks: Map<string, Promise<unknown>>;
 	marked: Map<string, number>;
 	stamp: number;
-	counts: {connections: number; drops: number; syncs: number; reads: number};
 
 	constructor(
 		config: IMAPConfig,
@@ -378,7 +377,6 @@ export class IMAPStore implements Store {
 			open: async () => {
 				const client = await this.newClient();
 				await client.connect();
-				this.counts.connections++;
 				return client;
 			},
 		});
@@ -396,7 +394,6 @@ export class IMAPStore implements Store {
 		this.synced = new Map();
 		this.syncing = new Map();
 		this.stale = new Set();
-		this.counts = {connections: 0, drops: 0, syncs: 0, reads: 0};
 		this.closed = false;
 		this.checked = Date.now();
 		this.heard = Date.now();
@@ -470,7 +467,6 @@ export class IMAPStore implements Store {
 			const client = await this.newClient();
 			client.on("close", () => this.forget(client));
 			await client.connect();
-			this.counts.connections++;
 			if (this.closed) {
 				await client.logout().catch(() => client.close());
 				throw new Error("The mail connection is closed.");
@@ -517,7 +513,6 @@ export class IMAPStore implements Store {
 			autoIdleDelay: 2000,
 		});
 		client.on("error", () => undefined);
-		client.on("close", () => this.counts.drops++);
 		client.on("exists", (event: {path: string}) => {
 			this.heard = Date.now();
 			this.stale.add(event.path);
@@ -650,7 +645,6 @@ export class IMAPStore implements Store {
 			return running;
 		}
 
-		this.counts.syncs++;
 		this.stale.delete(folder.path);
 		const sync = (async () => {
 			try {
@@ -929,7 +923,6 @@ export class IMAPStore implements Store {
 			return kept;
 		}
 
-		this.counts.reads++;
 		const source = await this.fetchSource(id);
 		void cache?.keepSource(id, decodeId(id)[0], source)
 			.catch(() => undefined);
