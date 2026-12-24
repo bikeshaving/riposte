@@ -5,6 +5,7 @@ import {
 	mkdtemp,
 	readdir,
 	readFile,
+	rm,
 	stat,
 	writeFile,
 } from "node:fs/promises";
@@ -179,7 +180,18 @@ export async function saveAttachment(
 	return path;
 }
 
+// Where opened attachments are written for another app to show, made on
+// the first one opened and deleted when riposte quits.
 let scratch: Promise<string> | null = null;
+
+/** Deletes the attachments written for other apps, when riposte quits. */
+export async function removeOpened(): Promise<void> {
+	const made = scratch;
+	scratch = null;
+	if (made) {
+		await rm(await made, {recursive: true, force: true});
+	}
+}
 
 export async function openAttachment(
 	attachment: Attachment,

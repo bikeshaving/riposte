@@ -6,6 +6,7 @@ import {
 } from "@b9g/termdom";
 
 import {HELP_STYLE, HelpView} from "./app.tsx";
+import {removeOpened} from "./attachments.ts";
 import type {ClipboardOptions} from "./clipboard.ts";
 import {
 	type Bindings,
@@ -117,6 +118,7 @@ export async function openPager(
 	const onquit = async () => {
 		renderer.render(null, app);
 		await term.dispose();
+		await removeOpened().catch(() => undefined);
 		resolveClosed();
 	};
 

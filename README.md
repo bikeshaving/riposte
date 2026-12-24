@@ -203,9 +203,11 @@ name (`аpple.com` with a Cyrillic а).
 **Attachments** are listed under the headers with their sizes. `A` moves
 into the list: `j`/`k` choose, `o` or `Enter` opens one in its app, `s`
 saves it in the folder you started riposte in, or in Downloads if that's
-your home folder (never over a file already there), and `Esc` goes back. Saved files are marked as downloaded, so macOS checks them as it does
-browser downloads, and riposte won't open programs or scripts, only save
-them.
+your home folder (never over a file already there), and `Esc` goes back.
+An attachment opened in its app is a copy riposte deletes when you quit; `s`
+keeps one. Saved files are marked as downloaded, so macOS checks them as it
+does browser downloads, and riposte won't open programs or scripts, only
+save them.
 
 **Who sent it.** A mark after the sender shows whether their domain
 vouched for the email: a green `✓`, a yellow `?` when it's unclear, or a

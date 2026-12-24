@@ -33,6 +33,8 @@ const TICK = 500;
 
 const SLOW_KEY = 50;
 const FREEZE = 200;
+// How often the summary line is written.
+const SUMMARY = 5 * 60 * SECOND;
 
 interface Sample {
 	at: number;
@@ -175,9 +177,7 @@ function round(n: number): string {
 	return n.toFixed(0);
 }
 
-export function watchStats({document}: Watched, directory: string, every = 5 *
-	60 *
-	SECOND): () => void {
+export function watchStats({document}: Watched, directory: string): () => void {
 	const path = join(directory, "stats.log");
 	const started = performance.now();
 	let pressed: Sample | null = null;
@@ -355,7 +355,7 @@ export function watchStats({document}: Watched, directory: string, every = 5 *
 	);
 	const flush = setInterval(() => {
 		void line().then(log);
-	}, every);
+	}, SUMMARY);
 	flush.unref();
 	return () => {
 		clearInterval(tick);

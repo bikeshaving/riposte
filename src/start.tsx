@@ -6,6 +6,7 @@ import {
 } from "@b9g/termdom";
 
 import {type AccountControl, App, APP_STYLE, type AppProps} from "./app.tsx";
+import {removeOpened} from "./attachments.ts";
 import type {ClipboardOptions} from "./clipboard.ts";
 import {loadEditor} from "./compose.tsx";
 import {
@@ -130,6 +131,7 @@ export async function openApp(
 		renderer.render(null, root);
 		await term.dispose();
 		await store?.close().catch(() => undefined);
+		await removeOpened().catch(() => undefined);
 		resolveClosed();
 	};
 

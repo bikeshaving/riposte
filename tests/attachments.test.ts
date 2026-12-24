@@ -1,3 +1,4 @@
+import {existsSync} from "node:fs";
 import {mkdir, mkdtemp, readFile, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -11,7 +12,9 @@ import {
 	formatSize,
 	freePath,
 	isRisky,
+	openAttachment,
 	readAttachment,
+	removeOpened,
 	safeName,
 	saveAttachment,
 	saveDirectory,
@@ -146,4 +149,34 @@ test("an attachment saves in the folder riposte started in, but not home", async
 	expect(saveDirectory(join(home, "gone"), home)).toBe(join(home, "Downloads"));
 	expect(attachStart(home, home)).toBe("~/");
 	expect(attachStart(join(home, "project"), home)).toBe("");
+});
+
+test("attachments opened in another app are deleted when riposte quits", async () => {
+	const opened: URL[] = [];
+	const content = new TextEncoder().encode("Notes on the engine");
+	const first = await openAttachment(
+		{
+			filename: "notes.txt",
+			mimeType: "text/plain",
+			content,
+			size: content.length,
+		},
+		(url) => opened.push(url),
+	);
+	const second = await openAttachment(
+		{
+			filename: "notes.txt",
+			mimeType: "text/plain",
+			content,
+			size: content.length,
+		},
+		(url) => opened.push(url),
+	);
+	expect(opened.length).toBe(2);
+	expect(second).not.toBe(first);
+	expect(await readFile(first, "utf8")).toBe("Notes on the engine");
+	await removeOpened();
+	expect(existsSync(first)).toBe(false);
+	expect(existsSync(second)).toBe(false);
+	await removeOpened();
 });

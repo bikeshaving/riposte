@@ -25,3 +25,4 @@ The first release.
 - `riposte forget`, `riposte clear-cache` and `riposte uninstall` delete
   an account, the mail kept offline, or everything riposte keeps.
 - riposte keeps no log: an error shows in the app and prints when you quit.
+- An attachment opened in another app is a copy, deleted when riposte quits.
