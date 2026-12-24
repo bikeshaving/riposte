@@ -20,3 +20,8 @@ The first release.
   several accounts, and every key rebindable.
 - `O` opens an email outside riposte: in Gmail's web app on Gmail, and in
   the system's mail app otherwise.
+- `riposte --incognito` writes nothing down, and an account added while
+  incognito keeps its password in memory only.
+- `riposte forget`, `riposte clear-cache` and `riposte uninstall` delete
+  an account, the mail kept offline, or everything riposte keeps.
+- riposte keeps no log: an error shows in the app and prints when you quit.

@@ -13,6 +13,17 @@ test("the command line names what to run", () => {
 	expect(invocationFromArgs(["help"])).toEqual({run: "help"});
 	expect(invocationFromArgs(["-v"])).toEqual({run: "version"});
 	expect(invocationFromArgs(["--demo", "-h"])).toEqual({run: "help"});
+	expect(invocationFromArgs(["--incognito"]))
+		.toEqual({run: "mail", incognito: true});
+	expect(invocationFromArgs(["setup", "--incognito"]))
+		.toEqual({run: "setup", incognito: true});
+	expect(invocationFromArgs(["clear-cache"])).toEqual({run: "clear-cache"});
+	expect(invocationFromArgs(["uninstall"])).toEqual({run: "uninstall"});
+	expect(invocationFromArgs(["forget"])).toEqual({run: "forget"});
+	expect(invocationFromArgs(["forget", "ada@example.com"]))
+		.toEqual({run: "forget", account: "ada@example.com"});
+	expect(invocationFromArgs(["./forget"]))
+		.toEqual({run: "file", path: "./forget"});
 });
 
 test("the command line says what it couldn't use", () => {
@@ -22,6 +33,14 @@ test("the command line says what it couldn't use", () => {
 		.toEqual({run: "error", message: "one email file at a time"});
 	expect(invocationFromArgs(["--demo", "a.eml"]))
 		.toEqual({run: "error", message: "--demo takes no file"});
+	expect(invocationFromArgs(["--demo", "--incognito"]))
+		.toEqual({run: "error", message: "--demo is already incognito"});
+	expect(invocationFromArgs(["uninstall", "--incognito"]))
+		.toEqual({run: "error", message: "uninstall takes no --incognito"});
+	expect(invocationFromArgs(["clear-cache", "x"]))
+		.toEqual({run: "error", message: "clear-cache takes nothing after it"});
+	expect(invocationFromArgs(["forget", "a@b.example", "c@d.example"]))
+		.toEqual({run: "error", message: "forget takes one account"});
 });
 
 test("the help shows where riposte keeps its files on this system", () => {

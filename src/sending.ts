@@ -374,6 +374,9 @@ export interface SMTPConfig {
 	requireTLS?: boolean;
 	user?: string;
 	passwordCommand?: string;
+
+	/** The password itself, kept only in memory, for an incognito account. */
+	password?: string;
 }
 
 export async function password(
@@ -486,7 +489,7 @@ export async function deliver(
 				user: smtp.user,
 				pass: smtp.passwordCommand
 					? await password(smtp.passwordCommand)
-					: undefined,
+					: smtp.password,
 			}
 			: undefined,
 	});

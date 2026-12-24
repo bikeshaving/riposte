@@ -141,3 +141,62 @@ test("an address on another domain can choose Gmail or iCloud", async () => {
 		await session.closed;
 	}
 });
+
+test("incognito, an account added keeps its password in memory and isn't saved", async () => {
+	const store = await FakeIMAPStore.start();
+	await writeDemo(store);
+	const secrets: string[][] = [];
+	const saved: AccountConfig[] = [];
+	const created: AccountConfig[] = [];
+	const terminal = new FakeTerminal({cols: 90, rows: 30});
+	const session = await openApp(
+		null,
+		{...config, incognito: true, statePath: null},
+		{
+			transport: terminal.transport,
+			cellSize: CELL,
+			setup: {
+				verify: async () => undefined,
+				storeSecret: async (account, password) => {
+					secrets.push([account, password]);
+				},
+				saveAccount: async (account) => {
+					saved.push(account);
+				},
+				openURL: () => undefined,
+			},
+			createStore: (account) => {
+				created.push(account);
+				return store;
+			},
+		},
+	);
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const until = async (check: () => unknown) => {
+		for (let i = 0; i < 200 && !check(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		expect(!!check()).toBe(true);
+	};
+	const focused = () => {
+		const active = document.activeElement;
+		return active && active.dataset ? active.dataset.field : undefined;
+	};
+	try {
+		await until(() => focused() === "address");
+		await press("ada@gmail.com\r");
+		await press("Ada Lovelace\r");
+		await until(() => focused() === "password");
+		await press("abcd efgh ijkl mnop\r");
+		await until(() => document.querySelector(".row"));
+		expect(secrets).toEqual([]);
+		expect(saved).toEqual([]);
+		expect(created[0].imap.password).toBe("abcdefghijklmnop");
+		expect(created[0].imap.passwordCommand).toBeUndefined();
+	} finally {
+		terminal.send(document.querySelector(".onboarding") ? "\x1b" : "\x11");
+		await session.closed;
+	}
+});

@@ -321,6 +321,12 @@ export interface Config {
 
 	/** Every account set up, including the one open now. */
 	accounts?: AccountConfig[];
+
+	/**
+	 * Nothing this session does is written down: no offline mail, no
+	 * settings, and passwords for accounts added now kept only in memory.
+	 */
+	incognito?: boolean;
 }
 
 export interface AccountConfig {
@@ -522,11 +528,18 @@ function accountFrom(file: Record<string, unknown>): AccountConfig | null {
 	return typeof from === "string" && imap && smtp ? {from, imap, smtp} : null;
 }
 
+/**
+ * The accounts and settings. Incognito, nothing is written: a state file
+ * from an older riposte isn't moved, and the config has no statePath, so
+ * the session saves nothing.
+ */
 export async function loadConfig(
 	env: Record<string, string | undefined> = process.env,
+	{incognito = false}: {incognito?: boolean} = {},
 ): Promise<Config> {
 	const path = statePath(env);
-	if (!existsSync(path)) {
+	const exists = existsSync(path);
+	if (!exists && !incognito) {
 		const old = await readJSON(join(dirname(path), "state.json")) as State;
 		const account =
 			old.account ??
@@ -535,7 +548,7 @@ export async function loadConfig(
 		await saveState(path, {...old, account});
 	}
 
-	const state = await readState(path);
+	const state = exists || !incognito ? await readState(path) : {};
 	const accounts = listAccounts(state);
 	const account =
 		accounts.find((a) => accountId(a) === state.current) ?? accounts[0];
@@ -551,7 +564,8 @@ export async function loadConfig(
 		keys: state.keys ?? {},
 		hideFolders: state.hideFolders ?? false,
 		accounts,
-		statePath: path,
+		statePath: incognito ? null : path,
+		...incognito ? {incognito} : {},
 	};
 }
 

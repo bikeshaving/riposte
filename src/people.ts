@@ -13,6 +13,7 @@ export interface CardDAVConfig {
 	url: string;
 	user: string;
 	passwordCommand?: string;
+	password?: string;
 }
 
 const SERVERS: Record<string, string> = {
@@ -211,7 +212,12 @@ export function contactServer(config: Config): CardDAVConfig | null {
 	const {imap} = config;
 	const url = imap && SERVERS[imap.host.toLowerCase()];
 	if (imap && url) {
-		return {url, user: imap.user, passwordCommand: imap.passwordCommand};
+		return {
+			url,
+			user: imap.user,
+			passwordCommand: imap.passwordCommand,
+			password: imap.password,
+		};
 	}
 
 	return null;
@@ -244,7 +250,7 @@ export async function readAddressBook(
 	try {
 		const secret = server.passwordCommand
 			? await password(server.passwordCommand)
-			: "";
+			: server.password ?? "";
 		if (!secret) {
 			return [];
 		}

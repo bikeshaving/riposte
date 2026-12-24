@@ -8,6 +8,7 @@ import {
 	type AccountConfig,
 	accountId,
 	type Config,
+	deleteSecret,
 	passwordCommand,
 	saveState,
 	storeSecret,
@@ -485,6 +486,7 @@ export interface AppProps {
 export interface SenderSteps {
 	check(smtp: SMTPConfig, secret: string): Promise<unknown>;
 	storeSecret(account: string, secret: string): Promise<unknown>;
+	deleteSecret(account: string): Promise<unknown>;
 }
 
 const CHUNK = 64;
@@ -1330,7 +1332,12 @@ export function *App(
 		}
 	};
 
-	const steps: SenderSteps = {check: checkSMTP, storeSecret, ...props.sending};
+	const steps: SenderSteps = {
+		check: checkSMTP,
+		storeSecret,
+		deleteSecret,
+		...props.sending,
+	};
 	const accountSending = (address: string) => {
 		const account = props.accounts
 			? props.accounts.list().find((a) => parseAddress(a.from) === address)
@@ -1351,10 +1358,15 @@ export function *App(
 		try {
 			await steps.check(smtp, secret);
 			const account = `${smtp.user}@${smtp.host}`;
-			await steps.storeSecret(account, secret);
+			if (!config.incognito) {
+				await steps.storeSecret(account, secret);
+			}
+
 			config.senders = {
 				...config.senders,
-				[address]: {...smtp, passwordCommand: passwordCommand(account)},
+				[address]: config.incognito
+					? {...smtp, password: secret}
+					: {...smtp, passwordCommand: passwordCommand(account)},
 			};
 			if (config.statePath) {
 				await saveState(config.statePath, {senders: config.senders});
@@ -1373,8 +1385,18 @@ export function *App(
 		const [address = "", where = "", user = ""] = args;
 		const key = parseAddress(address);
 		if (key.includes("@") && where === "none") {
-			const {[key]: _, ...rest} = config.senders ?? {};
+			const {[key]: dropped, ...rest} = config.senders ?? {};
 			config.senders = rest;
+			const named = dropped && `${dropped.user}@${dropped.host}`;
+			if (
+				named &&
+				dropped.passwordCommand === passwordCommand(named) &&
+				!Object.values(rest).some((smtp) =>
+					smtp.passwordCommand === dropped.passwordCommand)
+			) {
+				void steps.deleteSecret(named).catch(fail);
+			}
+
 			if (config.statePath) {
 				void saveState(config.statePath, {senders: rest}).catch(fail);
 			}

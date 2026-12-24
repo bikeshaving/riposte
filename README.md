@@ -69,14 +69,35 @@ With more than one account, `g1`, `g2` and so on open each one, and so does
 account you used last. Leaving an account sends any email still waiting to
 go, as quitting does. An email is always sent through the server of the
 account it's from, whichever account is open. `:account` alone lists the
-accounts on the settings page, where `x` twice removes one along with the
-password riposte stored for it.
+accounts on the settings page, where `x` twice removes one along with its
+offline mail and the password riposte stored for it.
 
 There is no settings file to edit: `:settings` opens a settings page, and
 your account and the choices you make there and as you go are kept in
 `~/.local/state/riposte/riposte.db`. The password stays in your keychain.
-Message lists cached from the server live under `~/.cache/riposte` and are
-safe to delete.
+Mail kept offline lives under `~/.cache/riposte`.
+
+## Keeping nothing
+
+`riposte --incognito` opens your mail without writing anything down: no
+mail is kept offline, and the choices you make aren't saved. An account you
+add with `riposte --incognito setup`, or with `:account add` while
+incognito, keeps its password in memory only and is gone when you quit.
+
+Three commands delete what riposte keeps:
+
+```sh
+riposte forget                    # lists your accounts
+riposte forget ada@example.com    # removes one, its offline mail and its password
+riposte clear-cache               # deletes the mail kept offline; it downloads again
+riposte uninstall                 # deletes accounts, settings, mail and passwords
+```
+
+`riposte forget` and `riposte uninstall` ask first. `riposte uninstall`
+then prints the command that removes the program itself, since Homebrew,
+apt and npm leave what a program kept behind. When something goes wrong,
+riposte shows it and, when you quit, prints it for a report; it writes no
+log.
 
 `?` shows every key wherever you are. The keys follow Vim where Vim has a
 meaning for them (`h`/`j`/`k`/`l`, `gg` and `G`, `u` to undo), and Gmail's

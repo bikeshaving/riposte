@@ -19,6 +19,7 @@ import {
 	storeSecret,
 	useAccount,
 } from "./config.ts";
+import {deleteMail} from "./forget.ts";
 import {IMAPStore} from "./imap.ts";
 import {openExternal} from "./links.ts";
 import {MAIL_CELL, MAIL_POLICY, type MailLoads, serveMail} from "./message.ts";
@@ -150,21 +151,46 @@ export async function openApp(
 		{capture: true},
 	);
 
+	// Incognito, an account added now keeps its password here, not in the
+	// system's credential store, and isn't saved.
+	const incognito = !!config.incognito;
+	const passwords = new Map<string, string>();
 	const setup: SetupSteps = {
 		verify: verifyAccount,
 		storeSecret: (account, password) => storeSecret(account, password),
 		saveAccount: (account) => saveAccount(account),
 		openURL: (url) => openExternal(new URL(url)),
 		...options.setup,
+		...incognito
+			? {
+				storeSecret: (account: string, password: string) => {
+					passwords.set(account, password);
+					return Promise.resolve();
+				},
+				saveAccount: () => Promise.resolve(),
+			}
+			: {},
+	};
+	const withPassword = (account: AccountConfig): AccountConfig => {
+		const password = passwords.get(account.imap.user);
+		if (password === undefined) {
+			return account;
+		}
+
+		const kept = {password, passwordCommand: undefined};
+		return {
+			...account,
+			imap: {...account.imap, ...kept},
+			smtp: account.smtp.user === account.imap.user
+				? {...account.smtp, ...kept}
+				: account.smtp,
+		};
 	};
 	const createStore =
 		options.createStore ??
 		((account: AccountConfig) =>
 			new IMAPStore(account.imap, {
-				cache: cachePath(
-					`${account.imap.user}@${account.imap.host}`,
-					process.env,
-				),
+				cache: incognito ? null : cachePath(accountId(account), process.env),
 			}));
 
 	// The config the open App was given. The App writes the choices it
@@ -233,7 +259,8 @@ export async function openApp(
 					keys={document}
 					{...setup}
 					adding={adding}
-					onready={(account: AccountConfig) => {
+					onready={(added: AccountConfig) => {
+						const account = withPassword(added);
 						const id = accountId(account);
 						accounts = [
 							...accounts.filter((a) => accountId(a) !== id),
@@ -280,6 +307,7 @@ export async function openApp(
 
 			const {user, passwordCommand: command} = removed.imap;
 			if (
+				!incognito &&
 				command === passwordCommand(user) &&
 				!left.some((a) => a.imap.user === user)
 			) {
@@ -288,6 +316,11 @@ export async function openApp(
 
 			if (id === currentId()) {
 				await open(left[0]);
+			}
+
+			// Its store is closed by now, if it was the one open.
+			if (!incognito && !options.createStore) {
+				await deleteMail(id, process.env);
 			}
 		},
 	};

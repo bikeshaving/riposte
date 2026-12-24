@@ -60,7 +60,7 @@ await new Promise<void>((resolve) =>
 	aliasServer.listen(0, "127.0.0.1", resolve));
 const aliasPort = (aliasServer.server.address() as {port: number}).port;
 const checked: Array<{host: string; user?: string; secret: string}> = [];
-const secrets: Array<[string, string]> = [];
+const secrets: Array<[string, string | null]> = [];
 
 const root = await mkdtemp(join(tmpdir(), "riposte-app-"));
 const store = await FakeIMAPStore.start();
@@ -86,6 +86,10 @@ const session = await openApp(store, config, {
 		},
 		storeSecret: (account, secret) => {
 			secrets.push([account, secret]);
+			return Promise.resolve();
+		},
+		deleteSecret: (account) => {
+			secrets.push([account, null]);
 			return Promise.resolve();
 		},
 	},
