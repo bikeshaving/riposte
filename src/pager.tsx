@@ -935,7 +935,15 @@ export function *Pager(
 			return;
 		}
 
-		const height = `${Math.max(0, scroller.clientHeight - last.offsetHeight)}px`;
+		// The space below lets the last email scroll to the top. A thread
+		// that fits on the screen needs none, so it shows whole, from its
+		// first email.
+		const bar = scroller.parentElement?.querySelector<HTMLElement>(".earlier");
+		const room = scroller.clientHeight + (bar ? bar.offsetHeight : 0);
+		const thread = tail.offsetTop - (tail.parentElement?.offsetTop ?? 0);
+		const height = `${
+			thread <= room ? 0 : Math.max(0, scroller.clientHeight - last.offsetHeight)
+		}px`;
 		if (tail.style.height !== height) {
 			tail.style.height = height;
 		}
@@ -1001,7 +1009,18 @@ export function *Pager(
 		el.addEventListener("focusout", onfocusout);
 	};
 
+	// How many emails of the thread start above the screen.
+	let above = 0;
+	const updateAbove = () => {
+		const top = scroller && scroller.getBoundingClientRect().top;
+		above = scroller
+			? [...scroller.querySelectorAll(".thread > .email")]
+				.filter((email) => email.getBoundingClientRect().top < top! - 0.5)
+				.length
+			: 0;
+	};
 	const updatePosition = () => {
+		updateAbove();
 		if (!scroller) {
 			return;
 		}
@@ -1116,8 +1135,9 @@ export function *Pager(
 		this.after(() => {
 			fitTail();
 			const was = position;
+			const wasAbove = above;
 			updatePosition();
-			if (position !== was) {
+			if (position !== was || above !== wasAbove) {
 				this.refresh(() => undefined);
 			}
 		});
@@ -1207,9 +1227,7 @@ export function *Pager(
 				</div>
 			</div>
 		);
-		const earlier = threaded() && !raw
-			? props.emails!.findIndex((email) => email.active)
-			: 0;
+		const earlier = threaded() && !raw ? above : 0;
 
 		const quiet = !finding && !needle && !pending && !notice;
 		const idle = quiet && !attaching;

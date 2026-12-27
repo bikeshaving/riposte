@@ -161,7 +161,9 @@ An open conversation is one page, oldest email first, so a draft reply sits
 just under the newest. Every email is shown in full under its own From, To,
 Date and Subject block, which stays at the top of the screen while you read
 that email. It opens at the first unread email, or the newest if you've read
-them all. Scrolling moves you to the email at the top. Replies and other keys
+them all, and a conversation short enough to fit on the screen shows whole.
+When emails are above the screen, a bar at the top says how many. Scrolling
+moves you to the email at the top. Replies and other keys
 act on the email you're on, and the blocks of the others are grey; a click on
 a block moves to its email.
 Quoted history at the end of an email (from Gmail, Outlook, Apple Mail, iOS

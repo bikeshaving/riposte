@@ -139,6 +139,111 @@ test(
 );
 
 test(
+	"a conversation that fits on the screen shows whole, and the bar counts only the emails above it",
+	async () => {
+		const store = await FakeIMAPStore.start();
+		await store.saveTo(".", mail(1, "Short note."), {seen: true});
+		await store.saveTo(
+			".",
+			mail(2, "Another short note.", "<loom-1@example.com>"),
+			{seen: true},
+		);
+		await store.saveTo(".", mail(3, "Short reply.", "<loom-2@example.com>"), {
+			seen: true,
+		});
+		const config: Config = {from: "you@example.com", smtp: null, imap: null};
+		const terminal = new FakeTerminal({cols: 60, rows: 40});
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const document = session.term.document as any;
+		const press = (keys: string) => type(terminal, session.term, keys);
+		const until = async (check: () => unknown) => {
+			for (let i = 0; i < 200 && !check(); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(!!check()).toBe(true);
+		};
+		const emails = () => [...document.querySelectorAll(".pager .email")];
+		const active = () =>
+			emails().findIndex((email: any) => email.classList.contains("active"));
+		const scroller = () => document.querySelector(".pager .scroller");
+		const earlier = () =>
+			document.querySelector(".pager .earlier .count")?.textContent ?? "";
+		try {
+			await until(() => document.querySelector(".row"));
+			await press("\r");
+			await until(() => emails().length === 3);
+			await until(() =>
+				emails().every((email: any) => email.querySelector("mail-view")));
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(active()).toBe(2);
+			expect(scroller().scrollTop).toBe(0);
+			expect(scroller().scrollHeight).toBe(scroller().clientHeight);
+			expect(earlier()).toBe("");
+			expect(emails()[0].getBoundingClientRect().top)
+				.toBe(scroller().getBoundingClientRect().top);
+		} finally {
+			terminal.send("\x11");
+			await session.closed;
+		}
+	},
+	30_000,
+);
+
+test(
+	"a conversation taller than the screen says how many emails are above it",
+	async () => {
+		const store = await FakeIMAPStore.start();
+		await store.saveTo(".", mail(1, "Short note."), {seen: true});
+		await store.saveTo(".", mail(
+			2,
+			LONG,
+			"<loom-1@example.com>",
+		), {seen: true});
+		await store.saveTo(".", mail(3, "Short reply.", "<loom-2@example.com>"), {
+			seen: true,
+		});
+		const config: Config = {from: "you@example.com", smtp: null, imap: null};
+		const terminal = new FakeTerminal({cols: 60, rows: 20});
+		const session = await openApp(store, config, {
+			transport: terminal.transport,
+			cellSize: CELL,
+		});
+		const document = session.term.document as any;
+		const press = (keys: string) => type(terminal, session.term, keys);
+		const until = async (check: () => unknown) => {
+			for (let i = 0; i < 200 && !check(); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+
+			expect(!!check()).toBe(true);
+		};
+		const emails = () => [...document.querySelectorAll(".pager .email")];
+		const active = () =>
+			emails().findIndex((email: any) => email.classList.contains("active"));
+		const earlier = () =>
+			document.querySelector(".pager .earlier .count")?.textContent ?? "";
+		try {
+			await until(() => document.querySelector(".row"));
+			await press("\r");
+			await until(() => emails().length === 3);
+			await until(() => active() === 2 && earlier() === "2 earlier emails");
+			await press("K");
+			await until(() => active() === 1 && earlier() === "1 earlier email");
+			await press("K");
+			await until(() => active() === 0 && earlier() === "");
+		} finally {
+			terminal.send("\x11");
+			await session.closed;
+		}
+	},
+	30_000,
+);
+
+test(
 	"what an email lifts with z-index stays under its header",
 	async () => {
 		const store = await FakeIMAPStore.start();
