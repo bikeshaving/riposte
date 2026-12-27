@@ -1270,13 +1270,16 @@ test("a waiting email slides off the bottom of the screen until it sends", async
 		await until(() => delivered.length === 1);
 		await until(() => !document.querySelector(".leaving"));
 
+		// Long enough that u comes before it goes, on a slow machine too.
+		config.sendDelay = 60;
 		await write("ada@example.com", "Back it comes", "Wait.");
 		await until(() => document.querySelector(".leaving"));
 		await press("u");
 		await until(() => document.querySelector(".compose"));
 		expect(document.querySelector(".leaving")).toBe(null);
 		terminal.send("\x1b");
-		await until(() => !document.querySelector(".compose"));
+		await until(() => notice() === "Saved to Drafts.");
+		expect(document.querySelector(".compose")).toBe(null);
 	} finally {
 		config.sendDelay = 0;
 	}
@@ -1296,7 +1299,7 @@ test("Ctrl+C takes back a waiting email and keeps riposte open", async () => {
 		expect(document.querySelector(".list-status .activity")).toBe(null);
 		expect(delivered.length).toBe(0);
 		terminal.send("\x1b");
-		await until(() => !document.querySelector(".compose"));
+		await until(() => notice() === "Saved to Drafts.");
 	} finally {
 		config.sendDelay = 0;
 	}

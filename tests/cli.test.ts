@@ -1,3 +1,5 @@
+import {sep} from "node:path";
+
 import {expect, test} from "@b9g/libuild/test";
 
 import {helpFromEnv, invocationFromArgs} from "../src/cli.ts";
@@ -44,7 +46,8 @@ test("the command line says what it couldn't use", () => {
 });
 
 test("the help shows where riposte keeps its files on this system", () => {
-	const unix = helpFromEnv("1.2.3", {}, "darwin");
+	// The paths are joined with this system's separator, a backslash on Windows.
+	const unix = helpFromEnv("1.2.3", {}, "darwin").replaceAll(sep, "/");
 	expect(unix.startsWith("riposte 1.2.3: email in the terminal\n")).toBe(true);
 	expect(unix).toContain(
 		"  ~/.local/state/riposte/riposte.db  Accounts and settings\n",
@@ -52,9 +55,10 @@ test("the help shows where riposte keeps its files on this system", () => {
 	expect(unix).toContain(
 		"  ~/.cache/riposte                   Mail kept offline",
 	);
-	expect(helpFromEnv("1.2.3", {XDG_CACHE_HOME: "/tmp/c"}, "linux")).toContain(
-		"  /tmp/c/riposte ",
-	);
+	expect(
+		helpFromEnv("1.2.3", {XDG_CACHE_HOME: "/tmp/c"}, "linux")
+			.replaceAll(sep, "/"),
+	).toContain("  /tmp/c/riposte ");
 	expect(
 		helpFromEnv(
 			"1.2.3",

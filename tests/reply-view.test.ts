@@ -159,6 +159,13 @@ test(
 			imap: null,
 			statePath: join(root, "riposte.db"),
 		};
+		// A server takes a moment to save, so d can come while Esc's save is
+		// still going.
+		const save = store.save.bind(store);
+		store.save = async (...args: Parameters<typeof save>) => {
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			return save(...args);
+		};
 		const terminal = new FakeTerminal({cols: 80, rows: 30});
 		const session = await openApp(store, config, {
 			transport: terminal.transport,
@@ -182,7 +189,13 @@ test(
 			await press("d");
 			await until(() => document.querySelector(".prompt.confirm"));
 			await press("y");
-			await until(() => !document.querySelector(".drawer-bar"));
+			await until(
+				() =>
+					document
+						.querySelector(".notice")
+						?.textContent.startsWith("Draft deleted."),
+			);
+			expect(document.querySelector(".drawer-bar")).toBe(null);
 			await press("u");
 			await until(() => document.querySelector(".drawer-bar"));
 			await press("r");

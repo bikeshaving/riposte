@@ -1963,6 +1963,10 @@ export function *App(
 		book.forget(key);
 		refresh(touchDrafts);
 		await saving;
+		// A save still going when this began lists the drafts again when it
+		// ends, which brings this one back.
+		book.forget(key);
+		refresh(touchDrafts);
 		const id = removed && removed.saved
 			? removed.saved
 			: summary ? summary.id : "";
