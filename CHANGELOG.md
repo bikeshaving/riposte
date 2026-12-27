@@ -18,6 +18,8 @@ The first release.
   scripts never run, and nothing loads from the web until you ask.
 - Conversations, search, writing in Markdown, undo for moves and sending,
   several accounts, and every key rebindable.
+- A sent email slides off the bottom of the screen while it waits to go,
+  and `u` brings it back.
 - `O` opens an email outside riposte: in Gmail's web app on Gmail, and in
   the system's mail app otherwise.
 - `riposte --incognito` writes nothing down, and an account added while

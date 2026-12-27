@@ -243,7 +243,8 @@ it back). Sending puts your email in its place. A new email (`c`) gets the
 whole screen.
 
 - `Ctrl+S` sends (`Ctrl+Enter` too, in terminals that report it). The email
-  waits 10 seconds first, counting down in the status line. `u` or `Ctrl+C`
+  waits 10 seconds first, sliding off the bottom of the screen as the
+  status line counts down. `u` or `Ctrl+C`
   in the list brings it back to the editor, and `Ctrl+S` again sends it at
   once.
   Quitting sends anything still waiting, and an email left waiting by a

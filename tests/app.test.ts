@@ -1254,6 +1254,34 @@ test("a waiting email counts down in the status line, and Ctrl+S sends it now", 
 	}
 });
 
+test("a waiting email slides off the bottom of the screen until it sends", async () => {
+	config.smtp = {host: "127.0.0.1", port, secure: false};
+	config.sendDelay = 2;
+	delivered.length = 0;
+	try {
+		const top = () =>
+			document.querySelector(".leaving")?.getBoundingClientRect().top;
+		await write("ada@example.com", "Off it goes", "Bye.");
+		await until(() => document.querySelector(".leaving"));
+		expect(document.querySelector(".leaving").textContent)
+			.toContain("Off it goes");
+		const first = top();
+		await until(() => top() > first);
+		await until(() => delivered.length === 1);
+		await until(() => !document.querySelector(".leaving"));
+
+		await write("ada@example.com", "Back it comes", "Wait.");
+		await until(() => document.querySelector(".leaving"));
+		await press("u");
+		await until(() => document.querySelector(".compose"));
+		expect(document.querySelector(".leaving")).toBe(null);
+		terminal.send("\x1b");
+		await until(() => !document.querySelector(".compose"));
+	} finally {
+		config.sendDelay = 0;
+	}
+});
+
 test("Ctrl+C takes back a waiting email and keeps riposte open", async () => {
 	config.sendDelay = 60;
 	delivered.length = 0;

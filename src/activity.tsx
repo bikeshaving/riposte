@@ -3,6 +3,9 @@ import type {Children, Context, Element} from "@b9g/crank";
 export const ACTIVITY_STYLE = `
 	.activity { flex: none; margin-right: 2ch; color: #d7d7af; white-space: nowrap; }
 	.activity .bar { display: inline-block; width: 8ch; margin-left: 1ch; background-color: #444444; color: #ffd75f; white-space: pre; }
+	.list-status, .pager > .status { position: relative; z-index: 1; }
+	.leaving { position: absolute; left: 0; right: 0; overflow: hidden; border-top: 1px solid #318798; background-color: Canvas; pointer-events: none; }
+	.leaving .body { padding: 0 1ch; white-space: pre-wrap; overflow-wrap: anywhere; }
 `;
 
 export const FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
@@ -69,6 +72,77 @@ export function *Countdown(this: Context<CountdownProps>, {
 				{`${label} in ${Math.ceil(left / 1000)}s`}
 				<span class="bar">{drain(left, total)}</span>
 			</span>
+		);
+	}
+}
+
+export interface LeavingProps {
+	to: string;
+	subject: string;
+	body: string;
+
+	/** How many rows the compose dock had, so the copy starts the same size. */
+	rows: number;
+	sendAt: number;
+	total: number;
+}
+
+/** How many rows a sent email has slid down, `left` ms before it goes. */
+export function slideFromTime(
+	left: number,
+	total: number,
+	rows: number,
+): number {
+	if (total <= 0) {
+		return rows;
+	}
+
+	const gone = 1 - Math.min(1, Math.max(0, left / total));
+	return Math.min(rows, Math.floor(gone * (rows + 1)));
+}
+
+/**
+ * A copy of an email that is waiting to send, sliding off the bottom of the
+ * screen over the wait, a row at a time.
+ */
+export function *Leaving(
+	this: Context<LeavingProps>,
+	props: LeavingProps,
+): Generator<Element> {
+	let slid = -1;
+	const timer = setInterval(() => {
+		const next = slideFromTime(
+			props.sendAt - Date.now(),
+			props.total,
+			props.rows,
+		);
+		if (next !== slid) {
+			this.refresh(() => slid = next);
+		}
+	}, TICK);
+	this.cleanup(() => clearInterval(timer));
+	for (props of this) {
+		slid = Math.max(
+			slid,
+			slideFromTime(props.sendAt - Date.now(), props.total, props.rows),
+		);
+		yield (
+			<div
+				class="leaving"
+				style={`height: ${props.rows}lh; bottom: ${-slid}lh;`}
+			>
+				<div class="fields">
+					<div class="field">
+						<label>To</label>
+						<span class="value">{props.to}</span>
+					</div>
+					<div class="field subject">
+						<label>Subject</label>
+						<span class="value">{props.subject}</span>
+					</div>
+				</div>
+				<div class="body">{props.body}</div>
+			</div>
 		);
 	}
 }

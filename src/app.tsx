@@ -1,6 +1,12 @@
 import type {Children, Context, Element} from "@b9g/crank";
 
-import {Activity, ACTIVITY_STYLE, Countdown, Glow} from "./activity.tsx";
+import {
+	Activity,
+	ACTIVITY_STYLE,
+	Countdown,
+	Glow,
+	Leaving,
+} from "./activity.tsx";
 import {openAttachment} from "./attachments.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
 import {Compose, COMPOSE_STYLE, writtenPart} from "./compose.tsx";
@@ -191,7 +197,7 @@ export const APP_STYLE = `
 	.side .item.current { color: #ffffff; font-weight: bold; }
 	.side .item.cursor { background-color: #303030; color: #ffffff; }
 	.side .heading { padding: 0 1ch; color: #6c6c6c; }
-	.view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+	.view { position: relative; overflow: hidden; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 	.list { flex: 1; min-height: 0; overflow: auto; outline: none; }
 	.row { display: flex; max-width: 120ch; margin-inline: auto; padding: 0 1ch; white-space: nowrap; }
 	.row.unread { font-weight: bold; }
@@ -490,6 +496,9 @@ export interface SenderSteps {
 }
 
 const CHUNK = 64;
+
+/** Rows for a sent email's sliding copy when there was no dock to measure. */
+const LEAVING_ROWS = 10;
 
 function fingerprint(draft: Draft): string {
 	return JSON.stringify([
@@ -2640,6 +2649,9 @@ export function *App(
 		}
 	};
 	const outbox = createOutbox({path: config.statePath, send: deliverWaiting});
+	// Emails sent in this session that are still waiting, and how many rows
+	// each one's copy is, as it slides off the bottom of the screen.
+	const leaving = new Map<string, number>();
 	const send = async (sure = false) => {
 		if (!draft || sending) {
 			return;
@@ -2694,10 +2706,16 @@ export function *App(
 			sending = false;
 		}
 
+		const dock = document.querySelector<HTMLElement>(".dock");
+		line ||= lineHeight(document.body);
+		const rows = dock && line
+			? Math.round(dock.getBoundingClientRect().height / line)
+			: 0;
 		closeCompose(false);
 		const sendDelay = config.sendDelay ?? 10;
 		const entry = outbox.add(outgoing, sent, sendDelay);
 		if (sendDelay > 0) {
+			leaving.set(entry.id, rows || LEAVING_ROWS);
 			undos.push({kind: "send", id: entry.id});
 			say(markKeys("`u` undoes, `Ctrl+S` sends now."));
 		}
@@ -3743,6 +3761,12 @@ export function *App(
 			);
 		}
 
+		for (const id of leaving.keys()) {
+			if (!outbox.waiting.some((entry) => entry.id === id)) {
+				leaving.delete(id);
+			}
+		}
+
 		const activity = outbox.waiting.length
 			? (
 				<Countdown
@@ -4000,6 +4024,19 @@ export function *App(
 									compose(sign({...emptyDraft(), ...fields}))}
 							/>
 						)}
+						{outbox.waiting
+							.filter((entry) => leaving.has(entry.id))
+							.map((entry) => (
+								<Leaving
+									key={entry.id}
+									to={entry.draft.to.trim().replace(/,$/, "")}
+									subject={entry.draft.subject}
+									body={writtenPart(entry.draft.body)}
+									rows={leaving.get(entry.id)!}
+									sendAt={entry.sendAt}
+									total={(config.sendDelay ?? 10) * 1000}
+								/>
+							))}
 					</div>
 				</div>
 				{view === "opening" &&
