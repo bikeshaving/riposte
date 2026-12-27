@@ -2717,7 +2717,7 @@ export function *App(
 		if (sendDelay > 0) {
 			leaving.set(entry.id, rows || LEAVING_ROWS);
 			undos.push({kind: "send", id: entry.id});
-			say(markKeys("`u` undoes, `Ctrl+S` sends now."));
+			say(markKeys("`u` cancel send · `Ctrl+S` send now"));
 		}
 	};
 	const unsend = (id: string) => {

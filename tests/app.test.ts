@@ -1211,7 +1211,7 @@ test("Ctrl+S waits before sending, and u takes the email back", async () => {
 	delivered.length = 0;
 	try {
 		await write("ada@example.com", "Second thoughts", "Never mind.");
-		expect(notice()).toBe("u undoes, Ctrl+S sends now.");
+		expect(notice()).toBe("u cancel send · Ctrl+S send now");
 		await press("u");
 		await until(() => document.querySelector(".compose"));
 		expect(notice()).toBe("Not sent.");
@@ -1221,7 +1221,7 @@ test("Ctrl+S waits before sending, and u takes the email back", async () => {
 		expect(delivered.length).toBe(0);
 		await press("\x13");
 		await until(() => !document.querySelector(".compose"));
-		expect(notice()).toBe("u undoes, Ctrl+S sends now.");
+		expect(notice()).toBe("u cancel send · Ctrl+S send now");
 		await until(() => delivered.length === 1);
 		await until(() => notice() === "Sent to ada@example.com.");
 		expect(delivered[0]).toContain("Subject: Second thoughts");
@@ -1287,7 +1287,7 @@ test("Ctrl+C takes back a waiting email and keeps riposte open", async () => {
 	delivered.length = 0;
 	try {
 		await write("ada@example.com", "Wait, no", "Not yet.");
-		await until(() => notice() === "u undoes, Ctrl+S sends now.");
+		await until(() => notice() === "u cancel send · Ctrl+S send now");
 		await press("\x03");
 		await until(() => document.querySelector(".compose"));
 		expect(notice()).toBe("Not sent.");
@@ -1400,7 +1400,7 @@ test("q sends what is waiting before it quits", async () => {
 	config.sendDelay = 60;
 	delivered.length = 0;
 	await write("ada@example.com", "On the way out", "Bye.");
-	expect(notice()).toBe("u undoes, Ctrl+S sends now.");
+	expect(notice()).toBe("u cancel send · Ctrl+S send now");
 	expect(delivered.length).toBe(0);
 	terminal.send("\x11");
 	await session.closed;
