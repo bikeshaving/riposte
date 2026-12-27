@@ -8,7 +8,7 @@
         "@b9g/crank": "^0.7.12",
         "@b9g/crankeditable": "^0.1.2",
         "@b9g/revise": "^0.1.7",
-        "@b9g/termdom": "^0.2.8",
+        "@b9g/termdom": "^0.2.10",
         "@b9g/zen": "^0.1.8",
         "hoodiecrow-imap": "^2.1.0",
         "imapflow": "^2.1.2",
@@ -50,7 +50,7 @@
 
     "@b9g/revise": ["@b9g/revise@0.1.7", "", {}, "sha512-QFidhAkCKWvRUxRlEeRXZtsYtUtCm1u7vGjA/SlVIPjYhEF4KdOoIn9Zo8Q1wqHVnXH9oYTdCcBr2wlE9rRWoQ=="],
 
-    "@b9g/termdom": ["@b9g/termdom@0.2.8", "", { "dependencies": { "css-tree": "3.2.1", "parse5": "8.1.0" }, "peerDependencies": { "node-pty": "^1.1.0" }, "optionalPeers": ["node-pty"] }, "sha512-7Qz9KOf9OW4bImtbNA+4Q+ESYRi8eG75OBBux2XDbjvYYYdTaT6+8K+VlkxMj3kQbkR6evcu5EYXPVDPaRYTDA=="],
+    "@b9g/termdom": ["@b9g/termdom@0.2.10", "", { "dependencies": { "css-tree": "3.2.1", "parse5": "8.1.0" }, "peerDependencies": { "node-pty": "^1.1.0 || >=1.2.0-beta.0 <2" }, "optionalPeers": ["node-pty"] }, "sha512-FPFXrf55lLuNF+VwVhTuzfjgCY9qA1fG0k2gybocWKz81z3ee8cst+cCORllspV9jUpiZw2DxIseOCIop37qaA=="],
 
     "@b9g/zen": ["@b9g/zen@0.1.8", "", { "peerDependencies": { "better-sqlite3": "^11.0.0", "mysql2": "^3.0.0", "postgres": "^3.0.0", "zod": "^4.0.0" }, "optionalPeers": ["better-sqlite3", "mysql2", "postgres"] }, "sha512-GvPr2b5cjE61lWi0seIdRUv4LmidrfZl3ANIgFgIsDeN4NY6Q3ueR3FYFMnHv49FTJBqkYLfMSTtw5/zy5McYw=="],
 

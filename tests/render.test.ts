@@ -409,3 +409,18 @@ test("a cramped icon drops its alt, and a short alt keeps to one line", async ()
 		.toEqual(["normal", "normal", "nowrap", "nowrap", "normal", "normal"]);
 	await term.dispose();
 });
+
+test("alt text shows inside mail that sets its font size to 0", async () => {
+	const term = new TermDOM();
+	const {document, window} = term as any;
+	const {document: mail} = prepare(
+		window,
+		`<div style="font-size:0"><img src="cid:x" alt="Box of punch cards"></div>`,
+		{remote: false},
+	);
+	document.body.innerHTML = "<div id=host></div>";
+	const root = mountMessage(document.getElementById("host"), mail);
+	const image = root.querySelector("img") as HTMLElement;
+	expect(window.getComputedStyle(image).fontSize).not.toBe("0px");
+	await term.dispose();
+});

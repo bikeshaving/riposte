@@ -451,6 +451,7 @@ export const MESSAGE_BASE_STYLE = `
 		color: #ffffff !important;
 	}
 	:where(a) { color: #6dc5d5; }
+	img { font-size: medium; }
 	img:focus-visible { outline: 1px solid #6dc5d5 !important; }
 `;
 
