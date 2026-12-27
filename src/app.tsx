@@ -361,7 +361,7 @@ export function helpFor(
 						{keys: [":settings"], label: "keys and preferences"},
 						{keys: [":account"], label: "add or open accounts"},
 						{keys: [":signature"], label: "write your signature"},
-						{keys: ["Ctrl+C"], label: "copy, or unsend"},
+						{keys: ["Ctrl+C"], label: "copy, or cancel send"},
 					],
 				},
 			],
@@ -379,7 +379,7 @@ export function helpFor(
 					{keys: ["Enter"], label: "open the focused one"},
 					{keys: ["o"], label: "picture in a link"},
 					{keys: ["n", "N"], label: "next, previous match"},
-					{keys: ["Ctrl+C"], label: "copy, or unsend"},
+					{keys: ["Ctrl+C"], label: "copy, or cancel send"},
 				],
 			},
 			{
@@ -2717,7 +2717,7 @@ export function *App(
 		if (sendDelay > 0) {
 			leaving.set(entry.id, rows || LEAVING_ROWS);
 			undos.push({kind: "send", id: entry.id});
-			say(markKeys("`u` cancel send · `Ctrl+S` send now"));
+			say(markKeys("`Ctrl+C`/`u` cancel send · `Ctrl+S` send now"));
 		}
 	};
 	const unsend = (id: string) => {
