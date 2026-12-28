@@ -577,6 +577,12 @@ test("u undoes archive, delete, move and unread in the list", async () => {
 	expect(document.querySelector(".prompt.confirm").textContent).toBe(
 		"Move “Your receipt from Product Name” to Trash? y/n",
 	);
+	// The question is drawn over the status line, not under it.
+	const bottom = document.querySelector(".prompt.confirm")
+		.getBoundingClientRect().top;
+	expect(
+		document.elementFromPoint(CELL.width, bottom + 1)?.closest(".prompt"),
+	).not.toBe(null);
 	await press("n");
 	expect(document.querySelector(".prompt.confirm")).toBe(null);
 	expect(rows().length).toBe(10);

@@ -239,6 +239,7 @@ ${HELP_STYLE}
 	.prompt.confirm { background-color: #318798; color: #ffffff; }
 	.prompt {
 		position: fixed;
+		z-index: 2;
 		left: 0;
 		bottom: 0;
 		width: 100%;
