@@ -359,3 +359,40 @@ test("a second Ctrl+C quits, even with text selected", async () => {
 	terminal.send("\x03");
 	await session.closed;
 });
+
+test("Esc from a reply focuses its draft, below a bar of earlier emails", async () => {
+	const store = await FakeIMAPStore.start();
+	const long = (n: number) =>
+		Array.from({length: 20}, (_, i) => `Card ${n}, line ${i + 1}.`).join("\n");
+	await store.saveTo(".", mail(1, long(1)), {seen: true});
+	await store.saveTo(".", mail(2, long(2), "<loom-1@example.com>"), {
+		seen: true,
+	});
+	await store.saveTo(".", mail(3, long(3), "<loom-2@example.com>"), {
+		seen: true,
+	});
+	const terminal = new FakeTerminal({cols: 80, rows: 20});
+	const session = await openApp(
+		store,
+		{from: "you@example.com", smtp: null, imap: null},
+		{transport: terminal.transport, cellSize: CELL},
+	);
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	try {
+		await waitFor(document, () => document.querySelector(".row"));
+		await press("\r");
+		await waitFor(document, () => document.querySelector(".earlier"));
+		await press("r");
+		await waitFor(document, () => document.querySelector(".compose"));
+		await press("Never mind");
+		await press("\x1b");
+		await waitFor(document, () =>
+			document.activeElement.classList.contains("draft-entry"));
+		await press("d");
+		expect(document.querySelector(".prompt.confirm").textContent)
+			.toBe("Delete this draft? y/n");
+	} finally {
+		await session.close();
+	}
+});

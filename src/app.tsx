@@ -362,7 +362,7 @@ export function helpFor(
 						{keys: [":settings"], label: "keys and preferences"},
 						{keys: [":account"], label: "add or open accounts"},
 						{keys: [":signature"], label: "write your signature"},
-						{keys: ["Ctrl+C"], label: "copy, or cancel send; twice quits"},
+						{keys: ["Ctrl+C"], label: "copy, cancel send; twice quits"},
 					],
 				},
 			],
@@ -380,7 +380,7 @@ export function helpFor(
 					{keys: ["Enter"], label: "open the focused one"},
 					{keys: ["o"], label: "picture in a link"},
 					{keys: ["n", "N"], label: "next, previous match"},
-					{keys: ["Ctrl+C"], label: "copy, or cancel send; twice quits"},
+					{keys: ["Ctrl+C"], label: "copy, cancel send; twice quits"},
 				],
 			},
 			{
@@ -1940,8 +1940,12 @@ export function *App(
 
 		if (view === "message" && opened && returnTo === "message") {
 			refresh(() => draft = null);
-			window.requestAnimationFrame(() =>
-				document.querySelector<HTMLElement>(".drawer-bar")?.focus());
+			window.requestAnimationFrame(
+				() =>
+					document
+						.querySelector<HTMLElement>(".drawer-bar.draft-entry")
+						?.focus(),
+			);
 		} else if (view === "message") {
 			back();
 		} else {
@@ -4070,11 +4074,15 @@ export function *App(
 							))}
 					</div>
 				</div>
-				{view === "opening" &&
-					notice &&
-					(<div class="prompt notice">{showKeys(notice)}</div>)}
+				{view === "opening" && notice && (
+					<div class="prompt notice">
+						<span>{showKeys(notice)}</span>
+					</div>
+				)}
 				{confirming && (
-					<div class="prompt confirm">{showKeys(confirming.text)}</div>
+					<div class="prompt confirm">
+						<span>{showKeys(confirming.text)}</span>
+					</div>
 				)}
 				{help && (
 					<HelpView
