@@ -294,3 +294,68 @@ test("a key typed while a conversation opens acts on it once it's open", async (
 		await session.close();
 	}
 });
+
+test("Ctrl+C while writing keeps the draft in Drafts", async () => {
+	const store = await FakeIMAPStore.start();
+	await store.saveTo(".", mail(1, "The first card."), {seen: true});
+	const saved: string[] = [];
+	const save = store.save.bind(store);
+	store.save = (role, raw, ...rest) => {
+		saved.push(
+			`${role}: ${new TextDecoder().decode(raw).match(/^Subject: (.*)$/m)?.[1]}`,
+		);
+		return save(role, raw, ...rest);
+	};
+	const terminal = new FakeTerminal({cols: 80, rows: 30});
+	const session = await openApp(
+		store,
+		{from: "you@example.com", smtp: null, imap: null},
+		{transport: terminal.transport, cellSize: CELL},
+	);
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	await waitFor(document, () => document.querySelector(".row"));
+	await press("c");
+	await waitFor(document, () => document.querySelector(".compose"));
+	await press("ada@example.com\t");
+	await press("\t");
+	await press("Half written\t");
+	await press("Not done yet.");
+	terminal.send("\x03");
+	await session.closed;
+	expect(saved).toEqual(["drafts: Half written"]);
+});
+
+test("a second Ctrl+C quits, even with text selected", async () => {
+	const store = await FakeIMAPStore.start();
+	await store.saveTo(".", mail(1, "The first card."), {seen: true});
+	const terminal = new FakeTerminal({cols: 80, rows: 30});
+	const copied: string[] = [];
+	const session = await openApp(
+		store,
+		{from: "you@example.com", smtp: null, imap: null},
+		{
+			transport: terminal.transport,
+			cellSize: CELL,
+			clipboard: {
+				env: {},
+				platform: "darwin",
+				run: (_, __, input) => {
+					copied.push(input);
+					return Promise.resolve();
+				},
+			},
+		},
+	);
+	const document = session.term.document as any;
+	const window = session.term.window as any;
+	let closed = false;
+	void session.closed.then(() => closed = true);
+	await waitFor(document, () => document.querySelector(".row"));
+	window.getSelection().selectAllChildren(document.querySelector(".row"));
+	terminal.send("\x03");
+	await waitFor(document, () => copied.length === 1);
+	expect(closed).toBe(false);
+	terminal.send("\x03");
+	await session.closed;
+});

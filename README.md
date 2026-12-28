@@ -225,7 +225,8 @@ message's parts; and `gs` its source.
 
 **Copying.** Drag with the mouse to select text, and `Ctrl+C` copies it.
 With nothing selected, `Ctrl+C` takes back an email that is waiting to
-send, and otherwise quits. riposte copies with `pbcopy` (or
+send, and otherwise quits, keeping what you were writing in Drafts.
+Pressing it twice quits whatever the first press did. riposte copies with `pbcopy` (or
 `wl-copy`, `xclip` or `xsel` on Linux), and over SSH it asks the terminal
 to copy, which needs a terminal that supports OSC 52.
 

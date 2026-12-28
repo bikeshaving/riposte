@@ -362,7 +362,7 @@ export function helpFor(
 						{keys: [":settings"], label: "keys and preferences"},
 						{keys: [":account"], label: "add or open accounts"},
 						{keys: [":signature"], label: "write your signature"},
-						{keys: ["Ctrl+C"], label: "copy, or cancel send"},
+						{keys: ["Ctrl+C"], label: "copy, or cancel send; twice quits"},
 					],
 				},
 			],
@@ -380,7 +380,7 @@ export function helpFor(
 					{keys: ["Enter"], label: "open the focused one"},
 					{keys: ["o"], label: "picture in a link"},
 					{keys: ["n", "N"], label: "next, previous match"},
-					{keys: ["Ctrl+C"], label: "copy, or cancel send"},
+					{keys: ["Ctrl+C"], label: "copy, or cancel send; twice quits"},
 				],
 			},
 			{
@@ -500,6 +500,9 @@ const CHUNK = 64;
 
 /** Rows for a sent email's sliding copy when there was no dock to measure. */
 const LEAVING_ROWS = 10;
+
+/** A second Ctrl+C this soon after the first quits, whatever the first did. */
+const TWICE_MS = 1000;
 
 function fingerprint(draft: Draft): string {
 	return JSON.stringify([
@@ -3569,6 +3572,20 @@ export function *App(
 	});
 	document.addEventListener("keydown", onkeydown);
 	window.addEventListener("resize", onresize);
+	// Before the listeners that copy or cancel a send, so they never see a
+	// second Ctrl+C, which quits.
+	let interrupted = -Infinity;
+	const quitOnTwice = (ev: Event) => {
+		const now = performance.now();
+		if (now - interrupted < TWICE_MS) {
+			ev.stopImmediatePropagation();
+			ev.preventDefault();
+			void props.onquit();
+		}
+
+		interrupted = now;
+	};
+	window.addEventListener("beforeunload", quitOnTwice);
 	const stopCopying = copyOnInterrupt(
 		window,
 		(copying) => {
@@ -3585,7 +3602,10 @@ export function *App(
 			return;
 		}
 
-		if (!ev.defaultPrevented && outbox.pending) {
+		// Quitting this way first keeps the draft and sends what is waiting.
+		if (
+			!ev.defaultPrevented && (outbox.pending || (draft && !draftIsUnchanged()))
+		) {
 			ev.preventDefault();
 			void props.onquit();
 		}
@@ -3593,6 +3613,11 @@ export function *App(
 	window.addEventListener("beforeunload", sendBeforeClosing);
 	props.beforequit?.(async () => {
 		quitting = true;
+		// Ctrl+C, Ctrl+Q and :qa keep what is being written.
+		if (draft && !draftIsUnchanged()) {
+			await save(true);
+		}
+
 		if (outbox.pending) {
 			say("Sending before quitting…");
 		}
@@ -3628,6 +3653,7 @@ export function *App(
 		clearTimeout(searchTimer);
 		outbox.dispose();
 		window.removeEventListener("beforeunload", sendBeforeClosing);
+		window.removeEventListener("beforeunload", quitOnTwice);
 		stopCopying();
 		clearTimeout(blockedTimer);
 		clearTimeout(prefetchTimer);
