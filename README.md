@@ -255,6 +255,8 @@ whole screen.
   Quitting sends anything still waiting, and an email left waiting by a
   crash is sent the next time riposte starts.
 - `Esc` closes and keeps the draft
+- `Ctrl+D` deletes the draft, after asking; a copy saved in Drafts goes to
+  Trash, and `u` brings it back
 - `Ctrl+P` switches between the editor and a preview
 - `Ctrl+Z`/`Ctrl+Y` undo and redo
 - `Ctrl+T` attaches a file. An Attach row opens under Subject: type the

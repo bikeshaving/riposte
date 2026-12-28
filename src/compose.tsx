@@ -668,6 +668,9 @@ export interface ComposeProps {
 	inline?: boolean;
 	onsend(): unknown;
 	onclose(): unknown;
+
+	/** Ctrl+D: deletes the draft, after asking. */
+	ondelete?(): unknown;
 }
 
 export function *Compose(
@@ -845,6 +848,13 @@ export function *Compose(
 				ev.preventDefault();
 				addBcc();
 				break;
+			case "<C-d>":
+				if (props.ondelete) {
+					ev.preventDefault();
+					props.ondelete();
+				}
+
+				break;
 			case "<Tab>":
 				ev.preventDefault();
 				step((ev as KeyboardEvent).shiftKey ? -1 : 1);
@@ -1016,7 +1026,8 @@ export function *Compose(
 					<span class="spacer" />
 					<span>
 						<kbd>Ctrl+P</kbd> {showPreview ? "edit" : "preview"} ·{" "}
-						<kbd>Ctrl+O</kbd> quote · <kbd>Ctrl+T</kbd> attach
+						<kbd>Ctrl+T</kbd> attach
+						{props.ondelete && <> · <kbd>Ctrl+D</kbd> delete</>}
 					</span>
 				</div>
 			</div>

@@ -396,3 +396,58 @@ test("Esc from a reply focuses its draft, below a bar of earlier emails", async 
 		await session.close();
 	}
 });
+
+test("Ctrl+D while writing deletes the draft after asking, and u brings it back", async () => {
+	const store = await FakeIMAPStore.start();
+	await store.saveTo(".", mail(1, "The first card."), {seen: true});
+	const terminal = new FakeTerminal({cols: 100, rows: 30});
+	const session = await openApp(
+		store,
+		{from: "you@example.com", smtp: null, imap: null},
+		{transport: terminal.transport, cellSize: CELL},
+	);
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const until = (check: () => unknown) => waitFor(document, check);
+	const notice = () => document.querySelector(".notice")?.textContent ?? "";
+	const rows = () =>
+		[...document.querySelectorAll(".row .subject")].map((row: any) =>
+			row.textContent);
+	try {
+		await until(() => document.querySelector(".row"));
+		await press("c");
+		await until(() => document.querySelector(".compose"));
+		await press("ada@example.com\t");
+		await press("\t");
+		await press("Never sent\t");
+		await press("Not this one.");
+		expect(document.querySelector(".compose .status").textContent)
+			.toContain("Ctrl+D delete");
+		await press("\x04");
+		expect(document.querySelector(".prompt.confirm").textContent)
+			.toBe("Delete this draft? y/n");
+		await press("y");
+		await until(() => !document.querySelector(".compose"));
+		expect(notice()).toBe("Draft deleted. u undoes.");
+		await press("u");
+		await until(() => document.querySelector(".compose"));
+		expect(document.querySelector(".compose").textContent)
+			.toContain("Not this one.");
+
+		// Saved, then deleted from Drafts, where its row goes too.
+		await press("\x1b");
+		await until(() => notice() === "Saved to Drafts.");
+		await press("gd");
+		await until(() => rows().some((row) => row.includes("Never sent")));
+		await press("\r");
+		await until(() => document.querySelector(".compose"));
+		await press("\x04");
+		await press("y");
+		await until(() => notice() === "Draft deleted. u undoes.");
+		expect(rows().some((row) => row.includes("Never sent"))).toBe(false);
+		await press("u");
+		await until(() => rows().some((row) => row.includes("Never sent")));
+	} finally {
+		await session.close();
+	}
+});

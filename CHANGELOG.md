@@ -28,3 +28,5 @@ The first release.
   an account, the mail kept offline, or everything riposte keeps.
 - riposte keeps no log: an error shows in the app and prints when you quit.
 - An attachment opened in another app is a copy, deleted when riposte quits.
+- `Ctrl+D` deletes the draft you're writing, after asking, and `u` brings it
+  back.

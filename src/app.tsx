@@ -1988,13 +1988,24 @@ export function *App(
 		}
 
 		const moved = store.move(id, "trash");
+		// In Drafts its row goes too, and u puts it back where it was.
+		const index = here() === where
+			? summaries.findIndex((each) => each.id === id)
+			: -1;
+		if (index >= 0) {
+			refresh(() => {
+				summaries = summaries.filter((each) => each.id !== id);
+				move(selected);
+			});
+		}
+
 		undos.push({
 			kind: "move",
 			action: "delete",
 			moved,
 			from: where,
 			to: folders.find((each) => each.role === "trash"),
-			index: -1,
+			index,
 			summary:
 				summary ??
 				{
@@ -2044,6 +2055,29 @@ export function *App(
 				yes: () => deleteDraft().catch(fail),
 			},
 		);
+	};
+
+	// Deletes what is being written: the copy in Drafts, if it was saved, goes
+	// to Trash, and u brings it back either way.
+	const askDeleteWriting = () => {
+		const writing = draft;
+		if (!writing) {
+			return;
+		}
+
+		refresh(() => confirming = {
+			text: `Delete this draft? ${YES_NO}`,
+			yes: async () => {
+				const entry = book.find(writing.messageId ?? "");
+				closeCompose(false);
+				await removeDraft(
+					messageKey(writing.messageId),
+					writing,
+					entry ? entry.summary : null,
+					"deleted",
+				);
+			},
+		});
 	};
 
 	const openedRow = (conversation: Opened): Summary => {
@@ -3983,6 +4017,7 @@ export function *App(
 											inline
 											onsend={() => send().catch(fail)}
 											onclose={closeEditor}
+											ondelete={askDeleteWriting}
 										/>
 									</div>
 								)}
@@ -4038,6 +4073,7 @@ export function *App(
 										inline
 										onsend={() => send().catch(fail)}
 										onclose={closeEditor}
+										ondelete={askDeleteWriting}
 									/>
 								)}
 								onopendraft={openDraft}
