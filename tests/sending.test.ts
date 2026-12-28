@@ -17,6 +17,7 @@ import {
 	emptyDraft,
 	explain,
 	forwardDraft,
+	messageHTML,
 	type Outgoing,
 	password,
 	renderMarkdown,
@@ -495,4 +496,11 @@ test("an unreachable server says so", async () => {
 	expect(explain({code: "ENOTFOUND"}, "Gmail", "imap.gmail.com")).toBe(
 		"Couldn't find imap.gmail.com. Check your internet connection.",
 	);
+});
+
+test("each line written stays a line in the email", () => {
+	const html =
+		messageHTML("Ada Lovelace\n12 St James's Square\n\nThanks,\nAda");
+	expect(html).toContain("<p>Ada Lovelace<br>12 St James&#39;s Square</p>");
+	expect(html).toContain("<p>Thanks,<br>Ada</p>");
 });

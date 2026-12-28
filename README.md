@@ -233,7 +233,9 @@ to copy, which needs a terminal that supports OSC 52.
 ## Writing
 
 The body is Markdown. It goes out as `multipart/alternative`, with the
-Markdown as the plain text part and its rendering as the HTML part.
+Markdown as the plain text part and its rendering as the HTML part. Each
+line you write stays its own line, as in other mail apps, rather than
+joining the line before it as Markdown usually does.
 
 A reply is written alongside its conversation: `r` splits the screen, with
 the conversation you were reading on top, where emails still open and fold

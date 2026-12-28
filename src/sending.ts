@@ -187,11 +187,12 @@ export function parseAddress(entry: string): string {
 	return (match ? match[1] : entry).trim().toLowerCase();
 }
 
+/** The email's HTML. A line written on its own line stays on its own line. */
 export function messageHTML(markdown: string): string {
 	return (
 		"<!DOCTYPE html><html><body>" +
 		'<div style="overflow-wrap: anywhere; word-break: break-word">' +
-		renderMarkdown(markdown) +
+		renderMarkdown(markdown, {breaks: true}) +
 		"</div></body></html>"
 	);
 }
