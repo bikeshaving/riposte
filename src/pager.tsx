@@ -14,6 +14,7 @@ import {
 	safeName,
 } from "./attachments.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
+import {styleFromColumn} from "./column.ts";
 import {
 	type Bindings,
 	isTyping,
@@ -152,6 +153,7 @@ export const PAGER_STYLE = `
 	.pager > .status .find { flex: 1; display: flex; color: #ffffff; }
 	.pager > .status .find input { flex: 1; border: none; background-color: transparent; color: inherit; }
 	.pager > .status .found { color: #ffffff; margin-right: 2ch; }
+	${styleFromColumn(".drawer-bar, .pager > .status", ".scroller > *")}
 `;
 
 export interface ThreadEmailView {

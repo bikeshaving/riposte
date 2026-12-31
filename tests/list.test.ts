@@ -343,3 +343,41 @@ test("a line names each day, and the selection keeps clear of it", async () => {
 		await session.closed;
 	}
 });
+
+test("on a wide screen the bars' text lines up with the list's", async () => {
+	for (const [
+		cols,
+		docked,
+	] of [[200, true], [200, false], [130, true]] as const) {
+		const terminal = new FakeTerminal({cols, rows: 12});
+		const session = await openApp(
+			store,
+			{...config, hideFolders: !docked},
+			{transport: terminal.transport, cellSize: CELL},
+		);
+		const document = session.term.document as any;
+		const box = (selector: string) =>
+			document.querySelector(selector)?.getBoundingClientRect();
+		try {
+			for (let i = 0; i < 200 && !box(".row"); i++) {
+				await new Promise((resolve) => setTimeout(resolve, 10));
+			}
+
+			expect(!!box(".side")).toBe(docked);
+			const row = box(".row");
+			const left = box(".row .flag").left;
+			const right = box(".row .date").right;
+			expect(box(".titlebar .name").left).toBe(left);
+			expect(box(".titlebar .count").right).toBe(right);
+			expect(box(".list-status .notice").left).toBe(left);
+			expect(box(".list-status > :last-child").right).toBe(right);
+			// The list keeps to 140 columns and centers in what is left of the
+			// folder pane.
+			const view = box(".view");
+			expect(Math.min(row.width, 140 * CELL.width)).toBe(row.width);
+			expect(row.left - view.left).toBe(view.right - row.right);
+		} finally {
+			await session.close();
+		}
+	}
+});

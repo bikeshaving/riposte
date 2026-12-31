@@ -13,6 +13,7 @@ import {
 	safeName,
 	SEND_LIMIT,
 } from "./attachments.ts";
+import {styleFromColumn} from "./column.ts";
 import {keyName} from "./keys.tsx";
 import {type Contact, formatContact, matchContacts} from "./people.ts";
 import {MessageView, type ParserWindow, prepare} from "./render.tsx";
@@ -648,6 +649,7 @@ export const COMPOSE_STYLE = `
 	.compose .status { display: flex; background-color: #262626; color: #9e9e9e; padding: 0 1ch; white-space: nowrap; overflow: hidden; }
 	.compose .status > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.compose .spacer { flex: 1; }
+	${styleFromColumn(".compose .status", ".fields, .panes > *")}
 `;
 
 const PREVIEW_DELAY = 150;

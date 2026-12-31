@@ -5,6 +5,7 @@
 
 import type {Children} from "@b9g/crank";
 
+import {styleFromColumn} from "./column.ts";
 import {
 	actionLabel,
 	ACTIONS,
@@ -43,6 +44,7 @@ export const SETTINGS_STYLE = `
 	.setting-note { padding: 0 1ch; color: #6c6c6c; }
 	.settings-status { flex: none; padding: 0 1ch; background-color: #262626; color: #9e9e9e; white-space: pre; overflow: hidden; }
 	.settings-status.asking { background-color: #318798; color: #ffffff; }
+	${styleFromColumn(".settings-status", ".settings")}
 `;
 
 export interface SettingsHost {

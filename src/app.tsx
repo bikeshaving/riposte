@@ -9,6 +9,7 @@ import {
 } from "./activity.tsx";
 import {openAttachment} from "./attachments.ts";
 import {type ClipboardOptions, copyOnInterrupt} from "./clipboard.ts";
+import {styleFromColumn, WIDE} from "./column.ts";
 import {Compose, COMPOSE_STYLE, writtenPart} from "./compose.tsx";
 import {
 	type AccountConfig,
@@ -120,6 +121,9 @@ const PAGE = 200;
 
 /** Wide enough to keep the folders beside the list instead of over it. */
 export const DOCKED = "(min-width: 110ch)";
+
+/** The folder pane's width, its border included. */
+const SIDE_WIDTH = 22;
 const MOVES = new Set([
 	"down",
 	"up",
@@ -160,6 +164,7 @@ export const HELP_STYLE = `
 		grid-template-columns: repeat(auto-fill, minmax(33ch, 1fr));
 	}
 	.help-entry { display: flex; white-space: nowrap; }
+	${styleFromColumn(null, ".help")}
 	.help-keys { width: 11ch; flex: none; }
 	.help-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #bcbcbc; }
 `;
@@ -184,7 +189,7 @@ export const APP_STYLE = `
 		bottom: 0;
 		left: 0;
 		z-index: 1;
-		width: 22ch;
+		width: ${SIDE_WIDTH}ch;
 		overflow: auto;
 		border-right: 1px solid #444444;
 		background-color: Canvas;
@@ -199,7 +204,7 @@ export const APP_STYLE = `
 	.side .heading { padding: 0 1ch; color: #6c6c6c; }
 	.view { position: relative; overflow: hidden; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 	.list { flex: 1; min-height: 0; overflow: auto; outline: none; }
-	.row { display: flex; max-width: 120ch; margin-inline: auto; padding: 0 1ch; white-space: nowrap; }
+	.row { display: flex; padding: 0 1ch; white-space: nowrap; }
 	.row.unread { font-weight: bold; }
 	.row.selected { background-color: #d0d0d0; color: #000000; }
 	.row .flag { width: 2ch; color: #ffaf00; }
@@ -224,7 +229,7 @@ export const APP_STYLE = `
 	.row .match { background-color: #5f5f00; color: #ffffd7; }
 	.row.selected .match { background-color: #5f5f00; color: #ffffd7; }
 	.row .where { color: #8a8a8a; margin-right: 1ch; }
-	.day { display: flex; max-width: 120ch; margin-inline: auto; padding: 0 1ch; white-space: nowrap; color: #5f5f5f; }
+	.day { display: flex; padding: 0 1ch; white-space: nowrap; color: #5f5f5f; }
 	.day .label { flex: none; }
 	.day .rule { flex: 1; min-width: 0; margin-left: 1ch; overflow: hidden; }
 	.row.selected .where { color: #444444; }
@@ -233,6 +238,9 @@ export const APP_STYLE = `
 	.list-status .notice { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.list-status .spacer { flex: 1; }
 	.list-status .pending { color: #ffd700; margin-right: 2ch; }
+	${styleFromColumn(".titlebar, .list-status", ".row, .day")}
+	${styleFromColumn(".titlebar.docked", null, SIDE_WIDTH)}
+	@media ${WIDE} { .row .from { width: 30ch; } }
 	.notice { color: #ffaf00; }
 ${HELP_STYLE}
 
@@ -3854,7 +3862,7 @@ export function *App(
 		yield (
 			<div class="app">
 				<Glow
-					class="titlebar"
+					class={docked && view === "list" ? "titlebar docked" : "titlebar"}
 					busy={loading || busy.size > 0 || view === "opening"}
 				>
 					<span class="name">riposte</span>

@@ -30,3 +30,6 @@ The first release.
 - An attachment opened in another app is a copy, deleted when riposte quits.
 - `Ctrl+D` deletes the draft you're writing, after asking, and `u` brings it
   back.
+- On a wide screen everything keeps to one centered column: the list, an
+  email, a draft, the keys and Settings, with the bars' text lined up to it.
+  From 150 columns it widens to 140, with more room for names.
