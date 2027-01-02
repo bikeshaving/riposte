@@ -8,7 +8,7 @@
         "@b9g/crank": "^0.7.12",
         "@b9g/crankeditable": "^0.1.2",
         "@b9g/revise": "^0.1.7",
-        "@b9g/termdom": "^0.2.10",
+        "@b9g/termdom": "^0.2.11",
         "@b9g/zen": "^0.1.8",
         "hoodiecrow-imap": "^2.1.0",
         "imapflow": "^2.1.2",
@@ -50,7 +50,7 @@
 
     "@b9g/revise": ["@b9g/revise@0.1.7", "", {}, "sha512-QFidhAkCKWvRUxRlEeRXZtsYtUtCm1u7vGjA/SlVIPjYhEF4KdOoIn9Zo8Q1wqHVnXH9oYTdCcBr2wlE9rRWoQ=="],
 
-    "@b9g/termdom": ["@b9g/termdom@0.2.10", "", { "dependencies": { "css-tree": "3.2.1", "parse5": "8.1.0" }, "peerDependencies": { "node-pty": "^1.1.0 || >=1.2.0-beta.0 <2" }, "optionalPeers": ["node-pty"] }, "sha512-FPFXrf55lLuNF+VwVhTuzfjgCY9qA1fG0k2gybocWKz81z3ee8cst+cCORllspV9jUpiZw2DxIseOCIop37qaA=="],
+    "@b9g/termdom": ["@b9g/termdom@0.2.11", "", { "dependencies": { "css-tree": "3.2.1", "parse5": "8.1.1" }, "peerDependencies": { "node-pty": "^1.1.0 || >=1.2.0-beta.0 <2" }, "optionalPeers": ["node-pty"] }, "sha512-Ukjc1OVDiMcOI4bn13JskBL/Sg0MfRhjm1p3/ZeUetF1D6RQ/NHUOneWi2tRsbU8uPOnLhK3ZfpEERwYCHGZXw=="],
 
     "@b9g/zen": ["@b9g/zen@0.1.8", "", { "peerDependencies": { "better-sqlite3": "^11.0.0", "mysql2": "^3.0.0", "postgres": "^3.0.0", "zod": "^4.0.0" }, "optionalPeers": ["better-sqlite3", "mysql2", "postgres"] }, "sha512-GvPr2b5cjE61lWi0seIdRUv4LmidrfZl3ANIgFgIsDeN4NY6Q3ueR3FYFMnHv49FTJBqkYLfMSTtw5/zy5McYw=="],
 
@@ -430,7 +430,7 @@
 
     "p-locate": ["p-locate@5.0.0", "", { "dependencies": { "p-limit": "^3.0.2" } }, "sha512-LaNjtRWUBY++zB5nE/NwcaoMylSPk+S+ZHNB1TzdbMJMny6dynpAGt7X/tl/QYq3TIeE6nxHppbo2LGymrG5Pw=="],
 
-    "parse5": ["parse5@8.1.0", "", { "dependencies": { "entities": "^9.0.0" } }, "sha512-sq3qBFpee5jeocbFbO48VHlGr8sT7mbXS0vxlKN6sottBtJzrOG3998sr0llSZcQAGgfpdmEYAIZE0P9z0dE8w=="],
+    "parse5": ["parse5@8.1.1", "", { "dependencies": { "entities": "^9.0.0" } }, "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w=="],
 
     "path-exists": ["path-exists@4.0.0", "", {}, "sha512-ak9Qy5Q7jYb2Wwcey5Fpvg2KoAc/ZIhLSLOSBmRmygPsGwkVVt0fZa0qrtMz+m6tJTAHfZQ8FnmB4MG4LWy7/w=="],
 
