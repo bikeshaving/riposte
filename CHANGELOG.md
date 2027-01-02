@@ -36,3 +36,4 @@ The first release.
   names.
 - Rows from yesterday show the time, as today's do, since the day is above
   them.
+- `Ctrl+G` sends, and `Ctrl+S` saves the draft and keeps you writing.

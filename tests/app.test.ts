@@ -381,12 +381,15 @@ test("Ctrl+Z undoes and Ctrl+Y redoes in the editor", async () => {
 	);
 });
 
-test("Ctrl+S without SMTP refuses, and Esc keeps the draft", async () => {
-	await press("\x13");
+test("Ctrl+G without SMTP refuses, Ctrl+S saves and keeps writing, and Esc closes", async () => {
+	await press("\x07");
 	await until(() => notice().includes("No SMTP server"));
 	expect(document.querySelector(".compose")).not.toBe(null);
+	await press("\x13");
+	await until(() => notice() === "Saved to Drafts.");
+	expect(document.querySelector(".compose")).not.toBe(null);
 	await press("\x1b");
-	await until(() => rows().length === 10 && notice() === "Saved to Drafts.");
+	await until(() => rows().length === 10);
 	const marked = rows().filter((row) => row.querySelector(".from .draft"));
 	expect(marked.map((row) => row.querySelector(".subject").textContent))
 		.toEqual(["Notes on the Analytical Engine"]);
@@ -466,7 +469,7 @@ test("sending a reopened draft removes it from Drafts", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};
 	await press("\r");
 	await until(() => document.querySelector(".compose"));
-	await press("\x13");
+	await press("\x07");
 	await until(() => delivered.length === 1);
 	await until(() => notice().startsWith("Sent"));
 	await press("gd");
@@ -476,7 +479,7 @@ test("sending a reopened draft removes it from Drafts", async () => {
 	await until(() => rows().length === 10);
 });
 
-test("Ctrl+S delivers over SMTP, and g t shows it in Sent", async () => {
+test("Ctrl+G delivers over SMTP, and g t shows it in Sent", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};
 	await press("c");
 	await until(() => document.querySelector(".compose"));
@@ -484,7 +487,7 @@ test("Ctrl+S delivers over SMTP, and g t shows it in Sent", async () => {
 	await press("\t");
 	await press("Loops\t");
 	await press("They *work*.");
-	await press("\x13");
+	await press("\x07");
 	await until(() => delivered.length === 1);
 	await until(() => rows().length === 10 && notice().startsWith("Sent"));
 	expect(notice()).toBe("Sent to ada@example.com.");
@@ -764,7 +767,7 @@ test(":from add lets you send as another address, and replies use it", async () 
 	expect(from()).toBe("You <you@example.com>");
 	await press("k");
 	expect(from()).toBe("Brian <brian@bikeshaving.example>");
-	await press("\x13");
+	await press("\x07");
 	await until(() => delivered.length === 1);
 	expect(delivered[0]).toContain("From: Brian <brian@bikeshaving.example>");
 	expect(delivered[0]).toContain("To: Ada <ada@example.com>");
@@ -825,7 +828,7 @@ test(":from server sends one address through its own server, with the password a
 	await press("ada@example.com");
 	await press("\t\t\t");
 	await press("Through the relay");
-	await press("\x13");
+	await press("\x07");
 	await until(() => aliasDelivered.length === 1);
 	expect(delivered).toEqual([]);
 	expect(aliasDelivered[0].user).toBe("relay-user");
@@ -1056,7 +1059,7 @@ async function write(to: string, subject: string, body: string): Promise<void> {
 	await press("\t");
 	await press(`${subject}\t`);
 	await press(body);
-	await press("\x13");
+	await press("\x07");
 	await until(() => !document.querySelector(".compose"));
 }
 
@@ -1150,7 +1153,7 @@ test("a sent reply joins the open conversation at once, even when the server fil
 		await press("r");
 		await until(() => document.querySelector(".compose"));
 		await press("Agreed.");
-		await press("\x13");
+		await press("\x07");
 		await until(() => notice().startsWith("Sent to"));
 		await until(() => document.querySelector(".pager"));
 		await until(() => who().length === before + 1);
@@ -1211,13 +1214,13 @@ test("a reply draft stays in its conversation, opens again, and d deletes it", a
 	await until(() => !document.querySelector(".pager"));
 });
 
-test("Ctrl+S waits before sending, and u takes the email back", async () => {
+test("Ctrl+G waits before sending, and u takes the email back", async () => {
 	config.smtp = {host: "127.0.0.1", port, secure: false};
 	config.sendDelay = 1;
 	delivered.length = 0;
 	try {
 		await write("ada@example.com", "Second thoughts", "Never mind.");
-		expect(notice()).toBe("Ctrl+C/u cancel send · Ctrl+S send now");
+		expect(notice()).toBe("Ctrl+C/u cancel send · Ctrl+G send now");
 		await press("u");
 		await until(() => document.querySelector(".compose"));
 		expect(notice()).toBe("Not sent.");
@@ -1225,9 +1228,9 @@ test("Ctrl+S waits before sending, and u takes the email back", async () => {
 			.toContain("Never mind.");
 		await new Promise((resolve) => setTimeout(resolve, 1200));
 		expect(delivered.length).toBe(0);
-		await press("\x13");
+		await press("\x07");
 		await until(() => !document.querySelector(".compose"));
-		expect(notice()).toBe("Ctrl+C/u cancel send · Ctrl+S send now");
+		expect(notice()).toBe("Ctrl+C/u cancel send · Ctrl+G send now");
 		await until(() => delivered.length === 1);
 		await until(() => notice() === "Sent to ada@example.com.");
 		expect(delivered[0]).toContain("Subject: Second thoughts");
@@ -1236,7 +1239,7 @@ test("Ctrl+S waits before sending, and u takes the email back", async () => {
 	}
 });
 
-test("a waiting email counts down in the status line, and Ctrl+S sends it now", async () => {
+test("a waiting email counts down in the status line, and Ctrl+G sends it now", async () => {
 	config.sendDelay = 60;
 	delivered.length = 0;
 	try {
@@ -1248,9 +1251,9 @@ test("a waiting email counts down in the status line, and Ctrl+S sends it now", 
 		expect(
 			[...document.querySelectorAll(".notice kbd")].map((key: any) =>
 				key.textContent),
-		).toEqual(["Ctrl+C", "u", "Ctrl+S"]);
+		).toEqual(["Ctrl+C", "u", "Ctrl+G"]);
 		expect(delivered.length).toBe(0);
-		await press("\x13");
+		await press("\x07");
 		await until(() => delivered.length === 1);
 		await until(() => notice() === "Sent to ada@example.com.");
 		expect(document.querySelector(".activity .bar")).toBe(null);
@@ -1296,7 +1299,7 @@ test("Ctrl+C takes back a waiting email and keeps riposte open", async () => {
 	delivered.length = 0;
 	try {
 		await write("ada@example.com", "Wait, no", "Not yet.");
-		await until(() => notice() === "Ctrl+C/u cancel send · Ctrl+S send now");
+		await until(() => notice() === "Ctrl+C/u cancel send · Ctrl+G send now");
 		await press("\x03");
 		await until(() => document.querySelector(".compose"));
 		expect(notice()).toBe("Not sent.");
@@ -1321,7 +1324,7 @@ test("Ctrl+T attaches a file by its path, and the email asks before going withou
 	await press("\t");
 	await press("Files\t");
 	await press("The notes are attached.");
-	await press("\x13");
+	await press("\x07");
 	await until(() => document.querySelector(".prompt.confirm"));
 	expect(document.querySelector(".prompt.confirm").textContent).toBe(
 		"You mention an attachment, but nothing is attached. Send anyway? y/n",
@@ -1366,7 +1369,7 @@ test("Ctrl+T attaches a file by its path, and the email asks before going withou
 	await press("\x7f");
 	await until(() =>
 		document.querySelectorAll(".field.attach .chip").length === 1);
-	await press("\x13");
+	await press("\x07");
 	await until(() => delivered.length === 1);
 	const message = await readMessage(new TextEncoder().encode(delivered[0]));
 	expect(
@@ -1386,6 +1389,9 @@ test(":signature keeps a signature, and new emails start with it", async () => {
 	await press("\t\t\t");
 	await press("Ada, *Analyst*");
 	await press("\x13");
+	expect(notice()).toBe("Signature kept for you@example.com.");
+	expect(document.querySelector(".compose")).not.toBe(null);
+	await press("\x1b");
 	await until(() => !document.querySelector(".compose"));
 	expect(notice()).toBe("Signature kept for you@example.com.");
 	expect(config.signatures).toEqual({"you@example.com": "Ada, *Analyst*"});
@@ -1409,7 +1415,7 @@ test("q sends what is waiting before it quits", async () => {
 	config.sendDelay = 60;
 	delivered.length = 0;
 	await write("ada@example.com", "On the way out", "Bye.");
-	expect(notice()).toBe("Ctrl+C/u cancel send · Ctrl+S send now");
+	expect(notice()).toBe("Ctrl+C/u cancel send · Ctrl+G send now");
 	expect(delivered.length).toBe(0);
 	terminal.send("\x11");
 	await session.closed;

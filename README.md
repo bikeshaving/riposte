@@ -247,11 +247,13 @@ carries on writing, and `d` on it deletes it (after a y/n check; `u` brings
 it back). Sending puts your email in its place. A new email (`c`) gets the
 whole screen.
 
-- `Ctrl+S` sends (`Ctrl+Enter` too, in terminals that report it). The email
+- `Ctrl+G` sends (`Ctrl+Enter` too, in terminals that report it). The email
   waits 10 seconds first, sliding off the bottom of the screen as the
   status line counts down. `u` or `Ctrl+C`
-  in the list brings it back to the editor, and `Ctrl+S` again sends it at
+  in the list brings it back to the editor, and `Ctrl+G` again sends it at
   once.
+- `Ctrl+S` saves the draft to Drafts and keeps you writing; `Esc` saves it
+  and closes.
   Quitting sends anything still waiting, and an email left waiting by a
   crash is sent the next time riposte starts.
 - `Esc` closes and keeps the draft

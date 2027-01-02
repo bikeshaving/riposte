@@ -301,9 +301,10 @@ export function helpFor(
 				{
 					title: "Sending",
 					entries: [
-						{keys: ["Ctrl+S"], label: "send"},
+						{keys: ["Ctrl+G"], label: "send"},
 						{keys: ["Ctrl+Enter"], label: "send"},
 						{keys: ["u"], label: "take back a send"},
+						{keys: ["Ctrl+S"], label: "save, keep writing"},
 						{keys: ["Esc"], label: "done, keep the draft"},
 						{keys: ["Ctrl+P"], label: "preview, and back"},
 					],
@@ -2773,7 +2774,7 @@ export function *App(
 		if (sendDelay > 0) {
 			leaving.set(entry.id, rows || LEAVING_ROWS);
 			undos.push({kind: "send", id: entry.id});
-			say(markKeys("`Ctrl+C`/`u` cancel send · `Ctrl+S` send now"));
+			say(markKeys("`Ctrl+C`/`u` cancel send · `Ctrl+G` send now"));
 		}
 	};
 	const unsend = (id: string) => {
@@ -3377,7 +3378,7 @@ export function *App(
 			refresh(() => open.feed(key));
 			return;
 		}
-		if (key === "<C-s>" && !draft && outbox.waiting.length) {
+		if (key === "<C-g>" && !draft && outbox.waiting.length) {
 			ev.preventDefault();
 			outbox.sendNow();
 			return;
@@ -4028,6 +4029,7 @@ export function *App(
 											contacts={contacts}
 											inline
 											onsend={() => send().catch(fail)}
+											onsave={() => save(false).catch(fail)}
 											onclose={closeEditor}
 											ondelete={askDeleteWriting}
 										/>
@@ -4084,6 +4086,7 @@ export function *App(
 										contacts={contacts}
 										inline
 										onsend={() => send().catch(fail)}
+										onsave={() => save(false).catch(fail)}
 										onclose={closeEditor}
 										ondelete={askDeleteWriting}
 									/>

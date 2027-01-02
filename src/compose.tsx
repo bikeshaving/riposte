@@ -671,6 +671,9 @@ export interface ComposeProps {
 	onsend(): unknown;
 	onclose(): unknown;
 
+	/** Ctrl+S: saves the draft and keeps writing. */
+	onsave?(): unknown;
+
 	/** Ctrl+D: deletes the draft, after asking. */
 	ondelete?(): unknown;
 }
@@ -826,9 +829,13 @@ export function *Compose(
 				props.onclose();
 				break;
 			case "<C-CR>":
-			case "<C-s>":
+			case "<C-g>":
 				ev.preventDefault();
 				props.onsend();
+				break;
+			case "<C-s>":
+				ev.preventDefault();
+				props.onsave?.();
 				break;
 			case "<C-p>":
 				ev.preventDefault();
@@ -1020,7 +1027,7 @@ export function *Compose(
 				</div>
 				<div class="status">
 					<span>
-						<kbd>Ctrl+S</kbd> send · <kbd>Esc</kbd>{" "}
+						<kbd>Ctrl+G</kbd> send · <kbd>Esc</kbd>{" "}
 						{props.inline
 							? <>done · <kbd>Ctrl+W</kbd> switch</>
 							: "close and keep"}
