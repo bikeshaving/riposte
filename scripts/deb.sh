@@ -4,7 +4,10 @@
 #
 # Each package is the one binary, at /usr/bin/riposte. Its only dependency is
 # glibc, at the newest version the binary asks for, so apt refuses it where
-# it couldn't run rather than letting it fail at start.
+# it couldn't run rather than letting it fail at start. It recommends the
+# apt repository's keyring, so a key change reaches users through apt
+# upgrade; a recommendation, since a .deb installed from a GitHub release
+# has no apt repository to get the keyring from.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -32,6 +35,7 @@ Section: mail
 Priority: optional
 Architecture: $arch
 Depends: libc6 (>= $glibc)
+Recommends: bikeshaving-archive-keyring
 Maintainer: Brian Kim <brian@bikeshaving.org>
 Homepage: https://github.com/bikeshaving/riposte
 Description: $DESCRIPTION
