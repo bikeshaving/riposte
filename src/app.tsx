@@ -2962,12 +2962,14 @@ export function *App(
 			return Promise.resolve();
 		}
 
+		// Closing says so where "Saved to Drafts." will go; the title bar
+		// still glows while it saves.
 		if (close) {
 			closeCompose();
-			say("");
+			say("Saving to Drafts…");
 		}
 
-		begin("save", "Saving draft");
+		begin("save", close ? "" : "Saving draft");
 		book.keep(saved);
 		touchDrafts();
 		const run = saving.then(async () => {
@@ -3858,7 +3860,7 @@ export function *App(
 				<Activity
 					label={loading
 						? `Loading ${here()?.name ?? "mail"}`
-						: [...busy.values()].at(-1) ?? ""}
+						: [...busy.values()].filter(Boolean).at(-1) ?? ""}
 				/>
 			);
 		yield (

@@ -436,9 +436,9 @@ test("Esc closes the composer at once and pressing it again saves only once", as
 	try {
 		await escape();
 		expect(document.querySelector(".compose")).toBe(null);
-		expect(
-			document.querySelector(".list-status .activity").textContent,
-		).toContain("Saving draft");
+		expect(document.querySelector(".notice").textContent)
+			.toBe("Saving to Drafts…");
+		expect(document.querySelector(".list-status .activity")).toBe(null);
 		const glowing = () =>
 			document.querySelector(".titlebar").getAttribute("style") ?? "";
 		expect(glowing()).toContain("linear-gradient");
