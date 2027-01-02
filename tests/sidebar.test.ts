@@ -229,6 +229,39 @@ test("Ctrl+N lays the folders over the list without moving it", async () => {
 	}
 });
 
+test("folders laid over the list leave its status line and a draft whole", async () => {
+	const terminal = new FakeTerminal({cols: 60, rows: 24});
+	const session = await openApp(store, config, {
+		transport: terminal.transport,
+		cellSize: CELL,
+	});
+	const document = session.term.document as any;
+	const press = (keys: string) => type(terminal, session.term, keys);
+	const screen = () =>
+		session.term.renderANSI().replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "")
+			.split("\n");
+	try {
+		for (let i = 0; i < 200 && !document.querySelector(".list"); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		}
+
+		await press("c");
+		expect(document.querySelector(".view > .dock")).not.toBe(null);
+		await press("\x17");
+		await press("\x0e");
+		expect(document.querySelector(".side")).not.toBe(null);
+		const lines = screen();
+		const row = (selector: string) =>
+			lines[document.querySelector(selector).getBoundingClientRect().top /
+				CELL.height];
+		expect(row(".list-status")).not.toContain("│");
+		expect(lines.some((line) => line.startsWith(" From:"))).toBe(true);
+	} finally {
+		terminal.send("\x11");
+		await session.closed;
+	}
+});
+
 test("a wide terminal keeps the folders beside the list", async () => {
 	const terminal = new FakeTerminal({cols: 130, rows: 8});
 	const session = await openApp(store, config, {

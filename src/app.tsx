@@ -202,6 +202,8 @@ export const APP_STYLE = `
 	.side .item.current { color: #ffffff; font-weight: bold; }
 	.side .item.cursor { background-color: #303030; color: #ffffff; }
 	.side .heading { padding: 0 1ch; color: #6c6c6c; }
+	/* Over the folder pane when it opens over the list, as the status bar is. */
+	.view > .dock { position: relative; z-index: 1; background-color: Canvas; }
 	.view { position: relative; overflow: hidden; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 	.list { flex: 1; min-height: 0; overflow: auto; outline: none; }
 	.row { display: flex; padding: 0 1ch; white-space: nowrap; }
