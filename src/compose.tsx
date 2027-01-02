@@ -41,6 +41,9 @@ export interface AttachProps {
 
 	/** The folder riposte started in, where a bare file name is found. */
 	cwd?: string;
+
+	/** Goes up with each Ctrl+T, which starts a path to pick from. */
+	opened?: number;
 	onchange(files: Attachment[]): unknown;
 	ondone(): unknown;
 }
@@ -50,12 +53,16 @@ export function *Attach(
 	this: Context<AttachProps>,
 	props: AttachProps,
 ): Generator<Element> {
-	// The input is empty until it has focus; then it starts in the folder the
-	// last file came from, or at first the one riposte started in.
+	// The input stays empty when Tab passes through it. Ctrl+T starts it in
+	// the folder the last file came from, or at first the one riposte
+	// started in, and Tab takes a suggestion only once you type or move
+	// through them, so it otherwise goes on to the next field.
 	let folder = attachStart(props.cwd, props.home);
 	let value = "";
 	let choices = null as PathChoice[] | null;
 	let index = 0;
+	let chosen = false;
+	let opened = 0;
 	let picked = false;
 	let error = "";
 	let asked = 0;
@@ -108,6 +115,7 @@ export function *Attach(
 		value = (ev.target as HTMLInputElement).value;
 		error = "";
 		picked = false;
+		chosen = true;
 		const typed = value.toLowerCase();
 		const left = (choices ?? []).filter((choice) =>
 			choice.path.toLowerCase().startsWith(typed));
@@ -117,6 +125,7 @@ export function *Attach(
 	};
 
 	const start = () => {
+		chosen = false;
 		if (!value) {
 			this.refresh(() => value = folder);
 		}
@@ -138,14 +147,22 @@ export function *Attach(
 				case "<Down>":
 				case "<C-n>":
 					ev.preventDefault();
+					chosen = true;
 					this.refresh(() => index = (index + 1) % count);
 					return;
 				case "<Up>":
 				case "<C-p>":
 					ev.preventDefault();
+					chosen = true;
 					this.refresh(() => index = (index - 1 + count) % count);
 					return;
 				case "<Tab>":
+					if (chosen) {
+						ev.preventDefault();
+						take(choices[index]);
+					}
+
+					return;
 				case "<CR>":
 					ev.preventDefault();
 					take(choices[index]);
@@ -200,6 +217,13 @@ export function *Attach(
 	};
 
 	for (props of this) {
+		if ((props.opened ?? 0) !== opened) {
+			opened = props.opened ?? 0;
+			chosen = false;
+			value ||= folder;
+			void suggest();
+		}
+
 		const total = props.files.reduce((sum, file) => sum + file.size, 0);
 		yield (
 			<>
@@ -221,7 +245,6 @@ export function *Attach(
 						spellcheck="false"
 						oninput={oninput}
 						onkeydown={onkeydown}
-						onfocus={start}
 						onblur={onblur}
 					/>
 				</div>
@@ -692,6 +715,7 @@ export function *Compose(
 	let showPreview = false;
 	let quoteOpen = false;
 	let attaching = false;
+	let opened = 0;
 	let root: HTMLElement | null = null;
 	const listeners = new Set<() => unknown>();
 	const subscribe = (listener: () => unknown) => {
@@ -787,6 +811,7 @@ export function *Compose(
 		});
 		this.refresh(() => {
 			attaching = true;
+			opened++;
 			showPreview = false;
 		});
 	};
@@ -1002,6 +1027,7 @@ export function *Compose(
 						{(attaching || !!draft.attachments?.length) && (
 							<Attach
 								files={draft.attachments ?? []}
+								opened={opened}
 								onchange={onattached}
 								ondone={enterBody}
 							/>

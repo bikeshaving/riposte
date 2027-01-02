@@ -1369,6 +1369,17 @@ test("Ctrl+T attaches a file by its path, and the email asks before going withou
 	await press("\x7f");
 	await until(() =>
 		document.querySelectorAll(".field.attach .chip").length === 1);
+
+	// Tab goes through it like any field, and attaches nothing on the way.
+	for (const keys of ["\t", "\x1b[Z", "\x1b[Z", "\t", "\t"]) {
+		await press(keys);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(document.querySelector(".compose .suggest")).toBe(null);
+	}
+
+	expect(document.activeElement.closest(".text")).not.toBe(null);
+	expect(input.value).toBe("");
+	expect(document.querySelectorAll(".field.attach .chip").length).toBe(1);
 	await press("\x07");
 	await until(() => delivered.length === 1);
 	const message = await readMessage(new TextEncoder().encode(delivered[0]));
