@@ -18,7 +18,9 @@ export function paddingFromColumn(column: number, aside = 0): string {
 
 /**
  * Keeps the text of `bars` and the whole of `blocks` in the column, at both
- * widths. Put it after their other rules.
+ * widths. Put it after their other rules. A block is as wide as it can be up
+ * to the column: auto margins alone would shrink one in a flex column to its
+ * content.
  */
 export function styleFromColumn(
 	bars: string | null,
@@ -29,7 +31,7 @@ export function styleFromColumn(
 		(bars ? `${bars} { ${paddingFromColumn(column, aside)} }` : "") +
 		(blocks ? ` ${blocks} { max-width: ${column}ch; }` : "");
 	return `
-	${blocks ? `${blocks} { margin-inline: auto; }` : ""}
+	${blocks ? `${blocks} { box-sizing: border-box; width: 100%; margin-inline: auto; }` : ""}
 	${fit(COLUMN)}
 	@media ${WIDE} { ${fit(WIDE_COLUMN)} }
 `;

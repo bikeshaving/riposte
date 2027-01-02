@@ -406,6 +406,8 @@ function hidesLoads(css: string): boolean {
 
 export const MESSAGE_BASE_STYLE = `
 	:where(*), :where(*)::before, :where(*)::after { box-sizing: content-box; }
+	/* As the HTML spec's own stylesheet has it. */
+	:where(table) { box-sizing: border-box; }
 	:where(table:not([border]), table[border="0"])
 		> :where(thead, tbody, tfoot) > tr > :where(td, th) {
 		border: none;
