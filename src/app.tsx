@@ -4335,12 +4335,21 @@ export function putBack(
 	return next;
 }
 
+/**
+ * A row's date: the time for today and yesterday, whose rows sit under a
+ * header naming the day, and the day or month for older ones.
+ */
 export function formatDate(date: Date | null, now = new Date()): string {
 	if (!date) {
 		return "";
 	}
 
-	if (date.toDateString() === now.toDateString()) {
+	const yesterday = new Date(now);
+	yesterday.setDate(now.getDate() - 1);
+	if (
+		date.toDateString() === now.toDateString() ||
+		date.toDateString() === yesterday.toDateString()
+	) {
 		return date.toTimeString().slice(0, 5);
 	}
 

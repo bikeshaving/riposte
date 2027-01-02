@@ -1,5 +1,6 @@
 import {expect, test} from "@b9g/libuild/test";
 
+import {formatDate} from "../src/app.tsx";
 import type {Config} from "../src/config.ts";
 import {openApp} from "../src/start.tsx";
 import type {Folder, Store, Summary} from "../src/store.ts";
@@ -344,7 +345,7 @@ test("a line names each day, and the selection keeps clear of it", async () => {
 	}
 });
 
-test("on a wide screen the bars' text lines up with the list's", async () => {
+test("on a wide screen the list keeps to the left and the bars' text lines up with it", async () => {
 	for (const [
 		cols,
 		docked,
@@ -371,13 +372,24 @@ test("on a wide screen the bars' text lines up with the list's", async () => {
 			expect(box(".titlebar .count").right).toBe(right);
 			expect(box(".list-status .notice").left).toBe(left);
 			expect(box(".list-status > :last-child").right).toBe(right);
-			// The list keeps to 140 columns and centers in what is left of the
-			// folder pane.
+			// The list keeps to 140 columns, against the folder pane or the
+			// screen's left edge.
 			const view = box(".view");
 			expect(Math.min(row.width, 140 * CELL.width)).toBe(row.width);
-			expect(row.left - view.left).toBe(view.right - row.right);
+			expect(row.left).toBe(view.left);
+			expect(view.left).toBe(docked ? 22 * CELL.width : 0);
 		} finally {
 			await session.close();
 		}
 	}
+});
+
+test("rows from today and yesterday show the time, older ones the day", () => {
+	const now = new Date(2027, 0, 2, 9, 0);
+	expect(formatDate(new Date(2027, 0, 2, 7, 38), now)).toBe("07:38");
+	expect(formatDate(new Date(2027, 0, 1, 21, 5), now)).toBe("21:05");
+	expect(formatDate(new Date(2026, 11, 31, 23, 59), now)).toBe("Dec 2026");
+	const march = new Date(2027, 2, 2, 9, 0);
+	expect(formatDate(new Date(2027, 2, 1, 8, 0), march)).toBe("08:00");
+	expect(formatDate(new Date(2027, 1, 28, 8, 0), march)).toBe("Feb 28");
 });
